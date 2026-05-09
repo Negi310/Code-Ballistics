@@ -1,0 +1,189 @@
+import { Application, Ticker, Text, TextStyle } from 'pixi.js';
+import { Ship, Bullet, ResourceBox } from './Entities';
+
+export class GameManager {
+  private app: Application;
+  private container: HTMLElement;
+  private isRunning: boolean = false;
+  
+  public playerCode: string = '';
+  public playerCost: number = 0;
+  public playerCharge: number = 0;
+  
+  private playerShip!: Ship;
+  private enemyShip!: Ship;
+  private bullets: Bullet[] = [];
+  private boxes: ResourceBox[] = [];
+
+  private gameWidth = 800;
+  private gameHeight = 1000;
+  private compressionFactor = 0; // 0 to 1, increases over time
+
+  private uiText!: Text;
+  private destroyed = false;
+
+  constructor(container: HTMLElement) {
+    this.container = container;
+    this.app = new Application();
+  }
+
+  public async init() {
+    await this.app.init({
+      width: this.gameWidth,
+      height: this.gameHeight,
+      backgroundColor: 0x0a0a0a,
+      resolution: window.devicePixelRatio || 1,
+      autoDensity: true,
+    });
+
+    if (this.destroyed) return;
+
+    // PixiJS v8: append the canvas to the container
+    this.container.appendChild(this.app.canvas);
+
+    this.playerShip = new Ship(this.gameWidth / 2, this.gameHeight - 100, 0x10b981, true);
+    this.enemyShip = new Ship(this.gameWidth / 2, 100, 0xf43f5e, false);
+    
+    this.app.stage.addChild(this.playerShip.graphics);
+    this.app.stage.addChild(this.enemyShip.graphics);
+
+    const style = new TextStyle({
+      fontFamily: 'Courier New',
+      fontSize: 24,
+      fill: 0xffffff,
+    });
+    this.uiText = new Text({ text: 'Ready', style });
+    this.uiText.position.set(10, 10);
+    this.app.stage.addChild(this.uiText);
+
+    // Initial box
+    this.spawnBox();
+
+    this.app.ticker.add((ticker: Ticker) => this.update(ticker));
+    
+    // Add simple input for local testing
+    window.addEventListener('keydown', this.handleKeyDown);
+  }
+
+  private handleKeyDown = (e: KeyboardEvent) => {
+    if (!this.isRunning) return;
+    const moveSpeed = this.playerCharge > 0 ? 10 : 30; // Slower while charging
+    if (e.key === 'ArrowLeft') this.playerShip.x -= moveSpeed;
+    if (e.key === 'ArrowRight') this.playerShip.x += moveSpeed;
+    if (e.key === ' ') this.fireBullet();
+  };
+
+  private spawnBox() {
+    const box = new ResourceBox(0, this.gameHeight / 2, 2);
+    this.boxes.push(box);
+    this.app.stage.addChild(box.graphics);
+  }
+
+  public start(code: string) {
+    this.playerCode = code;
+    // Calculate cost based on length (simplification for prototype)
+    this.playerCost = code.length;
+    this.isRunning = true;
+  }
+
+  public pause() {
+    this.isRunning = false;
+  }
+
+  private fireBullet() {
+    // Basic charge simulation
+    if (this.playerCharge > 0) return; // Already charging or cooling down
+    this.playerCharge = this.playerCost * 2; // frames to charge
+
+    const bullet = new Bullet(this.playerShip.x, this.playerShip.y - 30, true);
+    
+    // Default velocity (straight up)
+    bullet.vx = 0;
+    bullet.vy = -5;
+    
+    this.bullets.push(bullet);
+    this.app.stage.addChild(bullet.graphics);
+  }
+
+  private checkCollision(r1: any, r2: any) {
+    const dx = r1.x - r2.x;
+    const dy = r1.y - r2.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    return dist < (r1.width/2 + r2.width/2); // crude circle collision
+  }
+
+  private update(ticker: Ticker) {
+    if (!this.isRunning) return;
+
+    const delta = ticker.deltaTime;
+    
+    // Space compression
+    this.compressionFactor = Math.min(0.4, this.compressionFactor + 0.0001 * delta);
+    this.playerShip.y = this.gameHeight - 100 - (this.gameHeight * this.compressionFactor);
+    this.enemyShip.y = 100 + (this.gameHeight * this.compressionFactor);
+
+    if (this.playerCharge > 0) {
+      this.playerCharge -= delta;
+    }
+
+    // Topology combination (wrapping)
+    [this.playerShip, this.enemyShip, ...this.bullets, ...this.boxes].forEach(entity => {
+      if (entity.x < 0) entity.x = this.gameWidth;
+      if (entity.x > this.gameWidth) entity.x = 0;
+      entity.update(delta);
+    });
+
+    // Dummy Enemy AI
+    this.enemyShip.x += Math.sin(Date.now() / 500) * 2 * delta;
+
+    // Collisions
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i];
+      let bulletDestroyed = false;
+
+      // Hit Enemy
+      if (b.isPlayerOwned && this.checkCollision(b, this.enemyShip)) {
+        this.enemyShip.hp -= b.damage;
+        bulletDestroyed = true;
+      }
+
+      // Hit Box
+      for (let j = this.boxes.length - 1; j >= 0; j--) {
+        const box = this.boxes[j];
+        if (this.checkCollision(b, box)) {
+          box.hp -= b.damage;
+          bulletDestroyed = true;
+          if (box.hp <= 0) {
+            // Last hit logic
+            this.app.stage.removeChild(box.graphics);
+            this.boxes.splice(j, 1);
+            this.spawnBox(); // spawn another
+          }
+          break;
+        }
+      }
+
+      // Cleanup OOB (top/bottom)
+      if (b.y < 0 || b.y > this.gameHeight) {
+        bulletDestroyed = true;
+      }
+
+      if (bulletDestroyed) {
+        this.app.stage.removeChild(b.graphics);
+        this.bullets.splice(i, 1);
+      }
+    }
+
+    this.playerShip.updateGraphics();
+    this.enemyShip.updateGraphics();
+
+    // Update UI
+    this.uiText.text = `P1 HP: ${this.playerShip.hp} | Enemy HP: ${this.enemyShip.hp} \nCharge: ${Math.max(0, Math.floor(this.playerCharge))}`;
+  }
+
+  public destroy() {
+    this.destroyed = true;
+    window.removeEventListener('keydown', this.handleKeyDown);
+    this.app.destroy(true, { children: true });
+  }
+}
