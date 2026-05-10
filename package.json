@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
+    "acorn": "^8.16.0",
+    "acorn-walk": "^8.3.5",
     "js-interpreter": "^6.0.1",
     "pixi.js": "^8.18.1",
     "react": "^19.2.5",
@@ -20,6 +22,7 @@
     "@eslint/js": "^10.0.1",
     "@tailwindcss/postcss": "^4.2.4",
     "@tailwindcss/vite": "^4.2.4",
+    "@types/acorn": "^4.0.6",
     "@types/node": "^24.12.2",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

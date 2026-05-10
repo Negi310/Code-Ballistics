@@ -1,5 +1,6 @@
 import { Application, Ticker, Text, TextStyle } from 'pixi.js';
 import { Ship, Bullet, ResourceBox } from './Entities';
+import { CodeEngine } from './CodeEngine';
 
 export class GameManager {
   private app: Application;
@@ -9,6 +10,7 @@ export class GameManager {
   public playerCode: string = '';
   public playerCost: number = 0;
   public playerCharge: number = 0;
+  private compiledPlayerFn: ((context: any) => void) | null = null;
   
   private playerShip!: Ship;
   private enemyShip!: Ship;
@@ -81,8 +83,19 @@ export class GameManager {
 
   public start(code: string) {
     this.playerCode = code;
-    // Calculate cost based on length (simplification for prototype)
-    this.playerCost = code.length;
+    
+    // Parse and compile code
+    const result = CodeEngine.parseAndCompile(code);
+    if (!result.success) {
+      console.error("Code compilation failed:", result.error);
+      this.uiText.text = `Syntax Error:\n${result.error}`;
+      return; // Do not start if compilation fails
+    }
+
+    this.compiledPlayerFn = result.compiledFn || null;
+    
+    // Cost based on AST token count
+    this.playerCost = result.tokenCount;
     this.isRunning = true;
   }
 
@@ -93,13 +106,19 @@ export class GameManager {
   private fireBullet() {
     // Basic charge simulation
     if (this.playerCharge > 0) return; // Already charging or cooling down
-    this.playerCharge = this.playerCost * 2; // frames to charge
+    
+    // Charge calculation logic: base frames + token cost
+    this.playerCharge = 30 + (this.playerCost * 2);
 
     const bullet = new Bullet(this.playerShip.x, this.playerShip.y - 30, true);
     
-    // Default velocity (straight up)
-    bullet.vx = 0;
-    bullet.vy = -5;
+    if (this.compiledPlayerFn) {
+      bullet.interpreter = this.compiledPlayerFn;
+    } else {
+      // Default velocity (straight up) if no code
+      bullet.vx = 0;
+      bullet.vy = -5;
+    }
     
     this.bullets.push(bullet);
     this.app.stage.addChild(bullet.graphics);

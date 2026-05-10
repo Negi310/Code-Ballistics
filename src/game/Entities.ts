@@ -33,7 +33,7 @@ export class Ship implements Entity {
     this.graphics.position.set(this.x, this.y);
   }
 
-  public update(delta: number) {
+  public update(_delta: number) {
     // Basic logic
   }
 }
@@ -47,8 +47,9 @@ export class Bullet implements Entity {
   public vx: number = 0;
   public vy: number = 0;
   public damage: number = 10;
-  public interpreter: any = null;
+  public interpreter: ((context: any) => void) | null = null;
   public isPlayerOwned: boolean;
+  public t: number = 0;
 
   constructor(x: number, y: number, isPlayerOwned: boolean) {
     this.x = x;
@@ -65,13 +66,12 @@ export class Bullet implements Entity {
   }
 
   public update(delta: number) {
-    // If interpreter exists, step it
+    this.t += delta * 0.01; // Internal time for use in user scripts (e.g., Math.sin(t))
+
+    // If interpreter exists, call it with `this` context
     if (this.interpreter) {
       try {
-        // Run a few steps per frame
-        for (let i = 0; i < 50; i++) {
-          if (!this.interpreter.step()) break;
-        }
+        this.interpreter(this);
       } catch (e) {
         console.error("Bullet script error:", e);
         this.interpreter = null; // Disable script on error
