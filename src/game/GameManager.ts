@@ -29,7 +29,7 @@ export class GameManager {
     this.app = new Application();
   }
 
-  public async init() {
+  public async init(config?: { playerColor?: number; playerShape?: string }) {
     await this.app.init({
       width: this.gameWidth,
       height: this.gameHeight,
@@ -43,8 +43,11 @@ export class GameManager {
     // PixiJS v8: append the canvas to the container
     this.container.appendChild(this.app.canvas);
 
-    this.playerShip = new Ship(this.gameWidth / 2, this.gameHeight - 100, 0x10b981, true);
-    this.enemyShip = new Ship(this.gameWidth / 2, 100, 0xf43f5e, false);
+    const pColor = config?.playerColor ?? 0x10b981;
+    const pShape = config?.playerShape ?? 'rect';
+
+    this.playerShip = new Ship(this.gameWidth / 2, this.gameHeight - 100, pColor, true, pShape);
+    this.enemyShip = new Ship(this.gameWidth / 2, 100, 0xf43f5e, false, 'rect');
     
     this.app.stage.addChild(this.playerShip.graphics);
     this.app.stage.addChild(this.enemyShip.graphics);
