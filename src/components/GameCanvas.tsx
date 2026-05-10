@@ -19,7 +19,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ playerCode, isRunning, playerCo
 
     const gm = new GameManager(containerRef.current);
     gameManagerRef.current = gm;
-    gm.init({ playerColor, playerShape }).catch(console.error);
+    gm.init({ playerColor, playerShape, room, opponentData }).catch(console.error);
 
     return () => {
       gm.destroy();

@@ -20,7 +20,14 @@ const BattleScreen = () => {
   return (
     <div className="screen" style={{ padding: 0 }}>
       {/* Game canvas */}
-      <GameCanvas playerCode={bulletCode} isRunning={true} playerColor={playerColor} playerShape={playerShape} />
+      <GameCanvas 
+        playerCode={bulletCode} 
+        isRunning={true} 
+        playerColor={playerColor} 
+        playerShape={playerShape}
+        room={params.room}
+        opponentData={params.opponentData}
+      />
 
       {/* Overlay UI */}
       <button

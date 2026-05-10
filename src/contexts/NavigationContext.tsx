@@ -22,6 +22,11 @@ export interface ScreenParams {
   characterId?: string;
   bulletSlot?: number; // 0, 1, or 2
   passphrase?: string;
+  room?: string;
+  opponentData?: {
+    characterId: string;
+    bulletCode: string;
+  };
 }
 
 interface NavigationState {
