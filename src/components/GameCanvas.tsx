@@ -4,9 +4,13 @@ import { GameManager } from '../game/GameManager';
 interface GameCanvasProps {
   playerCode: string;
   isRunning: boolean;
+  playerColor?: number;
+  playerShape?: string;
+  room?: string;
+  opponentData?: any;
 }
 
-const GameCanvas: React.FC<GameCanvasProps> = ({ playerCode, isRunning }) => {
+const GameCanvas: React.FC<GameCanvasProps> = ({ playerCode, isRunning, playerColor, playerShape, room, opponentData }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameManagerRef = useRef<GameManager | null>(null);
   const initedRef = useRef(false);
@@ -17,7 +21,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ playerCode, isRunning }) => {
 
     const gm = new GameManager(containerRef.current);
     gameManagerRef.current = gm;
-    gm.init().catch(console.error);
+    gm.init({ playerColor, playerShape, room, opponentData }).catch(console.error);
 
     return () => {
       gm.destroy();

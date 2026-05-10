@@ -29,7 +29,10 @@ export class GameManager {
     this.app = new Application();
   }
 
-  public async init() {
+  public room?: string;
+  public opponentCode?: string;
+
+  public async init(config?: { playerColor?: number; playerShape?: string; room?: string; opponentData?: any }) {
     await this.app.init({
       width: this.gameWidth,
       height: this.gameHeight,
@@ -40,12 +43,23 @@ export class GameManager {
 
     if (this.destroyed) return;
 
-    // PixiJS v8: append the canvas to the container
     this.container.appendChild(this.app.canvas);
 
-    this.playerShip = new Ship(this.gameWidth / 2, this.gameHeight - 100, 0x10b981, true);
-    this.enemyShip = new Ship(this.gameWidth / 2, 100, 0xf43f5e, false);
+    const pColor = config?.playerColor ?? 0x10b981;
+    const pShape = config?.playerShape ?? 'rect';
+    this.playerShip = new Ship(this.gameWidth / 2, this.gameHeight - 100, pColor, true, pShape);
+
+    this.enemyShip = new Ship(this.gameWidth / 2, 100, 0xf43f5e, false, 'rect');
     
+    if (config?.room) {
+      this.room = config.room;
+      this.opponentCode = config.opponentData?.bulletCode || '';
+      // Require socket here locally to avoid circular dependency early on
+      import('../network/socket').then(({ socket }) => {
+        socket.on('game_event', this.handleGameEvent.bind(this));
+      });
+    }
+
     this.app.stage.addChild(this.playerShip.graphics);
     this.app.stage.addChild(this.enemyShip.graphics);
 
@@ -58,20 +72,63 @@ export class GameManager {
     this.uiText.position.set(10, 10);
     this.app.stage.addChild(this.uiText);
 
-    // Initial box
     this.spawnBox();
 
     this.app.ticker.add((ticker: Ticker) => this.update(ticker));
     
-    // Add simple input for local testing
     window.addEventListener('keydown', this.handleKeyDown);
+  }
+
+  private handleGameEvent(data: any) {
+    if (!this.isRunning) return;
+    if (data.type === 'player_move') {
+      // The opponent's x is mirrored or direct. Since it's symmetric, 
+      // let's just mirror the X coordinate so they appear on the opposite side correctly.
+      this.enemyShip.x = this.gameWidth - data.x;
+    } else if (data.type === 'player_fire') {
+      this.fireEnemyBullet();
+    }
+  }
+
+  private fireEnemyBullet() {
+    const bullet = new Bullet(this.enemyShip.x, this.enemyShip.y + 30, false);
+    
+    if (this.opponentCode) {
+      const result = CodeEngine.parseAndCompile(this.opponentCode);
+      if (result.success && result.compiledFn) {
+        bullet.interpreter = result.compiledFn;
+        // Invert Y direction for enemy bullet
+        const wrapper = (context: any) => {
+          result.compiledFn!(context);
+          // Optional: invert vy if the script assumes firing 'up' (-y)
+          // Since the player script writes vy = -5, we invert it so it goes down (+y)
+          context.vy = Math.abs(context.vy); 
+        };
+        bullet.interpreter = wrapper;
+      }
+    } else {
+      bullet.vx = 0;
+      bullet.vy = 5;
+    }
+    
+    this.bullets.push(bullet);
+    this.app.stage.addChild(bullet.graphics);
   }
 
   private handleKeyDown = (e: KeyboardEvent) => {
     if (!this.isRunning) return;
-    const moveSpeed = this.playerCharge > 0 ? 10 : 30; // Slower while charging
-    if (e.key === 'ArrowLeft') this.playerShip.x -= moveSpeed;
-    if (e.key === 'ArrowRight') this.playerShip.x += moveSpeed;
+    const moveSpeed = this.playerCharge > 0 ? 10 : 30;
+    
+    let moved = false;
+    if (e.key === 'ArrowLeft') { this.playerShip.x -= moveSpeed; moved = true; }
+    if (e.key === 'ArrowRight') { this.playerShip.x += moveSpeed; moved = true; }
+    
+    if (moved && this.room) {
+      import('../network/socket').then(({ socket }) => {
+        socket.emit('game_event', { room: this.room, type: 'player_move', x: this.playerShip.x });
+      });
+    }
+
     if (e.key === ' ') this.fireBullet();
   };
 
@@ -122,6 +179,13 @@ export class GameManager {
     
     this.bullets.push(bullet);
     this.app.stage.addChild(bullet.graphics);
+
+    // Synchronize over network
+    if (this.room) {
+      import('../network/socket').then(({ socket }) => {
+        socket.emit('game_event', { room: this.room, type: 'player_fire' });
+      });
+    }
   }
 
   private checkCollision(r1: any, r2: any) {
@@ -152,8 +216,10 @@ export class GameManager {
       entity.update(delta);
     });
 
-    // Dummy Enemy AI
-    this.enemyShip.x += Math.sin(Date.now() / 500) * 2 * delta;
+    // Dummy Enemy AI (Only if offline)
+    if (!this.room) {
+      this.enemyShip.x += Math.sin(Date.now() / 500) * 2 * delta;
+    }
 
     // Collisions
     for (let i = this.bullets.length - 1; i >= 0; i--) {

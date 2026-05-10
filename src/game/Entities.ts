@@ -19,12 +19,40 @@ export class Ship implements Entity {
   public speed: number = 5;
   public isPlayer: boolean;
 
-  constructor(x: number, y: number, color: number, isPlayer: boolean) {
+  constructor(x: number, y: number, color: number, isPlayer: boolean, shape: string = 'rect') {
     this.x = x;
     this.y = y;
     this.isPlayer = isPlayer;
     this.graphics = new Graphics();
-    this.graphics.rect(-this.width / 2, -this.height / 2, this.width, this.height);
+    
+    const halfW = this.width / 2;
+    const halfH = this.height / 2;
+    
+    if (shape === 'triangle') {
+      this.graphics.moveTo(0, -halfH);
+      this.graphics.lineTo(halfW, halfH);
+      this.graphics.lineTo(-halfW, halfH);
+      this.graphics.closePath();
+    } else if (shape === 'diamond') {
+      this.graphics.moveTo(0, -halfH);
+      this.graphics.lineTo(halfW, 0);
+      this.graphics.lineTo(0, halfH);
+      this.graphics.lineTo(-halfW, 0);
+      this.graphics.closePath();
+    } else if (shape === 'hexagon') {
+      const r = halfW;
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i - Math.PI / 2;
+        const px = r * Math.cos(angle);
+        const py = r * Math.sin(angle);
+        if (i === 0) this.graphics.moveTo(px, py);
+        else this.graphics.lineTo(px, py);
+      }
+      this.graphics.closePath();
+    } else {
+      this.graphics.rect(-halfW, -halfH, this.width, this.height);
+    }
+    
     this.graphics.fill(color);
     this.updateGraphics();
   }

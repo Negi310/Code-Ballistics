@@ -1,11 +1,18 @@
 import { useNavigation } from '../contexts/NavigationContext';
 import GameCanvas from '../components/GameCanvas';
 import { loadPlayerState, getBulletCode } from '../data/playerState';
+import { getCharacterById } from '../data/characters';
 
 const BattleScreen = () => {
   const { navigate, params } = useNavigation();
   const characterId = params.characterId || 'striker';
   const playerState = loadPlayerState();
+  const character = getCharacterById(characterId);
+
+  // Custom skin override or default
+  const skin = playerState.customSkins[characterId];
+  const playerColor = skin?.color ?? character?.color;
+  const playerShape = skin?.shape ?? character?.shape;
 
   // Get bullet code for slot 0 (primary bullet)
   const bulletCode = getBulletCode(playerState, characterId, 0);
@@ -13,7 +20,14 @@ const BattleScreen = () => {
   return (
     <div className="screen" style={{ padding: 0 }}>
       {/* Game canvas */}
-      <GameCanvas playerCode={bulletCode} isRunning={true} />
+      <GameCanvas 
+        playerCode={bulletCode} 
+        isRunning={true} 
+        playerColor={playerColor} 
+        playerShape={playerShape}
+        room={params.room}
+        opponentData={params.opponentData}
+      />
 
       {/* Overlay UI */}
       <button

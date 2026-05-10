@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
+import { socket } from '../network/socket';
+import { loadPlayerState, getBulletCode } from '../data/playerState';
 
 const MatchingScreen = () => {
   const { navigate, goBack, params } = useNavigation();
@@ -16,15 +18,35 @@ const MatchingScreen = () => {
       setElapsed(prev => prev + 1);
     }, 1000);
 
-    // Mock: auto-match after 4 seconds
-    const autoMatch = setTimeout(() => {
-      navigate('battle', { mode: 'online', characterId: params.characterId });
-    }, 4000);
+    socket.connect();
+
+    const playerState = loadPlayerState();
+    const characterId = params.characterId || 'striker';
+    const bulletCode = getBulletCode(playerState, characterId, 0);
+
+    const playerData = {
+      characterId,
+      bulletCode,
+      passphrase
+    };
+
+    socket.emit('join_queue', playerData);
+
+    socket.on('match_found', (data) => {
+      // data contains: room, opponentData, isPlayer1
+      navigate('battle', { 
+        mode: 'online', 
+        characterId,
+        room: data.room,
+        opponentData: data.opponentData
+      });
+    });
 
     return () => {
       clearInterval(dotInterval);
       clearInterval(timeInterval);
-      clearTimeout(autoMatch);
+      socket.off('match_found');
+      socket.disconnect();
     };
   }, [navigate, params.characterId]);
 

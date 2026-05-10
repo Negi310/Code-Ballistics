@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import CodeEditor from '../components/CodeEditor';
+import { GameManager } from '../game/GameManager';
 
 const EditorScreen = () => {
   const { goBack } = useNavigation();
@@ -8,8 +9,59 @@ const EditorScreen = () => {
   const [code, setCode] = useState('// Write your bullet logic here\nsetVelocity(0, -5);\n');
   const [skinColor, setSkinColor] = useState('#00e5ff');
   const [skinShape, setSkinShape] = useState<'triangle' | 'diamond' | 'hexagon'>('triangle');
+  const [testResult, setTestResult] = useState<string>('');
+
+  const previewRef = useRef<HTMLDivElement>(null);
+  const gameManagerRef = useRef<GameManager | null>(null);
 
   const shapes = ['triangle', 'diamond', 'hexagon'] as const;
+
+  // Initialize GameManager for preview
+  useEffect(() => {
+    if (tab === 'code' && previewRef.current && !gameManagerRef.current) {
+      const gm = new GameManager(previewRef.current);
+      gm.init().then(() => {
+        // start with an empty safe code so it runs
+        gm.start('');
+      });
+      gameManagerRef.current = gm;
+    }
+
+    return () => {
+      // Cleanup happens when unmounting or switching tabs
+      if (gameManagerRef.current && tab !== 'code') {
+        gameManagerRef.current.destroy();
+        gameManagerRef.current = null;
+      }
+    };
+  }, [tab]);
+
+  // Handle unmount cleanup
+  useEffect(() => {
+    return () => {
+      if (gameManagerRef.current) {
+        gameManagerRef.current.destroy();
+      }
+    };
+  }, []);
+
+  // Load scratchpad code on mount
+  useEffect(() => {
+    const saved = localStorage.getItem('code-ballistics-scratchpad');
+    if (saved) setCode(saved);
+  }, []);
+
+  const handleTestFire = () => {
+    if (gameManagerRef.current) {
+      gameManagerRef.current.start(code);
+      setTestResult('Test running...');
+    }
+  };
+
+  const handleSave = () => {
+    localStorage.setItem('code-ballistics-scratchpad', code);
+    setTestResult('Saved to scratchpad!');
+  };
 
   const renderShapePreview = (shape: string, color: string, size: number) => {
     const half = size / 2;
@@ -51,20 +103,47 @@ const EditorScreen = () => {
         </div>
 
         {tab === 'code' ? (
-          /* Bullet code editor */
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div className="glass-panel" style={{ flex: 1, padding: 16, display: 'flex', flexDirection: 'column' }}>
-              <div style={{ flex: 1, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-border)' }}>
-                <CodeEditor code={code} onChange={setCode} />
+          /* Bullet code editor & Preview */
+          <div style={{ flex: 1, display: 'flex', gap: 16 }}>
+            {/* Editor Side */}
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="glass-panel" style={{ flex: 1, padding: 16, display: 'flex', flexDirection: 'column' }}>
+                <div style={{ flex: 1, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-border)' }}>
+                  <CodeEditor code={code} onChange={setCode} />
+                </div>
               </div>
+              <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+                <button className="neon-btn neon-btn--cyan" style={{ minWidth: 160 }} onClick={handleTestFire}>
+                  ▶ Test Fire
+                </button>
+                <button className="neon-btn neon-btn--emerald" style={{ minWidth: 160 }} onClick={handleSave}>
+                  💾 Save
+                </button>
+              </div>
+              {testResult && (
+                <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-accent-cyan)' }}>
+                  {testResult}
+                </div>
+              )}
             </div>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-              <button className="neon-btn neon-btn--cyan" style={{ minWidth: 160 }}>
-                ▶ Test Fire
-              </button>
-              <button className="neon-btn neon-btn--emerald" style={{ minWidth: 160 }}>
-                💾 Save
-              </button>
+            
+            {/* Preview Side */}
+            <div className="glass-panel" style={{ width: 350, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <h3 style={{ fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 12 }}>PREVIEW (Scaled)</h3>
+              <div 
+                ref={previewRef}
+                style={{ 
+                  width: 300, 
+                  height: 375, 
+                  backgroundColor: '#0a0a0a', 
+                  borderRadius: 8, 
+                  overflow: 'hidden',
+                  border: '1px solid var(--color-border)',
+                  transform: 'scale(0.375)', // Scale down 800x1000 to 300x375
+                  transformOrigin: 'top left',
+                  marginBottom: -625 // Adjust for layout space taken by scaling
+                }} 
+              />
             </div>
           </div>
         ) : (
