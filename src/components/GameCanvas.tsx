@@ -6,9 +6,11 @@ interface GameCanvasProps {
   isRunning: boolean;
   playerColor?: number;
   playerShape?: string;
+  room?: string;
+  opponentData?: any;
 }
 
-const GameCanvas: React.FC<GameCanvasProps> = ({ playerCode, isRunning, playerColor, playerShape }) => {
+const GameCanvas: React.FC<GameCanvasProps> = ({ playerCode, isRunning, playerColor, playerShape, room, opponentData }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameManagerRef = useRef<GameManager | null>(null);
   const initedRef = useRef(false);

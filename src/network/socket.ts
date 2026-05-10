@@ -1,6 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 
-const URL = process.env.NODE_ENV === 'production' 
+const URL = import.meta.env.PROD 
   ? undefined 
   : 'http://localhost:3001';
 
