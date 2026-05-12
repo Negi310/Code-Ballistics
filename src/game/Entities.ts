@@ -14,10 +14,12 @@ export class Ship implements Entity {
   public y: number;
   public width = 40;
   public height = 40;
-  public graphics: Graphics;
   public hp: number = 100;
-  public speed: number = 5;
+  public graphics: Graphics;
   public isPlayer: boolean;
+  public vx: number = 0;
+  public friction: number = 0.92;
+  public acceleration: number = 2.0;
 
   constructor(x: number, y: number, color: number, isPlayer: boolean, shape: string = 'rect') {
     this.x = x;
@@ -61,8 +63,9 @@ export class Ship implements Entity {
     this.graphics.position.set(this.x, this.y);
   }
 
-  public update(_delta: number) {
-    // Basic logic
+  public update(delta: number) {
+    this.x += this.vx * delta;
+    this.vx *= Math.pow(this.friction, delta);
   }
 }
 

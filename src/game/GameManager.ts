@@ -24,6 +24,7 @@ export class GameManager {
   private gameHeight = 1000;
   private compressionFactor = 0; // 0 to 1, increases over time
   private destroyed = false;
+  private keys: Record<string, boolean> = {};
   private onStateUpdate?: (state: any) => void;
   private onGameOver?: (winner: 'player' | 'enemy') => void;
   private enemyFireTimer = 0;
@@ -81,6 +82,7 @@ export class GameManager {
     this.app.ticker.add((ticker: Ticker) => this.update(ticker));
     
     window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
   }
 
   private handleGameEvent(data: any) {
@@ -121,23 +123,17 @@ export class GameManager {
 
   private handleKeyDown = (e: KeyboardEvent) => {
     if (!this.isRunning) return;
-    const moveSpeed = this.playerCharge > 0 ? 10 : 30;
-    
-    let moved = false;
-    if (e.key === 'ArrowLeft') { this.playerShip.x -= moveSpeed; moved = true; }
-    if (e.key === 'ArrowRight') { this.playerShip.x += moveSpeed; moved = true; }
-    
-    if (moved && this.room) {
-      import('../network/socket').then(({ socket }) => {
-        socket.emit('game_event', { room: this.room, type: 'player_move', x: this.playerShip.x });
-      });
-    }
+    this.keys[e.key] = true;
 
     if (e.key === ' ') this.fireBullet();
     
     if (e.key === '1' && this.unlockedSlots >= 1) this.selectedSlot = 0;
     if (e.key === '2' && this.unlockedSlots >= 2) this.selectedSlot = 1;
     if (e.key === '3' && this.unlockedSlots >= 3) this.selectedSlot = 2;
+  };
+
+  private handleKeyUp = (e: KeyboardEvent) => {
+    this.keys[e.key] = false;
   };
 
   private spawnBox() {
@@ -240,6 +236,17 @@ export class GameManager {
       this.playerCharge -= delta;
     }
 
+    // Player Movement (Inertial)
+    const accel = this.playerShip.acceleration;
+    if (this.keys['ArrowLeft']) this.playerShip.vx -= accel;
+    if (this.keys['ArrowRight']) this.playerShip.vx += accel;
+
+    if ((this.keys['ArrowLeft'] || this.keys['ArrowRight']) && this.room) {
+      import('../network/socket').then(({ socket }) => {
+        socket.emit('game_event', { room: this.room, type: 'player_move', x: this.playerShip.x });
+      });
+    }
+
     // Topology combination (wrapping)
     [this.playerShip, this.enemyShip, ...this.bullets, ...this.boxes, ...this.particles].forEach(entity => {
       if (entity.x < 0) entity.x = this.gameWidth;
@@ -339,6 +346,7 @@ export class GameManager {
   public destroy() {
     this.destroyed = true;
     window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
     this.app.destroy(true, { children: true });
   }
 }
