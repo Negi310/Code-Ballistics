@@ -127,6 +127,11 @@ export class GameManager {
 
     if (e.key === ' ') this.fireBullet();
     
+    // Direct fire keys
+    if (e.key === 'j' || e.key === 'J') this.fireBullet(0);
+    if (e.key === 'k' || e.key === 'K') this.fireBullet(1);
+    if (e.key === 'l' || e.key === 'L') this.fireBullet(2);
+
     if (e.key === '1' && this.unlockedSlots >= 1) this.selectedSlot = 0;
     if (e.key === '2' && this.unlockedSlots >= 2) this.selectedSlot = 1;
     if (e.key === '3' && this.unlockedSlots >= 3) this.selectedSlot = 2;
@@ -182,17 +187,22 @@ export class GameManager {
     this.isRunning = false;
   }
 
-  public fireBullet() {
+  public fireBullet(slotOverride?: number) {
+    const slot = slotOverride !== undefined ? slotOverride : this.selectedSlot;
+    
+    // Check if slot is unlocked
+    if (slot >= this.unlockedSlots) return;
+
     // Basic charge simulation
     if (this.playerCharge > 0) return; // Already charging or cooling down
     
     // Charge calculation logic: base frames + token cost
-    const cost = this.playerCosts[this.selectedSlot];
+    const cost = this.playerCosts[slot];
     this.playerCharge = 30 + (cost * 2);
 
     const bullet = new Bullet(this.playerShip.x, this.playerShip.y - 30, true);
     
-    const fn = this.compiledPlayerFns[this.selectedSlot];
+    const fn = this.compiledPlayerFns[slot];
     if (fn) {
       bullet.interpreter = fn;
     } else {

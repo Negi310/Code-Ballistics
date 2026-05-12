@@ -94,15 +94,25 @@ const BattleScreen = () => {
             <div style={{ display: 'flex', gap: 4 }}>
                {Array.from({ length: 3 }).map((_, i) => {
                  const isLocked = i >= gameState.unlockedSlots;
+                 const keys = ['J', 'K', 'L'];
                  return (
                    <div key={i} style={{ 
-                     width: 12, height: 4, 
-                     background: isLocked ? 'rgba(255,255,255,0.05)' : (gameState.selectedSlot === i ? 'var(--color-accent-cyan)' : 'rgba(255,255,255,0.1)'),
-                     borderRadius: 1,
-                     boxShadow: (!isLocked && gameState.selectedSlot === i) ? '0 0 8px var(--color-accent-cyan)' : 'none',
-                     border: isLocked ? '1px solid rgba(244,63,94,0.2)' : 'none',
-                     transition: 'all 0.2s'
-                   }} />
+                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4
+                   }}>
+                     <div style={{ 
+                       width: 12, height: 4, 
+                       background: isLocked ? 'rgba(255,255,255,0.05)' : (gameState.selectedSlot === i ? 'var(--color-accent-cyan)' : 'rgba(255,255,255,0.1)'),
+                       borderRadius: 1,
+                       boxShadow: (!isLocked && gameState.selectedSlot === i) ? '0 0 8px var(--color-accent-cyan)' : 'none',
+                       border: isLocked ? '1px solid rgba(244,63,94,0.2)' : 'none',
+                       transition: 'all 0.2s'
+                     }} />
+                     {!isLocked && (
+                       <span style={{ fontSize: 8, color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)' }}>
+                         {keys[i]}
+                       </span>
+                     )}
+                   </div>
                  );
                })}
             </div>
