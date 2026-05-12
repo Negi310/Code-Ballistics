@@ -1,5 +1,5 @@
 import { Application, Ticker, Text, TextStyle } from 'pixi.js';
-import { Ship, Bullet, ResourceBox } from './Entities';
+import { Ship, Bullet, ResourceBox, Particle } from './Entities';
 import { CodeEngine } from './CodeEngine';
 
 export class GameManager {
@@ -7,22 +7,26 @@ export class GameManager {
   private container: HTMLElement;
   private isRunning: boolean = false;
   
-  public playerCode: string = '';
-  public playerCost: number = 0;
+  public playerCodes: string[] = ['', '', ''];
+  public playerCosts: number[] = [0, 0, 0];
+  public selectedSlot: number = 0;
+  public unlockedSlots: number = 1;
   public playerCharge: number = 0;
-  private compiledPlayerFn: ((context: any) => void) | null = null;
+  private compiledPlayerFns: (((context: any) => void) | null)[] = [null, null, null];
   
   private playerShip!: Ship;
   private enemyShip!: Ship;
   private bullets: Bullet[] = [];
   private boxes: ResourceBox[] = [];
+  private particles: Particle[] = [];
 
   private gameWidth = 800;
   private gameHeight = 1000;
   private compressionFactor = 0; // 0 to 1, increases over time
-
-  private uiText!: Text;
   private destroyed = false;
+  private onStateUpdate?: (state: any) => void;
+  private onGameOver?: (winner: 'player' | 'enemy') => void;
+  private enemyFireTimer = 0;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -32,7 +36,16 @@ export class GameManager {
   public room?: string;
   public opponentCode?: string;
 
-  public async init(config?: { playerColor?: number; playerShape?: string; room?: string; opponentData?: any }) {
+  public async init(config?: { 
+    playerColor?: number; 
+    playerShape?: string; 
+    room?: string; 
+    opponentData?: any;
+    onStateUpdate?: (state: any) => void;
+    onGameOver?: (winner: 'player' | 'enemy') => void;
+  }) {
+    this.onStateUpdate = config?.onStateUpdate;
+    this.onGameOver = config?.onGameOver;
     await this.app.init({
       width: this.gameWidth,
       height: this.gameHeight,
@@ -62,15 +75,6 @@ export class GameManager {
 
     this.app.stage.addChild(this.playerShip.graphics);
     this.app.stage.addChild(this.enemyShip.graphics);
-
-    const style = new TextStyle({
-      fontFamily: 'Courier New',
-      fontSize: 24,
-      fill: 0xffffff,
-    });
-    this.uiText = new Text({ text: 'Ready', style });
-    this.uiText.position.set(10, 10);
-    this.app.stage.addChild(this.uiText);
 
     this.spawnBox();
 
@@ -130,6 +134,10 @@ export class GameManager {
     }
 
     if (e.key === ' ') this.fireBullet();
+    
+    if (e.key === '1' && this.unlockedSlots >= 1) this.selectedSlot = 0;
+    if (e.key === '2' && this.unlockedSlots >= 2) this.selectedSlot = 1;
+    if (e.key === '3' && this.unlockedSlots >= 3) this.selectedSlot = 2;
   };
 
   private spawnBox() {
@@ -138,21 +146,39 @@ export class GameManager {
     this.app.stage.addChild(box.graphics);
   }
 
-  public start(code: string) {
-    this.playerCode = code;
-    
-    // Parse and compile code
-    const result = CodeEngine.parseAndCompile(code);
-    if (!result.success) {
-      console.error("Code compilation failed:", result.error);
-      this.uiText.text = `Syntax Error:\n${result.error}`;
-      return; // Do not start if compilation fails
+  private spawnExplosion(x: number, y: number, color: number, count: number = 10) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 4 + 1;
+      const vx = Math.cos(angle) * speed;
+      const vy = Math.sin(angle) * speed;
+      const life = Math.random() * 20 + 20;
+      const p = new Particle(x, y, color, vx, vy, Math.random() * 6 + 2, life);
+      this.particles.push(p);
+      this.app.stage.addChild(p.graphics);
     }
+  }
 
-    this.compiledPlayerFn = result.compiledFn || null;
+  public start(codes: string[]) {
+    this.playerCodes = codes;
     
-    // Cost based on AST token count
-    this.playerCost = result.tokenCount;
+    codes.forEach((code, i) => {
+      if (!code) {
+        this.compiledPlayerFns[i] = null;
+        this.playerCosts[i] = 0;
+        return;
+      }
+      const result = CodeEngine.parseAndCompile(code);
+      if (result.success) {
+        this.compiledPlayerFns[i] = result.compiledFn || null;
+        this.playerCosts[i] = result.tokenCount;
+      } else {
+        console.warn(`Slot ${i} compilation failed:`, result.error);
+        this.compiledPlayerFns[i] = null;
+        this.playerCosts[i] = 0;
+      }
+    });
+
     this.isRunning = true;
   }
 
@@ -160,17 +186,19 @@ export class GameManager {
     this.isRunning = false;
   }
 
-  private fireBullet() {
+  public fireBullet() {
     // Basic charge simulation
     if (this.playerCharge > 0) return; // Already charging or cooling down
     
     // Charge calculation logic: base frames + token cost
-    this.playerCharge = 30 + (this.playerCost * 2);
+    const cost = this.playerCosts[this.selectedSlot];
+    this.playerCharge = 30 + (cost * 2);
 
     const bullet = new Bullet(this.playerShip.x, this.playerShip.y - 30, true);
     
-    if (this.compiledPlayerFn) {
-      bullet.interpreter = this.compiledPlayerFn;
+    const fn = this.compiledPlayerFns[this.selectedSlot];
+    if (fn) {
+      bullet.interpreter = fn;
     } else {
       // Default velocity (straight up) if no code
       bullet.vx = 0;
@@ -179,6 +207,9 @@ export class GameManager {
     
     this.bullets.push(bullet);
     this.app.stage.addChild(bullet.graphics);
+
+    // Muzzle flash
+    this.spawnExplosion(this.playerShip.x, this.playerShip.y - 20, 0x00e5ff, 5);
 
     // Synchronize over network
     if (this.room) {
@@ -210,15 +241,29 @@ export class GameManager {
     }
 
     // Topology combination (wrapping)
-    [this.playerShip, this.enemyShip, ...this.bullets, ...this.boxes].forEach(entity => {
+    [this.playerShip, this.enemyShip, ...this.bullets, ...this.boxes, ...this.particles].forEach(entity => {
       if (entity.x < 0) entity.x = this.gameWidth;
       if (entity.x > this.gameWidth) entity.x = 0;
       entity.update(delta);
     });
 
+    // Cleanup dead particles
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      if (this.particles[i].isDead) {
+        this.app.stage.removeChild(this.particles[i].graphics);
+        this.particles.splice(i, 1);
+      }
+    }
+
     // Dummy Enemy AI (Only if offline)
     if (!this.room) {
       this.enemyShip.x += Math.sin(Date.now() / 500) * 2 * delta;
+      
+      this.enemyFireTimer += delta;
+      if (this.enemyFireTimer > 120) { // approx every 2 seconds
+        this.fireEnemyBullet();
+        this.enemyFireTimer = 0;
+      }
     }
 
     // Collisions
@@ -229,6 +274,7 @@ export class GameManager {
       // Hit Enemy
       if (b.isPlayerOwned && this.checkCollision(b, this.enemyShip)) {
         this.enemyShip.hp -= b.damage;
+        this.spawnExplosion(b.x, b.y, 0xf43f5e, 8);
         bulletDestroyed = true;
       }
 
@@ -237,9 +283,16 @@ export class GameManager {
         const box = this.boxes[j];
         if (this.checkCollision(b, box)) {
           box.hp -= b.damage;
+          this.spawnExplosion(b.x, b.y, 0xeab308, 5);
           bulletDestroyed = true;
           if (box.hp <= 0) {
             // Last hit logic
+            if (b.isPlayerOwned) {
+              if (this.unlockedSlots < 3) {
+                this.unlockedSlots++;
+              }
+            }
+            this.spawnExplosion(box.x, box.y, 0xeab308, 15);
             this.app.stage.removeChild(box.graphics);
             this.boxes.splice(j, 1);
             this.spawnBox(); // spawn another
@@ -262,8 +315,25 @@ export class GameManager {
     this.playerShip.updateGraphics();
     this.enemyShip.updateGraphics();
 
-    // Update UI
-    this.uiText.text = `P1 HP: ${this.playerShip.hp} | Enemy HP: ${this.enemyShip.hp} \nCharge: ${Math.max(0, Math.floor(this.playerCharge))}`;
+    // Check Win/Loss
+    if (this.enemyShip.hp <= 0) {
+      this.isRunning = false;
+      this.onGameOver?.('player');
+    } else if (this.playerShip.hp <= 0) {
+      this.isRunning = false;
+      this.onGameOver?.('enemy');
+    }
+
+    // Update UI callback
+    this.onStateUpdate?.({
+      playerHp: this.playerShip.hp,
+      enemyHp: this.enemyShip.hp,
+      playerCharge: this.playerCharge,
+      playerCost: this.playerCosts[this.selectedSlot],
+      selectedSlot: this.selectedSlot,
+      unlockedSlots: this.unlockedSlots,
+      compression: this.compressionFactor
+    });
   }
 
   public destroy() {

@@ -2,15 +2,26 @@ import { useEffect, useRef } from 'react';
 import { GameManager } from '../game/GameManager';
 
 interface GameCanvasProps {
-  playerCode: string;
+  playerCodes: string[];
   isRunning: boolean;
   playerColor?: number;
   playerShape?: string;
   room?: string;
   opponentData?: any;
+  onStateUpdate?: (state: any) => void;
+  onGameOver?: (winner: 'player' | 'enemy') => void;
 }
 
-const GameCanvas: React.FC<GameCanvasProps> = ({ playerCode, isRunning, playerColor, playerShape, room, opponentData }) => {
+const GameCanvas: React.FC<GameCanvasProps> = ({ 
+  playerCodes, 
+  isRunning, 
+  playerColor, 
+  playerShape, 
+  room, 
+  opponentData,
+  onStateUpdate,
+  onGameOver
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameManagerRef = useRef<GameManager | null>(null);
   const initedRef = useRef(false);
@@ -21,7 +32,14 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ playerCode, isRunning, playerCo
 
     const gm = new GameManager(containerRef.current);
     gameManagerRef.current = gm;
-    gm.init({ playerColor, playerShape, room, opponentData }).catch(console.error);
+    gm.init({ 
+      playerColor, 
+      playerShape, 
+      room, 
+      opponentData,
+      onStateUpdate,
+      onGameOver
+    }).catch(console.error);
 
     return () => {
       gm.destroy();
@@ -33,12 +51,12 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ playerCode, isRunning, playerCo
   useEffect(() => {
     if (gameManagerRef.current) {
       if (isRunning) {
-        gameManagerRef.current.start(playerCode);
+        gameManagerRef.current.start(playerCodes);
       } else {
         gameManagerRef.current.pause();
       }
     }
-  }, [isRunning, playerCode]);
+  }, [isRunning, playerCodes]);
 
   return (
     <div className="w-full h-full bg-neutral-950 flex justify-center items-center">

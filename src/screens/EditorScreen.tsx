@@ -54,13 +54,29 @@ const EditorScreen = () => {
   const handleTestFire = () => {
     if (gameManagerRef.current) {
       gameManagerRef.current.start(code);
-      setTestResult('Test running...');
+      gameManagerRef.current.fireBullet();
+      setTestResult('Test shot fired!');
+      setTimeout(() => setTestResult(''), 3000);
     }
   };
 
   const handleSave = () => {
     localStorage.setItem('code-ballistics-scratchpad', code);
     setTestResult('Saved to scratchpad!');
+    setTimeout(() => setTestResult(''), 3000);
+  };
+
+  const handleSaveSkin = () => {
+    const state = loadPlayerState();
+    const characterId = state.selectedCharacterId;
+    if (!state.customSkins) state.customSkins = {};
+    state.customSkins[characterId] = { 
+      color: parseInt(skinColor.replace('#', '0x'), 16), 
+      shape: skinShape 
+    };
+    savePlayerState(state);
+    setTestResult(`Skin saved for ${characterId}!`);
+    setTimeout(() => setTestResult(''), 3000);
   };
 
   const renderShapePreview = (shape: string, color: string, size: number) => {
@@ -128,22 +144,30 @@ const EditorScreen = () => {
             </div>
             
             {/* Preview Side */}
-            <div className="glass-panel" style={{ width: 350, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <h3 style={{ fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 12 }}>PREVIEW (Scaled)</h3>
-              <div 
-                ref={previewRef}
-                style={{ 
-                  width: 300, 
-                  height: 375, 
-                  backgroundColor: '#0a0a0a', 
-                  borderRadius: 8, 
-                  overflow: 'hidden',
-                  border: '1px solid var(--color-border)',
-                  transform: 'scale(0.375)', // Scale down 800x1000 to 300x375
-                  transformOrigin: 'top left',
-                  marginBottom: -625 // Adjust for layout space taken by scaling
-                }} 
-              />
+            <div className="glass-panel" style={{ width: 350, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden' }}>
+              <h3 style={{ fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 12 }}>PREVIEW</h3>
+              <div style={{ 
+                width: 300, 
+                height: 375, 
+                backgroundColor: '#0a0a0a', 
+                borderRadius: 8, 
+                overflow: 'hidden',
+                border: '1px solid var(--color-border)',
+                position: 'relative'
+              }}>
+                <div 
+                  ref={previewRef}
+                  style={{ 
+                    width: 800, 
+                    height: 1000, 
+                    transform: 'scale(0.375)', 
+                    transformOrigin: 'top left',
+                  }} 
+                />
+              </div>
+              <div style={{ marginTop: 12, fontSize: 10, color: 'var(--color-text-muted)', textAlign: 'center' }}>
+                Use [Space] to fire manually in preview
+              </div>
             </div>
           </div>
         ) : (
@@ -205,7 +229,7 @@ const EditorScreen = () => {
                 </div>
               </div>
 
-              <button className="neon-btn neon-btn--emerald" style={{ marginTop: 8 }}>
+              <button className="neon-btn neon-btn--emerald" style={{ marginTop: 8 }} onClick={handleSaveSkin}>
                 💾 Save Skin
               </button>
             </div>

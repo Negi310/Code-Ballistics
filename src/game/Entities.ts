@@ -143,3 +143,46 @@ export class ResourceBox implements Entity {
     this.updateGraphics();
   }
 }
+export class Particle implements Entity {
+  public x: number;
+  public y: number;
+  public width: number;
+  public height: number;
+  public graphics: Graphics;
+  private vx: number;
+  private vy: number;
+  private life: number;
+  private maxLife: number;
+
+  constructor(x: number, y: number, color: number, vx: number, vy: number, size: number, life: number) {
+    this.x = x;
+    this.y = y;
+    this.vx = vx;
+    this.vy = vy;
+    this.life = life;
+    this.maxLife = life;
+    this.width = size;
+    this.height = size;
+    this.graphics = new Graphics();
+    this.graphics.circle(0, 0, size / 2);
+    this.graphics.fill(color);
+    this.updateGraphics();
+  }
+
+  public updateGraphics() {
+    this.graphics.position.set(this.x, this.y);
+    this.graphics.alpha = this.life / this.maxLife;
+    this.graphics.scale.set(this.life / this.maxLife);
+  }
+
+  public update(delta: number) {
+    this.x += this.vx * delta;
+    this.y += this.vy * delta;
+    this.life -= delta;
+    this.updateGraphics();
+  }
+
+  public get isDead() {
+    return this.life <= 0;
+  }
+}
