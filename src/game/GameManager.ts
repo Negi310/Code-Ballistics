@@ -246,10 +246,11 @@ export class GameManager {
       this.playerCharge -= delta;
     }
 
-    // Player Movement (Inertial)
-    const accel = this.playerShip.acceleration;
-    if (this.keys['ArrowLeft']) this.playerShip.vx -= accel;
-    if (this.keys['ArrowRight']) this.playerShip.vx += accel;
+    // Player Movement (Constant Speed)
+    let moveDir = 0;
+    if (this.keys['ArrowLeft'] || this.keys['a'] || this.keys['A']) moveDir -= 1;
+    if (this.keys['ArrowRight'] || this.keys['d'] || this.keys['D']) moveDir += 1;
+    this.playerShip.vx = moveDir * this.playerShip.speed;
 
     if ((this.keys['ArrowLeft'] || this.keys['ArrowRight']) && this.room) {
       import('../network/socket').then(({ socket }) => {
@@ -274,7 +275,11 @@ export class GameManager {
 
     // Dummy Enemy AI (Only if offline)
     if (!this.room) {
-      this.enemyShip.x += Math.sin(Date.now() / 500) * 2 * delta;
+      // Move at constant speed and reverse at edges
+      if (this.enemyShip.vx === 0) this.enemyShip.vx = this.enemyShip.speed;
+      if (this.enemyShip.x <= 100) this.enemyShip.vx = this.enemyShip.speed;
+      if (this.enemyShip.x >= this.gameWidth - 100) this.enemyShip.vx = -this.enemyShip.speed;
+    }
       
       this.enemyFireTimer += delta;
       if (this.enemyFireTimer > 120) { // approx every 2 seconds

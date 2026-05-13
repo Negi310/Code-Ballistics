@@ -20,6 +20,7 @@ export class Ship implements Entity {
   public vx: number = 0;
   public friction: number = 0.92;
   public acceleration: number = 2.0;
+  public speed: number = 5.0;
 
   constructor(x: number, y: number, color: number, isPlayer: boolean, shape: string = 'rect') {
     this.x = x;
@@ -65,7 +66,7 @@ export class Ship implements Entity {
 
   public update(delta: number) {
     this.x += this.vx * delta;
-    this.vx *= Math.pow(this.friction, delta);
+    // Removed friction for constant speed movement
   }
 }
 
