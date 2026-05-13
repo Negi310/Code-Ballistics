@@ -81,7 +81,9 @@ export class Bullet implements Entity {
   public damage: number = 10;
   public interpreter: ((context: any) => void) | null = null;
   public isPlayerOwned: boolean;
+  public targetShip: Ship | null = null;
   public t: number = 0;
+  public frameCount: number = 0;
 
   constructor(x: number, y: number, isPlayerOwned: boolean) {
     this.x = x;
@@ -98,24 +100,67 @@ export class Bullet implements Entity {
   }
 
   public update(delta: number) {
-    this.t += delta * 0.01; // Internal time for use in user scripts (e.g., Math.sin(t))
+    this.t += delta * 0.01;
+    this.frameCount += delta;
 
-    // If interpreter exists, call it with `this` context
     if (this.interpreter) {
       try {
-        this.interpreter(this);
+        // Prepare context with shorthand functions
+        const context = {
+          ...this,
+          setVelocity: (vx: number, vy: number) => this.setVelocity(vx, vy),
+          getEnemyX: () => this.getEnemyX(),
+          getEnemyY: () => this.getEnemyY(),
+          getX: () => this.x,
+          getY: () => this.y,
+          getTime: () => this.frameCount,
+          getDamage: () => this.damage,
+          setDamage: (d: number) => { this.damage = d; },
+          sin: Math.sin,
+          cos: Math.cos,
+          abs: Math.abs,
+          tan: Math.tan,
+          atan2: Math.atan2,
+          sqrt: Math.sqrt,
+          min: Math.min,
+          max: Math.max,
+          random: Math.random,
+        };
+        this.interpreter(context);
       } catch (e) {
         console.error("Bullet script error:", e);
-        this.interpreter = null; // Disable script on error
+        this.interpreter = null;
       }
     } else {
-      // Default movement if no script
       this.vy = this.isPlayerOwned ? -5 : 5;
     }
 
     this.x += this.vx * delta;
     this.y += this.vy * delta;
     this.updateGraphics();
+  }
+
+  // DSL API Methods
+  public setVelocity(vx: number, vy: number) {
+    // Balance Adjustment: Cap velocity
+    const maxSpeed = 15;
+    const speed = Math.sqrt(vx * vx + vy * vy);
+    if (speed > maxSpeed) {
+      const factor = maxSpeed / speed;
+      this.vx = vx * factor;
+      this.vy = vy * factor;
+    } else {
+      this.vx = vx;
+      this.vy = vy;
+    }
+  }
+
+  public getEnemyX(): number {
+    return this.targetShip ? this.targetShip.x : 0;
+  }
+
+  public getEnemyY(): number {
+    return this.targetShip ? this.targetShip.y : 0;
   }
 }
 

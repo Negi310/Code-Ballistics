@@ -98,6 +98,7 @@ export class GameManager {
 
   private fireEnemyBullet() {
     const bullet = new Bullet(this.enemyShip.x, this.enemyShip.y + 30, false);
+    bullet.targetShip = this.playerShip;
     
     if (this.opponentCode) {
       const result = CodeEngine.parseAndCompile(this.opponentCode);
@@ -209,6 +210,7 @@ export class GameManager {
     this.playerCharge = 30 + (cost * 2);
 
     const bullet = new Bullet(this.playerShip.x, this.playerShip.y - 30, true);
+    bullet.targetShip = this.enemyShip;
     
     const fn = this.compiledPlayerFns[slot];
     if (fn) {
