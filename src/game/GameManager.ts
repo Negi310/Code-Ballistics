@@ -299,8 +299,15 @@ export class GameManager {
 
       // Hit Enemy
       if (b.isPlayerOwned && this.checkCollision(b, this.enemyShip)) {
-        this.enemyShip.hp -= b.damage;
+        this.enemyShip.hp = 0; // 1-Hit KO
         this.spawnExplosion(b.x, b.y, 0xf43f5e, 8);
+        bulletDestroyed = true;
+      }
+
+      // Hit Player
+      if (!b.isPlayerOwned && this.checkCollision(b, this.playerShip)) {
+        this.playerShip.hp = 0; // 1-Hit KO
+        this.spawnExplosion(b.x, b.y, 0x10b981, 8); // Green explosion for player
         bulletDestroyed = true;
       }
 
