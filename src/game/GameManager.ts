@@ -252,7 +252,9 @@ export class GameManager {
     if (this.keys['ArrowRight'] || this.keys['d'] || this.keys['D']) moveDir += 1;
     this.playerShip.vx = moveDir * this.playerShip.speed;
 
-    if ((this.keys['ArrowLeft'] || this.keys['ArrowRight']) && this.room) {
+    if ((this.keys['ArrowLeft'] || this.keys['ArrowRight'] || 
+         this.keys['a'] || this.keys['A'] || 
+         this.keys['d'] || this.keys['D']) && this.room) {
       import('../network/socket').then(({ socket }) => {
         socket.emit('game_event', { room: this.room, type: 'player_move', x: this.playerShip.x });
       });
@@ -279,7 +281,6 @@ export class GameManager {
       if (this.enemyShip.vx === 0) this.enemyShip.vx = this.enemyShip.speed;
       if (this.enemyShip.x <= 100) this.enemyShip.vx = this.enemyShip.speed;
       if (this.enemyShip.x >= this.gameWidth - 100) this.enemyShip.vx = -this.enemyShip.speed;
-    }
       
       this.enemyFireTimer += delta;
       if (this.enemyFireTimer > 120) { // approx every 2 seconds
