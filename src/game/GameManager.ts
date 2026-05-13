@@ -135,6 +135,14 @@ export class GameManager {
     if (e.key === '1' && this.unlockedSlots >= 1) this.selectedSlot = 0;
     if (e.key === '2' && this.unlockedSlots >= 2) this.selectedSlot = 1;
     if (e.key === '3' && this.unlockedSlots >= 3) this.selectedSlot = 2;
+
+    // Movement flip
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      this.playerShip.vx = -this.playerShip.speed;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      this.playerShip.vx = this.playerShip.speed;
+    }
   };
 
   private handleKeyUp = (e: KeyboardEvent) => {
@@ -246,15 +254,10 @@ export class GameManager {
       this.playerCharge -= delta;
     }
 
-    // Player Movement (Constant Speed)
-    let moveDir = 0;
-    if (this.keys['ArrowLeft'] || this.keys['a'] || this.keys['A']) moveDir -= 1;
-    if (this.keys['ArrowRight'] || this.keys['d'] || this.keys['D']) moveDir += 1;
-    this.playerShip.vx = moveDir * this.playerShip.speed;
+    // Player Movement (Persistent Constant Speed)
+    // vx is handled in handleKeyDown to persist direction until reversed
 
-    if ((this.keys['ArrowLeft'] || this.keys['ArrowRight'] || 
-         this.keys['a'] || this.keys['A'] || 
-         this.keys['d'] || this.keys['D']) && this.room) {
+    if (this.playerShip.vx !== 0 && this.room) {
       import('../network/socket').then(({ socket }) => {
         socket.emit('game_event', { room: this.room, type: 'player_move', x: this.playerShip.x });
       });
