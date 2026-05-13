@@ -9,7 +9,7 @@ export interface PlayerBulletConfig {
 export interface PlayerState {
   selectedCharacterId: string;
   bulletConfigs: Record<string, PlayerBulletConfig[]>; // characterId -> 3 slots
-  customSkins: Record<string, { color?: number; shape?: string }>; // characterId -> skin overrides
+  customSkins: Record<string, { color?: number; shape?: string; pixelData?: number[] }>; // characterId -> skin overrides
   settings: {
     bgmVolume: number;
     seVolume: number;

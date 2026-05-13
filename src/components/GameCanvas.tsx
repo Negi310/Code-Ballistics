@@ -6,6 +6,7 @@ interface GameCanvasProps {
   isRunning: boolean;
   playerColor?: number;
   playerShape?: string;
+  playerPixelData?: number[];
   room?: string;
   opponentData?: any;
   onStateUpdate?: (state: any) => void;
@@ -17,6 +18,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   isRunning, 
   playerColor, 
   playerShape, 
+  playerPixelData,
   room, 
   opponentData,
   onStateUpdate,
@@ -35,6 +37,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     gm.init({ 
       playerColor, 
       playerShape, 
+      playerPixelData,
       room, 
       opponentData,
       onStateUpdate,

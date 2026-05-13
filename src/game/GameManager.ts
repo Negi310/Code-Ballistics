@@ -40,6 +40,7 @@ export class GameManager {
   public async init(config?: { 
     playerColor?: number; 
     playerShape?: string; 
+    playerPixelData?: number[];
     room?: string; 
     opponentData?: any;
     onStateUpdate?: (state: any) => void;
@@ -61,9 +62,11 @@ export class GameManager {
 
     const pColor = config?.playerColor ?? 0x10b981;
     const pShape = config?.playerShape ?? 'rect';
-    this.playerShip = new Ship(this.gameWidth / 2, this.gameHeight - 100, pColor, true, pShape);
+    const pPixels = config?.playerPixelData;
+    this.playerShip = new Ship(this.gameWidth / 2, this.gameHeight - 100, pColor, true, pShape, pPixels);
 
-    this.enemyShip = new Ship(this.gameWidth / 2, 100, 0xf43f5e, false, 'rect');
+    const ePixels = config?.opponentData?.pixelData;
+    this.enemyShip = new Ship(this.gameWidth / 2, 100, 0xf43f5e, false, 'rect', ePixels);
     
     if (config?.room) {
       this.room = config.room;
@@ -129,15 +132,30 @@ export class GameManager {
     if (e.key === ' ') this.fireBullet();
     
     // Direct fire keys
-    if (e.key === 'j' || e.key === 'J') this.fireBullet(0);
-    if (e.key === 'k' || e.key === 'K') this.fireBullet(1);
-    if (e.key === 'l' || e.key === 'L') this.fireBullet(2);
+    if (e.key === 'j' || e.key === 'J') {
+      if (this.unlockedSlots >= 1) {
+        this.selectedSlot = 0;
+        this.fireBullet(0);
+      }
+    }
+    if (e.key === 'k' || e.key === 'K') {
+      if (this.unlockedSlots >= 2) {
+        this.selectedSlot = 1;
+        this.fireBullet(1);
+      }
+    }
+    if (e.key === 'l' || e.key === 'L') {
+      if (this.unlockedSlots >= 3) {
+        this.selectedSlot = 2;
+        this.fireBullet(2);
+      }
+    }
 
     if (e.key === '1' && this.unlockedSlots >= 1) this.selectedSlot = 0;
     if (e.key === '2' && this.unlockedSlots >= 2) this.selectedSlot = 1;
     if (e.key === '3' && this.unlockedSlots >= 3) this.selectedSlot = 2;
 
-    // Movement flip
+    // Movement flip (Direction Toggler)
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       this.playerShip.vx = -this.playerShip.speed;
     }
@@ -256,8 +274,8 @@ export class GameManager {
       this.playerCharge -= delta;
     }
 
-    // Player Movement (Persistent Constant Speed)
-    // vx is handled in handleKeyDown to persist direction until reversed
+    // Player Movement (Inertial Velocity synchronization)
+    // vx is now constant until changed by key press
 
     if (this.playerShip.vx !== 0 && this.room) {
       import('../network/socket').then(({ socket }) => {

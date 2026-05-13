@@ -49,6 +49,7 @@ const BattleScreen = () => {
         isRunning={!winner} 
         playerColor={playerColor} 
         playerShape={playerShape}
+        playerPixelData={skin?.pixelData}
         room={params.room}
         opponentData={params.opponentData}
         onStateUpdate={handleStateUpdate}
@@ -108,9 +109,21 @@ const BattleScreen = () => {
                        transition: 'all 0.2s'
                      }} />
                      {!isLocked && (
-                       <span style={{ fontSize: 8, color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)' }}>
+                       <div style={{ 
+                         fontSize: 10, 
+                         color: gameState.selectedSlot === i ? 'var(--color-accent-cyan)' : 'var(--color-text-muted)', 
+                         fontFamily: 'var(--font-mono)',
+                         padding: '2px 6px',
+                         background: gameState.selectedSlot === i ? 'rgba(0,229,255,0.1)' : 'rgba(255,255,255,0.05)',
+                         borderRadius: 4,
+                         border: `1px solid ${gameState.selectedSlot === i ? 'rgba(0,229,255,0.3)' : 'rgba(255,255,255,0.1)'}`,
+                         fontWeight: gameState.selectedSlot === i ? 'bold' : 'normal',
+                         boxShadow: gameState.selectedSlot === i ? '0 0 10px rgba(0,229,255,0.2)' : 'none',
+                         marginTop: 2,
+                         pointerEvents: 'auto'
+                       }}>
                          {keys[i]}
-                       </span>
+                       </div>
                      )}
                    </div>
                  );

@@ -24,8 +24,8 @@ export const characters: Character[] = [
     shape: 'triangle',
     allowedAPIs: ['Math', 'setVelocity', 'getEnemyX', 'getEnemyY', 'getX', 'getY', 'getTime', 'sin', 'cos', 'abs', 'tan', 'atan2', 'sqrt', 'random'],
     defaultBullets: [
-      { name: 'Straight', code: 'setVelocity(0, -8);', description: '真っ直ぐ高速弾' },
-      { name: 'Spread', code: 'setVelocity((Math.random()-0.5)*6, -6);', description: 'ランダム拡散弾' },
+      { name: 'Straight', code: 'setVelocity(0, -10);', description: '超高速直進弾' },
+      { name: 'Twin', code: 'setVelocity(-1, -8); /* Twin Side A */ setVelocity(1, -8); /* Twin Side B */', description: '2連直進弾' },
       { name: 'Homing', code: 'var ex=getEnemyX();var dx=ex-getX();setVelocity(dx*0.05,-5);', description: '追尾弾' },
     ],
   },
