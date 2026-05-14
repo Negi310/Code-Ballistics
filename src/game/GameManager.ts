@@ -1,5 +1,5 @@
 import { Application, Ticker, Text, TextStyle } from 'pixi.js';
-import { Ship, Bullet, ResourceBox, Particle } from './Entities';
+import { Ship, Bullet, ResourceBox, Particle, Resource } from './Entities';
 import { CodeEngine } from './CodeEngine';
 
 export class GameManager {
@@ -19,6 +19,7 @@ export class GameManager {
   private bullets: Bullet[] = [];
   private boxes: ResourceBox[] = [];
   private particles: Particle[] = [];
+  private resources: Resource[] = [];
 
   private gameWidth = 800;
   private gameHeight = 1000;
@@ -266,11 +267,15 @@ export class GameManager {
     }
 
     // Topology combination (wrapping)
-    [this.playerShip, this.enemyShip, ...this.bullets, ...this.boxes, ...this.particles].forEach(entity => {
+    [this.playerShip, this.enemyShip, ...this.bullets, ...this.boxes, ...this.particles, ...this.resources].forEach(entity => {
+      if (entity instanceof Resource) return; // Resource doesn't wrap horizontally usually
       if (entity.x < 0) entity.x = this.gameWidth;
       if (entity.x > this.gameWidth) entity.x = 0;
       entity.update(delta);
     });
+
+    // Update resources explicitly to handle vertical movement
+    this.resources.forEach(r => r.update(delta));
 
     // Cleanup dead particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -321,12 +326,12 @@ export class GameManager {
           this.spawnExplosion(b.x, b.y, 0xeab308, 5);
           bulletDestroyed = true;
           if (box.hp <= 0) {
-            // Last hit logic
-            if (b.isPlayerOwned) {
-              if (this.unlockedSlots < 3) {
-                this.unlockedSlots++;
-              }
-            }
+            // Spawn resource moving towards the player who destroyed it
+            const vy = b.isPlayerOwned ? 4 : -4;
+            const res = new Resource(box.x, box.y, vy, b.isPlayerOwned);
+            this.resources.push(res);
+            this.app.stage.addChild(res.graphics);
+
             this.spawnExplosion(box.x, box.y, 0xeab308, 15);
             this.app.stage.removeChild(box.graphics);
             this.boxes.splice(j, 1);
@@ -344,6 +349,28 @@ export class GameManager {
       if (bulletDestroyed) {
         this.app.stage.removeChild(b.graphics);
         this.bullets.splice(i, 1);
+      }
+    }
+
+    // Resource Collection
+    for (let i = this.resources.length - 1; i >= 0; i--) {
+      const res = this.resources[i];
+      const target = res.isPlayerTarget ? this.playerShip : this.enemyShip;
+      
+      if (this.checkCollision(res, target)) {
+        if (res.isPlayerTarget) {
+          if (this.unlockedSlots < 3) {
+            this.unlockedSlots++;
+          }
+        }
+        // Spawn collection effect
+        this.spawnExplosion(res.x, res.y, 0xeab308, 5);
+        this.app.stage.removeChild(res.graphics);
+        this.resources.splice(i, 1);
+      } else if (res.y < 0 || res.y > this.gameHeight) {
+        // Cleanup if missed
+        this.app.stage.removeChild(res.graphics);
+        this.resources.splice(i, 1);
       }
     }
 
@@ -375,6 +402,7 @@ export class GameManager {
     this.destroyed = true;
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
+    this.resources.forEach(r => this.app.stage.removeChild(r.graphics));
     this.app.destroy(true, { children: true });
   }
 }

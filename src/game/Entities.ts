@@ -205,6 +205,37 @@ export class ResourceBox implements Entity {
     this.updateGraphics();
   }
 }
+
+export class Resource implements Entity {
+  public x: number;
+  public y: number;
+  public width = 20;
+  public height = 20;
+  public vy: number;
+  public graphics: Graphics;
+  public isPlayerTarget: boolean;
+
+  constructor(x: number, y: number, vy: number, isPlayerTarget: boolean) {
+    this.x = x;
+    this.y = y;
+    this.vy = vy;
+    this.isPlayerTarget = isPlayerTarget;
+    this.graphics = new Graphics();
+    this.graphics.star(0, 0, 5, 10, 5); // Star shape for resource
+    this.graphics.fill(0xeab308); // Yellow
+    this.updateGraphics();
+  }
+
+  public updateGraphics() {
+    this.graphics.position.set(this.x, this.y);
+    this.graphics.rotation += 0.1; // Rotate while moving
+  }
+
+  public update(delta: number) {
+    this.y += this.vy * delta;
+    this.updateGraphics();
+  }
+}
 export class Particle implements Entity {
   public x: number;
   public y: number;
