@@ -94,7 +94,7 @@ const BattleScreen = () => {
             <div style={{ display: 'flex', gap: 4 }}>
                {Array.from({ length: 3 }).map((_, i) => {
                  const isLocked = i >= gameState.unlockedSlots;
-                 const keys = ['J', 'K', 'L'];
+                 const keys = ['Q', 'W', 'E'];
                  return (
                    <div key={i} style={{ 
                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4
@@ -108,7 +108,7 @@ const BattleScreen = () => {
                        transition: 'all 0.2s'
                      }} />
                      {!isLocked && (
-                       <span style={{ fontSize: 8, color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)' }}>
+                       <span style={{ fontSize: 9, color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)', fontWeight: 'bold' }}>
                          {keys[i]}
                        </span>
                      )}

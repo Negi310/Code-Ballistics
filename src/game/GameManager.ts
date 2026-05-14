@@ -128,10 +128,10 @@ export class GameManager {
 
     if (e.key === ' ') this.fireBullet();
     
-    // Direct fire keys
-    if (e.key === 'j' || e.key === 'J') this.fireBullet(0);
-    if (e.key === 'k' || e.key === 'K') this.fireBullet(1);
-    if (e.key === 'l' || e.key === 'L') this.fireBullet(2);
+    // Direct fire keys (Slot 1, 2, 3)
+    if (e.key === 'j' || e.key === 'J' || e.key === 'q' || e.key === 'Q') this.fireBullet(0);
+    if (e.key === 'k' || e.key === 'K' || e.key === 'w' || e.key === 'W') this.fireBullet(1);
+    if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') this.fireBullet(2);
 
     if (e.key === '1' && this.unlockedSlots >= 1) this.selectedSlot = 0;
     if (e.key === '2' && this.unlockedSlots >= 2) this.selectedSlot = 1;
