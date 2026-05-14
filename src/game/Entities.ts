@@ -22,41 +22,55 @@ export class Ship implements Entity {
   public acceleration: number = 2.0;
   public speed: number = 5.0;
 
-  constructor(x: number, y: number, color: number, isPlayer: boolean, shape: string = 'rect') {
+  constructor(x: number, y: number, color: number, isPlayer: boolean, shape: string = 'rect', pixelData?: number[]) {
     this.x = x;
     this.y = y;
     this.isPlayer = isPlayer;
     this.graphics = new Graphics();
     
-    const halfW = this.width / 2;
-    const halfH = this.height / 2;
-    
-    if (shape === 'triangle') {
-      this.graphics.moveTo(0, -halfH);
-      this.graphics.lineTo(halfW, halfH);
-      this.graphics.lineTo(-halfW, halfH);
-      this.graphics.closePath();
-    } else if (shape === 'diamond') {
-      this.graphics.moveTo(0, -halfH);
-      this.graphics.lineTo(halfW, 0);
-      this.graphics.lineTo(0, halfH);
-      this.graphics.lineTo(-halfW, 0);
-      this.graphics.closePath();
-    } else if (shape === 'hexagon') {
-      const r = halfW;
-      for (let i = 0; i < 6; i++) {
-        const angle = (Math.PI / 3) * i - Math.PI / 2;
-        const px = r * Math.cos(angle);
-        const py = r * Math.sin(angle);
-        if (i === 0) this.graphics.moveTo(px, py);
-        else this.graphics.lineTo(px, py);
+    if (pixelData && pixelData.length === 256) {
+      // Render pixel art (16x16)
+      const cellSize = this.width / 16;
+      const offset = -this.width / 2;
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const colorVal = pixelData[y * 16 + x];
+          if (colorVal !== -1) { // -1 means transparent
+            this.graphics.rect(offset + x * cellSize, offset + y * cellSize, cellSize, cellSize);
+            this.graphics.fill(colorVal);
+          }
+        }
       }
-      this.graphics.closePath();
     } else {
-      this.graphics.rect(-halfW, -halfH, this.width, this.height);
+      const halfW = this.width / 2;
+      const halfH = this.height / 2;
+      
+      if (shape === 'triangle') {
+        this.graphics.moveTo(0, -halfH);
+        this.graphics.lineTo(halfW, halfH);
+        this.graphics.lineTo(-halfW, halfH);
+        this.graphics.closePath();
+      } else if (shape === 'diamond') {
+        this.graphics.moveTo(0, -halfH);
+        this.graphics.lineTo(halfW, 0);
+        this.graphics.lineTo(0, halfH);
+        this.graphics.lineTo(-halfW, 0);
+        this.graphics.closePath();
+      } else if (shape === 'hexagon') {
+        const r = halfW;
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 3) * i - Math.PI / 2;
+          const px = r * Math.cos(angle);
+          const py = r * Math.sin(angle);
+          if (i === 0) this.graphics.moveTo(px, py);
+          else this.graphics.lineTo(px, py);
+        }
+        this.graphics.closePath();
+      } else {
+        this.graphics.rect(-halfW, -halfH, this.width, this.height);
+      }
+      this.graphics.fill(color);
     }
-    
-    this.graphics.fill(color);
     this.updateGraphics();
   }
 
@@ -66,7 +80,6 @@ export class Ship implements Entity {
 
   public update(delta: number) {
     this.x += this.vx * delta;
-    // Removed friction for constant speed movement
   }
 }
 

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import CodeEditor from '../components/CodeEditor';
 import { GameManager } from '../game/GameManager';
+import { loadPlayerState, savePlayerState } from '../data/playerState';
 
 const EditorScreen = () => {
   const { goBack } = useNavigation();
@@ -9,6 +10,9 @@ const EditorScreen = () => {
   const [code, setCode] = useState('// Write your bullet logic here\nsetVelocity(0, -5);\n');
   const [skinColor, setSkinColor] = useState('#00e5ff');
   const [skinShape, setSkinShape] = useState<'triangle' | 'diamond' | 'hexagon'>('triangle');
+  const [pixelData, setPixelData] = useState<number[]>(new Array(256).fill(-1));
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [eraser, setEraser] = useState(false);
   const [testResult, setTestResult] = useState<string>('');
 
   const previewRef = useRef<HTMLDivElement>(null);
@@ -45,11 +49,23 @@ const EditorScreen = () => {
     };
   }, []);
 
-  // Load scratchpad code on mount
+  // Load scratchpad code and skin on mount
   useEffect(() => {
-    const saved = localStorage.getItem('code-ballistics-scratchpad');
-    if (saved) setCode(saved);
+    const savedCode = localStorage.getItem('code-ballistics-scratchpad');
+    if (savedCode) setCode(savedCode);
+
+    const state = loadPlayerState();
+    const skin = state.customSkins[state.selectedCharacterId];
+    if (skin && skin.pixelData) {
+      setPixelData(skin.pixelData);
+    }
   }, []);
+
+  const updatePixel = (index: number) => {
+    const newPixels = [...pixelData];
+    newPixels[index] = eraser ? -1 : parseInt(skinColor.replace('#', '0x'), 16);
+    setPixelData(newPixels);
+  };
 
   const handleTestFire = () => {
     if (gameManagerRef.current) {
@@ -72,7 +88,8 @@ const EditorScreen = () => {
     if (!state.customSkins) state.customSkins = {};
     state.customSkins[characterId] = { 
       color: parseInt(skinColor.replace('#', '0x'), 16), 
-      shape: skinShape 
+      shape: skinShape,
+      pixelData: pixelData
     };
     savePlayerState(state);
     setTestResult(`Skin saved for ${characterId}!`);
@@ -171,67 +188,128 @@ const EditorScreen = () => {
             </div>
           </div>
         ) : (
-          /* Skin editor */
-          <div className="glass-panel" style={{ flex: 1, padding: 32, display: 'flex', gap: 32, flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'center' }}>
-            {/* Preview */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)' }}>
-                PREVIEW
+          /* Pixel Skin Editor */
+          <div className="glass-panel" style={{ flex: 1, padding: 24, display: 'flex', gap: 32, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {/* Left: Pixel Grid */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+              <div style={{ 
+                display: 'grid', 
+                gridTemplateColumns: 'repeat(16, 20px)', 
+                gridTemplateRows: 'repeat(16, 20px)',
+                gap: 1,
+                background: 'rgba(255,255,255,0.1)',
+                padding: 1,
+                border: '1px solid var(--color-border)',
+                cursor: 'crosshair',
+                userSelect: 'none'
+              }}
+              onMouseLeave={() => setIsDrawing(false)}
+              >
+                {pixelData.map((colorIdx, i) => (
+                  <div
+                    key={i}
+                    onMouseDown={() => {
+                      setIsDrawing(true);
+                      updatePixel(i);
+                    }}
+                    onMouseEnter={() => {
+                      if (isDrawing) updatePixel(i);
+                    }}
+                    onMouseUp={() => setIsDrawing(false)}
+                    style={{
+                      width: 20,
+                      height: 20,
+                      background: colorIdx === -1 ? 'transparent' : colorIdx,
+                      backgroundImage: colorIdx === -1 ? 'linear-gradient(45deg, #111 25%, transparent 25%), linear-gradient(-45deg, #111 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #111 75%), linear-gradient(-45deg, transparent 75%, #111 75%)' : 'none',
+                      backgroundSize: '8px 8px',
+                      backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0px',
+                      border: '1px solid rgba(255,255,255,0.05)'
+                    }}
+                  />
+                ))}
               </div>
-              <div style={{
-                width: 200, height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: 'rgba(0,0,0,0.4)', borderRadius: 16, border: '1px solid var(--color-border)',
-              }}>
-                {renderShapePreview(skinShape, skinColor, 120)}
-              </div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', letterSpacing: 1 }}>16 x 16 RESOLUTION</div>
             </div>
 
-            {/* Controls */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 250 }}>
-              {/* Color */}
-              <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 8 }}>
-                  COLOR
+            {/* Right: Controls & Preview */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 280 }}>
+              {/* Real-time Preview */}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: 2, color: 'var(--color-text-muted)' }}>
+                  REAL-TIME PREVIEW
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <input
-                    type="color"
-                    value={skinColor}
-                    onChange={e => setSkinColor(e.target.value)}
-                    style={{ width: 48, height: 48, border: 'none', borderRadius: 8, cursor: 'pointer', background: 'none' }}
-                  />
-                  <input
-                    className="input-field"
-                    value={skinColor}
-                    onChange={e => setSkinColor(e.target.value)}
-                    style={{ fontFamily: 'var(--font-mono)', fontSize: 14 }}
-                  />
-                </div>
-              </div>
-
-              {/* Shape */}
-              <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 8 }}>
-                  SHAPE
-                </div>
-                <div style={{ display: 'flex', gap: 12 }}>
-                  {shapes.map(s => (
-                    <button
-                      key={s}
-                      className={`card ${skinShape === s ? 'card--selected' : ''}`}
-                      onClick={() => setSkinShape(s)}
-                      style={{ cursor: 'pointer', padding: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}
-                    >
-                      {renderShapePreview(s, skinColor, 40)}
-                      <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', textTransform: 'capitalize' }}>{s}</span>
-                    </button>
-                  ))}
+                <div style={{
+                  width: 128, height: 128, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: 'rgba(0,0,0,0.6)', borderRadius: 12, border: '1px solid var(--color-border)',
+                  boxShadow: '0 0 20px rgba(0,0,0,0.5)', overflow: 'hidden'
+                }}>
+                  <svg width="100" height="100" viewBox="0 0 16 16">
+                    {pixelData.map((colorVal, i) => {
+                      if (colorVal === -1) return null;
+                      const x = i % 16;
+                      const y = Math.floor(i / 16);
+                      return (
+                        <rect 
+                          key={i} 
+                          x={x} y={y} width="1.1" height="1.1" 
+                          fill={colorVal === -1 ? 'transparent' : `#${colorVal.toString(16).padStart(6, '0')}`} 
+                        />
+                      );
+                    })}
+                  </svg>
                 </div>
               </div>
 
-              <button className="neon-btn neon-btn--emerald" style={{ marginTop: 8 }} onClick={handleSaveSkin}>
-                💾 Save Skin
-              </button>
+              {/* Color Selection */}
+              <div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 12 }}>
+                  TOOLS & COLOR
+                </div>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16 }}>
+                  <div 
+                    onClick={() => setEraser(false)}
+                    style={{ 
+                      width: 48, height: 48, borderRadius: 8, cursor: 'pointer',
+                      background: skinColor, border: !eraser ? '2px solid white' : '2px solid transparent',
+                      boxShadow: !eraser ? `0 0 15px ${skinColor}` : 'none'
+                    }} 
+                  />
+                  <button 
+                    onClick={() => setEraser(true)}
+                    className={`neon-btn ${eraser ? 'neon-btn--active' : ''}`}
+                    style={{ 
+                      width: 80, height: 48, fontSize: 10, padding: 0,
+                      border: eraser ? '1px solid white' : '1px solid var(--color-border)',
+                    }}
+                  >
+                     ERASER 
+                  </button>
+                </div>
+                <input
+                  type="color"
+                  value={skinColor}
+                  onChange={e => { setSkinColor(e.target.value); setEraser(false); }}
+                  style={{ width: '100%', height: 32, border: 'none', borderRadius: 4, cursor: 'pointer', background: 'rgba(255,255,255,0.05)' }}
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <button className="neon-btn neon-btn--rose" style={{ fontSize: 11 }} onClick={() => {
+                  if(window.confirm('グリッドをクリアしますか？')) setPixelData(new Array(256).fill(-1));
+                }}>
+                  CLEAR GRID
+                </button>
+                <button className="neon-btn neon-btn--emerald" onClick={handleSaveSkin}>
+                  💾 SAVE SKIN
+                </button>
+              </div>
+
+              {testResult && (
+                <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-accent-cyan)', animation: 'fadeIn 0.3s' }}>
+                  {testResult}
+                </div>
+              )}
             </div>
           </div>
         )}

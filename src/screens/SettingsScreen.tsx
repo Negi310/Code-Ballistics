@@ -65,9 +65,12 @@ const SettingsScreen = () => {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[
-                { action: 'Move Left', key: '←' },
-                { action: 'Move Right', key: '→' },
-                { action: 'Fire', key: 'Space' },
+                { action: 'Move Left', key: '← / A' },
+                { action: 'Move Right', key: '→ / D' },
+                { action: 'Fire Slot 1', key: 'J' },
+                { action: 'Fire Slot 2', key: 'K' },
+                { action: 'Fire Slot 3', key: 'L' },
+                { action: 'Fire Selected', key: 'Space' },
               ].map(bind => (
                 <div key={bind.action} style={{
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -85,6 +88,24 @@ const SettingsScreen = () => {
                 </div>
               ))}
             </div>
+          </div>
+          {/* Reset Data */}
+          <div style={{ marginTop: 12, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 24 }}>
+            <button 
+              className="neon-btn neon-btn--rose" 
+              style={{ width: '100%', fontSize: 12 }}
+              onClick={() => {
+                if (window.confirm('すべての設定とカスタムコードをリセットしますか？')) {
+                  localStorage.clear();
+                  window.location.reload();
+                }
+              }}
+            >
+              RESET ALL DATA
+            </button>
+            <p style={{ fontSize: 10, color: 'var(--color-text-muted)', marginTop: 8, textAlign: 'center' }}>
+              ※不具合がある場合は一度リセットをお試しください
+            </p>
           </div>
         </div>
       </div>
