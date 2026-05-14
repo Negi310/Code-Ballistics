@@ -11,6 +11,7 @@ export class GameManager {
   public playerCosts: number[] = [0, 0, 0];
   public selectedSlot: number = 0;
   public unlockedSlots: number = 1;
+  public enemyUnlockedSlots: number = 1;
   public playerCharge: number = 0;
   private compiledPlayerFns: (((context: any) => void) | null)[] = [null, null, null];
   
@@ -26,6 +27,7 @@ export class GameManager {
   private compressionFactor = 0; // 0 to 1, increases over time
   private destroyed = false;
   private keys: Record<string, boolean> = {};
+  private notifications: { text: Text; life: number }[] = [];
   private onStateUpdate?: (state: any) => void;
   private onGameOver?: (winner: 'player' | 'enemy') => void;
   private enemyFireTimer = 0;
@@ -170,6 +172,24 @@ export class GameManager {
     }
   }
 
+  private showNotification(message: string, color: number = 0xffffff) {
+    const text = new Text({
+      text: message,
+      style: {
+        fontFamily: 'Arial',
+        fontSize: 24,
+        fill: color,
+        align: 'center',
+        fontWeight: 'bold',
+        stroke: { color: 0x000000, width: 4 },
+      }
+    });
+    text.anchor.set(0.5);
+    text.position.set(this.gameWidth / 2, this.gameHeight / 2);
+    this.app.stage.addChild(text);
+    this.notifications.push({ text, life: 100 });
+  }
+
   public start(codes: string[]) {
     this.playerCodes = codes;
     
@@ -277,6 +297,18 @@ export class GameManager {
     // Update resources explicitly to handle vertical movement
     this.resources.forEach(r => r.update(delta));
 
+    // Update notifications
+    for (let i = this.notifications.length - 1; i >= 0; i--) {
+      const n = this.notifications[i];
+      n.life -= delta;
+      n.text.alpha = Math.min(1, n.life / 20);
+      n.text.y -= 0.5 * delta;
+      if (n.life <= 0) {
+        this.app.stage.removeChild(n.text);
+        this.notifications.splice(i, 1);
+      }
+    }
+
     // Cleanup dead particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       if (this.particles[i].isDead) {
@@ -293,7 +325,7 @@ export class GameManager {
       if (this.enemyShip.x >= this.gameWidth - 100) this.enemyShip.vx = -this.enemyShip.speed;
       
       this.enemyFireTimer += delta;
-      if (this.enemyFireTimer > 120) { // approx every 2 seconds
+      if (this.enemyFireTimer > 120 / this.enemyUnlockedSlots) { // Fire more often with more slots
         this.fireEnemyBullet();
         this.enemyFireTimer = 0;
       }
@@ -361,6 +393,12 @@ export class GameManager {
         if (res.isPlayerTarget) {
           if (this.unlockedSlots < 3) {
             this.unlockedSlots++;
+            this.showNotification(`SLOT ${this.unlockedSlots} UNLOCKED!`, 0x00e5ff);
+          }
+        } else {
+          if (this.enemyUnlockedSlots < 3) {
+            this.enemyUnlockedSlots++;
+            this.showNotification(`ENEMY SLOT ${this.enemyUnlockedSlots} UNLOCKED!`, 0xf43f5e);
           }
         }
         // Spawn collection effect
