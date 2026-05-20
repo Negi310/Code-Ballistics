@@ -4,10 +4,12 @@ import CodeEditor from '../components/CodeEditor';
 import GameCanvas, { type GameCanvasRef } from '../components/GameCanvas';
 import BattleOverlay from '../components/BattleOverlay';
 import { loadPlayerState, savePlayerState } from '../data/playerState';
+import BulletDocs from '../components/BulletDocs';
 
 const EditorScreen = () => {
   const { goBack } = useNavigation();
   const [tab, setTab] = useState<'code' | 'skin'>('code');
+  const [rightTab, setRightTab] = useState<'preview' | 'docs'>('preview');
   const [code, setCode] = useState('// Write your bullet logic here\nsetVelocity(0, -5);\n');
   const [skinColor, setSkinColor] = useState('#00e5ff');
   const [skinShape] = useState<'triangle' | 'diamond' | 'hexagon'>('triangle');
@@ -53,7 +55,7 @@ const EditorScreen = () => {
       setShowPreview(true);
       setTimeout(() => {
         if (gameCanvasRef.current) {
-          gameCanvasRef.current.updateSkin(pixelData, parseInt(skinColor.replace('#', '0x'), 16), skinShape);
+          gameCanvasRef.current.updateSkin(pixelData as any, parseInt(skinColor.replace('#', '0x'), 16), skinShape);
         }
       }, 50);
     }
@@ -108,7 +110,7 @@ const EditorScreen = () => {
     state.customSkins[characterId] = { 
       color: parseInt(skinColor.replace('#', '0x'), 16), 
       shape: skinShape,
-      pixelData: pixelData
+      pixelData: pixelData as any
     };
     savePlayerState(state);
     setTestResult(`Skin saved for ${characterId}!`);
@@ -282,66 +284,90 @@ const EditorScreen = () => {
             )}
           </div>
           
-          {/* Preview Side */}
+          {/* Preview / Docs Side */}
           {tab === 'code' && (
             <div className="glass-panel" style={{ width: 350, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden' }}>
-            <h3 style={{ fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 12 }}>PREVIEW</h3>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', marginBottom: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--color-text-muted)' }}>
-                <span>Distance</span>
-                <span>{Math.round((0.4 - compressionSlider) / 0.4 * 100)}%</span>
+              <div className="tab-bar" style={{ width: '100%', marginBottom: 12 }}>
+                <button 
+                  className={`tab-bar__item ${rightTab === 'preview' ? 'tab-bar__item--active' : ''}`} 
+                  onClick={() => setRightTab('preview')}
+                  style={{ padding: '6px 12px', fontSize: '11px' }}
+                >
+                  Preview
+                </button>
+                <button 
+                  className={`tab-bar__item ${rightTab === 'docs' ? 'tab-bar__item--active' : ''}`} 
+                  onClick={() => setRightTab('docs')}
+                  style={{ padding: '6px 12px', fontSize: '11px' }}
+                >
+                  API Docs
+                </button>
               </div>
-              <input 
-                type="range" 
-                min="0" max="0.4" step="0.01" 
-                value={compressionSlider} 
-                onChange={(e) => {
-                  const val = parseFloat(e.target.value);
-                  setCompressionSlider(val);
-                  if (gameCanvasRef.current) {
-                    gameCanvasRef.current.setCompression(val);
-                  }
-                }} 
-                style={{ width: '100%', marginTop: 4 }}
-              />
-            </div>
 
-            <div style={{ 
-              width: '100%', 
-              height: 400, 
-              backgroundColor: '#0a0a0a', 
-              borderRadius: 8, 
-              overflow: 'hidden',
-              border: '1px solid var(--color-border)',
-              position: 'relative'
-            }}>
-              <div style={{ opacity: showPreview ? 1 : 0, transition: 'opacity 0.3s', width: '100%', height: '100%' }}>
-                <GameCanvas 
-                  ref={gameCanvasRef}
-                  playerCodes={[code, '', '']} 
-                  isRunning={true} 
-                  playerColor={parseInt(skinColor.replace('#', '0x'), 16)} 
-                  playerShape={skinShape}
-                  playerPixelData={pixelData}
-                  isPreview={true}
-                  onStateUpdate={handleStateUpdate}
-                />
-                <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', transform: 'scale(0.5)', transformOrigin: 'top left', width: '200%', height: '200%' }}>
-                  <BattleOverlay gameState={gameState} characterName="PREVIEW" hideHpBars={true} />
-                </div>
-              </div>
-              {!showPreview && (
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a', zIndex: 20 }}>
-                  <span style={{ color: 'var(--color-text-muted)', fontSize: 12, letterSpacing: 1 }}>
-                    {tab === 'skin' ? 'Draw to preview skin instantly' : 'Click [Test Fire] to preview'}
-                  </span>
+              {rightTab === 'preview' ? (
+                <>
+                  <div style={{ display: 'flex', flexDirection: 'column', width: '100%', marginBottom: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--color-text-muted)' }}>
+                      <span>Distance</span>
+                      <span>{Math.round((0.4 - compressionSlider) / 0.4 * 100)}%</span>
+                    </div>
+                    <input 
+                      type="range" 
+                      min="0" max="0.4" step="0.01" 
+                      value={compressionSlider} 
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setCompressionSlider(val);
+                        if (gameCanvasRef.current) {
+                          gameCanvasRef.current.setCompression(val);
+                        }
+                      }} 
+                      className="slider"
+                      style={{ width: '100%', marginTop: 4 }}
+                    />
+                  </div>
+
+                  <div style={{ 
+                    width: '100%', 
+                    height: 400, 
+                    backgroundColor: '#0a0a0a', 
+                    borderRadius: 8, 
+                    overflow: 'hidden',
+                    border: '1px solid var(--color-border)',
+                    position: 'relative'
+                  }}>
+                    <div style={{ opacity: showPreview ? 1 : 0, transition: 'opacity 0.3s', width: '100%', height: '100%' }}>
+                      <GameCanvas 
+                        ref={gameCanvasRef}
+                        playerCodes={[code, '', '']} 
+                        isRunning={true} 
+                        playerColor={parseInt(skinColor.replace('#', '0x'), 16)} 
+                        playerShape={skinShape}
+                        playerPixelData={pixelData as any}
+                        isPreview={true}
+                        onStateUpdate={handleStateUpdate}
+                      />
+                      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', transform: 'scale(0.5)', transformOrigin: 'top left', width: '200%', height: '200%' }}>
+                        <BattleOverlay gameState={gameState} characterName="PREVIEW" hideHpBars={true} />
+                      </div>
+                    </div>
+                    {!showPreview && (
+                      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a', zIndex: 20 }}>
+                        <span style={{ color: 'var(--color-text-muted)', fontSize: 12, letterSpacing: 1 }}>
+                          Click [Test Fire] to preview
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ marginTop: 12, fontSize: 10, color: 'var(--color-text-muted)', textAlign: 'center' }}>
+                    Use [Space] to fire manually in preview
+                  </div>
+                </>
+              ) : (
+                <div style={{ width: '100%', height: 476, overflow: 'hidden' }}>
+                  <BulletDocs />
                 </div>
               )}
-            </div>
-            <div style={{ marginTop: 12, fontSize: 10, color: 'var(--color-text-muted)', textAlign: 'center' }}>
-              Use [Space] to fire manually in preview
-            </div>
             </div>
           )}
         </div>

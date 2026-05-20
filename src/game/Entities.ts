@@ -22,7 +22,7 @@ export class Ship implements Entity {
   public acceleration: number = 2.0;
   public speed: number = 5.0;
 
-  constructor(x: number, y: number, color: number, isPlayer: boolean, shape: string = 'rect', pixelData?: number[]) {
+  constructor(x: number, y: number, color: number, isPlayer: boolean, shape: string = 'rect', pixelData?: (number | string)[]) {
     this.x = x;
     this.y = y;
     this.isPlayer = isPlayer;
@@ -30,7 +30,7 @@ export class Ship implements Entity {
     this.setSkin(pixelData, color, shape);
   }
 
-  public setSkin(pixelData?: number[], color?: number, shape: string = 'rect') {
+  public setSkin(pixelData?: (number | string)[], color?: number, shape: string = 'rect') {
     this.graphics.clear();
     
     if (pixelData && pixelData.length === 256) {
