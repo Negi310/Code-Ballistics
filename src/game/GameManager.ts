@@ -13,6 +13,7 @@ export class GameManager {
   public unlockedSlots: number = 1;
   public enemyUnlockedSlots: number = 1;
   public playerCharge: number = 0;
+  private isPreview: boolean = false;
   private compiledPlayerFns: (((context: any) => void) | null)[] = [null, null, null];
   
   private playerShip!: Ship;
@@ -46,9 +47,11 @@ export class GameManager {
     playerPixelData?: number[];
     room?: string; 
     opponentData?: any;
+    isPreview?: boolean;
     onStateUpdate?: (state: any) => void;
     onGameOver?: (winner: 'player' | 'enemy') => void;
   }) {
+    this.isPreview = config?.isPreview || false;
     this.onStateUpdate = config?.onStateUpdate;
     this.onGameOver = config?.onGameOver;
     await this.app.init({
@@ -417,12 +420,17 @@ export class GameManager {
     this.enemyShip.updateGraphics();
 
     // Check Win/Loss
-    if (this.enemyShip.hp <= 0) {
-      this.isRunning = false;
-      this.onGameOver?.('player');
-    } else if (this.playerShip.hp <= 0) {
-      this.isRunning = false;
-      this.onGameOver?.('enemy');
+    if (this.isPreview) {
+      if (this.enemyShip.hp <= 0) this.enemyShip.hp = 100;
+      if (this.playerShip.hp <= 0) this.playerShip.hp = 100;
+    } else {
+      if (this.enemyShip.hp <= 0) {
+        this.isRunning = false;
+        this.onGameOver?.('player');
+      } else if (this.playerShip.hp <= 0) {
+        this.isRunning = false;
+        this.onGameOver?.('enemy');
+      }
     }
 
     // Update UI callback

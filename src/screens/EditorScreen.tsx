@@ -141,10 +141,11 @@ const EditorScreen = () => {
                   playerColor={parseInt(skinColor.replace('#', '0x'), 16)} 
                   playerShape={skinShape}
                   playerPixelData={pixelData}
+                  isPreview={true}
                   onStateUpdate={handleStateUpdate}
                 />
                 <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', transform: 'scale(0.5)', transformOrigin: 'top left', width: '200%', height: '200%' }}>
-                  <BattleOverlay gameState={gameState} characterName="PREVIEW" />
+                  <BattleOverlay gameState={gameState} characterName="PREVIEW" hideHpBars={true} />
                 </div>
               </div>
               <div style={{ marginTop: 12, fontSize: 10, color: 'var(--color-text-muted)', textAlign: 'center' }}>

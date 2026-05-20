@@ -13,6 +13,7 @@ interface GameCanvasProps {
   playerPixelData?: number[];
   room?: string;
   opponentData?: any;
+  isPreview?: boolean;
   onStateUpdate?: (state: any) => void;
   onGameOver?: (winner: 'player' | 'enemy') => void;
 }
@@ -28,6 +29,7 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
   playerPixelData,
   room, 
   opponentData,
+  isPreview,
   onStateUpdate,
   onGameOver
 }, ref) => {
@@ -72,6 +74,7 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
       playerPixelData,
       room, 
       opponentData,
+      isPreview,
       onStateUpdate,
       onGameOver
     }).catch(console.error);
