@@ -68,7 +68,7 @@ export class GameManager {
 
     const pColor = config?.playerColor ?? 0x10b981;
     const pShape = config?.playerShape ?? 'rect';
-    this.playerShip = new Ship(this.gameWidth / 2, this.gameHeight - 100, pColor, true, pShape);
+    this.playerShip = new Ship(this.gameWidth / 2, this.gameHeight - 100, pColor, true, pShape, config?.playerPixelData);
 
     this.enemyShip = new Ship(this.gameWidth / 2, 100, 0xf43f5e, false, 'rect');
     
@@ -445,6 +445,12 @@ export class GameManager {
       unlockedSlots: this.unlockedSlots,
       compression: this.compressionFactor
     });
+  }
+
+  public updatePlayerSkin(pixelData: number[], color?: number, shape?: string) {
+    if (this.playerShip) {
+      this.playerShip.setSkin(pixelData, color, shape || 'rect');
+    }
   }
 
   public setCompression(val: number) {

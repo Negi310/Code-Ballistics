@@ -27,6 +27,11 @@ export class Ship implements Entity {
     this.y = y;
     this.isPlayer = isPlayer;
     this.graphics = new Graphics();
+    this.setSkin(pixelData, color, shape);
+  }
+
+  public setSkin(pixelData?: number[], color?: number, shape: string = 'rect') {
+    this.graphics.clear();
     
     if (pixelData && pixelData.length === 256) {
       // Render pixel art (16x16)
@@ -36,8 +41,8 @@ export class Ship implements Entity {
         for (let x = 0; x < 16; x++) {
           const colorVal = pixelData[y * 16 + x];
           if (colorVal !== -1) { // -1 means transparent
-            this.graphics.rect(offset + x * cellSize, offset + y * cellSize, cellSize, cellSize);
-            this.graphics.fill(colorVal);
+            const parsedColor = typeof colorVal === 'string' ? parseInt(colorVal.replace('#', '0x'), 16) : colorVal;
+            this.graphics.rect(offset + x * cellSize, offset + y * cellSize, cellSize, cellSize).fill(parsedColor);
           }
         }
       }
@@ -69,7 +74,9 @@ export class Ship implements Entity {
       } else {
         this.graphics.rect(-halfW, -halfH, this.width, this.height);
       }
-      this.graphics.fill(color);
+      if (color !== undefined) {
+        this.graphics.fill(color);
+      }
     }
     this.updateGraphics();
   }

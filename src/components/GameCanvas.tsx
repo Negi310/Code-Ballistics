@@ -4,6 +4,7 @@ import { GameManager } from '../game/GameManager';
 export interface GameCanvasRef {
   fireBullet: (slot?: number) => void;
   setCompression: (val: number) => void;
+  updateSkin: (pixelData: number[], color?: number, shape?: string) => void;
 }
 
 interface GameCanvasProps {
@@ -64,6 +65,11 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
     setCompression: (val: number) => {
       if (gameManagerRef.current) {
         gameManagerRef.current.setCompression(val);
+      }
+    },
+    updateSkin: (pixelData: number[], color?: number, shape?: string) => {
+      if (gameManagerRef.current) {
+        gameManagerRef.current.updatePlayerSkin(pixelData, color, shape);
       }
     }
   }));
