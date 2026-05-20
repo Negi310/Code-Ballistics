@@ -10,35 +10,38 @@ interface BattleOverlayProps {
     playerCost: number;
   };
   characterName: string;
+  hideHpBars?: boolean;
 }
 
-const BattleOverlay: React.FC<BattleOverlayProps> = ({ gameState, characterName }) => {
+const BattleOverlay: React.FC<BattleOverlayProps> = ({ gameState, characterName, hideHpBars }) => {
   return (
     <>
       {/* Overlay UI: Top Bar (Enemy) */}
-      <div style={{
-        position: 'absolute', top: 0, left: 0, width: '100%', 
-        padding: '20px 40px', pointerEvents: 'none',
-        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-        background: 'linear-gradient(to bottom, rgba(0,0,0,0.8), transparent)',
-        zIndex: 10
-      }}>
-        <div style={{ width: '100%', maxWidth: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: 12, color: 'var(--color-accent-pink)', letterSpacing: 2 }}>ENEMY UNIT</span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-text-primary)' }}>{Math.ceil(gameState.enemyHp)}%</span>
-        </div>
-        <div style={{ 
-          width: '100%', maxWidth: 600, height: 6, background: 'rgba(255,255,255,0.1)', 
-          borderRadius: 3, overflow: 'hidden', border: '1px solid rgba(244,63,94,0.3)'
+      {!hideHpBars && (
+        <div style={{
+          position: 'absolute', top: 0, left: 0, width: '100%', 
+          padding: '20px 40px', pointerEvents: 'none',
+          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+          background: 'linear-gradient(to bottom, rgba(0,0,0,0.8), transparent)',
+          zIndex: 10
         }}>
+          <div style={{ width: '100%', maxWidth: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: 12, color: 'var(--color-accent-pink)', letterSpacing: 2 }}>ENEMY UNIT</span>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-text-primary)' }}>{Math.ceil(gameState.enemyHp)}%</span>
+          </div>
           <div style={{ 
-            width: `${gameState.enemyHp}%`, height: '100%', 
-            background: 'linear-gradient(to right, #f43f5e, #fb7185)',
-            boxShadow: '0 0 10px rgba(244,63,94,0.5)',
-            transition: 'width 0.2s ease-out'
-          }} />
+            width: '100%', maxWidth: 600, height: 6, background: 'rgba(255,255,255,0.1)', 
+            borderRadius: 3, overflow: 'hidden', border: '1px solid rgba(244,63,94,0.3)'
+          }}>
+            <div style={{ 
+              width: `${gameState.enemyHp}%`, height: '100%', 
+              background: 'linear-gradient(to right, #f43f5e, #fb7185)',
+              boxShadow: '0 0 10px rgba(244,63,94,0.5)',
+              transition: 'width 0.2s ease-out'
+            }} />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Overlay UI: Bottom Bar (Player) */}
       <div style={{
@@ -79,27 +82,31 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({ gameState, characterName 
                })}
             </div>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--color-text-primary)', fontWeight: 'bold' }}>
-              {Math.ceil(gameState.playerHp)}
-            </span>
-            <span style={{ fontSize: 10, color: 'var(--color-text-muted)', marginLeft: 4 }}>HP</span>
-          </div>
+          {!hideHpBars && (
+            <div style={{ textAlign: 'right' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--color-text-primary)', fontWeight: 'bold' }}>
+                {Math.ceil(gameState.playerHp)}
+              </span>
+              <span style={{ fontSize: 10, color: 'var(--color-text-muted)', marginLeft: 4 }}>HP</span>
+            </div>
+          )}
         </div>
 
         {/* Player HP Bar */}
-        <div style={{ 
-          width: '100%', maxWidth: 600, height: 10, background: 'rgba(255,255,255,0.05)', 
-          borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(0,229,255,0.2)',
-          position: 'relative'
-        }}>
+        {!hideHpBars && (
           <div style={{ 
-            width: `${gameState.playerHp}%`, height: '100%', 
-            background: 'linear-gradient(to right, #00e5ff, #10b981)',
-            boxShadow: '0 0 15px rgba(0,229,255,0.4)',
-            transition: 'width 0.2s ease-out'
-          }} />
-        </div>
+            width: '100%', maxWidth: 600, height: 10, background: 'rgba(255,255,255,0.05)', 
+            borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(0,229,255,0.2)',
+            position: 'relative'
+          }}>
+            <div style={{ 
+              width: `${gameState.playerHp}%`, height: '100%', 
+              background: 'linear-gradient(to right, #00e5ff, #10b981)',
+              boxShadow: '0 0 15px rgba(0,229,255,0.4)',
+              transition: 'width 0.2s ease-out'
+            }} />
+          </div>
+        )}
 
         {/* Charge Bar & Cost Info */}
         <div style={{ width: '100%', maxWidth: 600, display: 'flex', gap: 20, alignItems: 'center' }}>
