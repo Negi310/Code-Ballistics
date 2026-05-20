@@ -13,12 +13,12 @@ const SettingsScreen = () => {
   };
 
   return (
-    <div className="screen">
+    <div className="screen screen--scrollable">
       <div className="bg-grid" />
       <div className="bg-vignette" />
       <button className="back-btn" onClick={goBack}>← Back</button>
 
-      <div style={{ zIndex: 1, width: '100%', maxWidth: 500, padding: 24, display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <div style={{ zIndex: 1, width: '100%', maxWidth: 500, padding: '72px 24px 48px', display: 'flex', flexDirection: 'column', gap: 24 }}>
         <h2 className="section-title">Settings</h2>
 
         <div className="glass-panel" style={{ padding: 32, display: 'flex', flexDirection: 'column', gap: 28 }}>
