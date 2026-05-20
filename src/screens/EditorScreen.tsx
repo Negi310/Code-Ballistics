@@ -117,12 +117,12 @@ const EditorScreen = () => {
   };
 
   return (
-    <div className="screen">
+    <div className="screen screen--scrollable">
       <div className="bg-grid" />
       <div className="bg-vignette" />
       <button className="back-btn" onClick={goBack}>← Back</button>
 
-      <div style={{ zIndex: 1, width: '100%', maxWidth: 900, height: '85vh', padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ zIndex: 1, width: '100%', maxWidth: 900, minHeight: '85vh', padding: '72px 24px 48px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <h2 className="section-title">Editor</h2>
 
         {/* Tab bar */}
@@ -189,7 +189,7 @@ const EditorScreen = () => {
           </div>
         ) : (
           /* Pixel Skin Editor */
-          <div className="glass-panel" style={{ flex: 1, padding: 24, display: 'flex', gap: 32, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <div className="glass-panel" style={{ padding: 24, display: 'flex', gap: 32, alignItems: 'flex-start', justifyContent: 'center', flexWrap: 'wrap' }}>
             {/* Left: Pixel Grid */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
               <div style={{ 
