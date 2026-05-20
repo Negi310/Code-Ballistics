@@ -120,7 +120,7 @@ const BulletCustomizeScreen = () => {
     newState.customSkins[characterId] = { 
       color: parseInt(skinColor.replace('#', '0x'), 16), 
       shape: skinShape,
-      pixelData: pixelData
+      pixelData: pixelData as any
     };
     setPlayerState(newState);
     savePlayerState(newState);
@@ -128,13 +128,12 @@ const BulletCustomizeScreen = () => {
     setTimeout(() => setTestResult(''), 3000);
   };
 
-  // Switch to skin preview on tab activation
   useEffect(() => {
     if (tab === 'skin') {
       setShowPreview(true);
       setTimeout(() => {
         if (gameCanvasRef.current) {
-          gameCanvasRef.current.updateSkin(pixelData, parseInt(skinColor.replace('#', '0x'), 16), skinShape);
+          gameCanvasRef.current.updateSkin(pixelData as any, parseInt(skinColor.replace('#', '0x'), 16), skinShape);
         }
       }, 50);
     }
@@ -424,7 +423,7 @@ const BulletCustomizeScreen = () => {
                   isRunning={true} 
                   playerColor={parseInt(skinColor.replace('#', '0x'), 16)} 
                   playerShape={skinShape}
-                  playerPixelData={pixelData}
+                  playerPixelData={pixelData as any}
                   isPreview={true}
                   onStateUpdate={handleStateUpdate}
                 />
@@ -435,7 +434,7 @@ const BulletCustomizeScreen = () => {
               {!showPreview && (
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a', zIndex: 20 }}>
                   <span style={{ color: 'var(--color-text-muted)', fontSize: 12, letterSpacing: 1 }}>
-                    {tab === 'skin' ? 'Draw to preview skin instantly' : 'Click [Test Fire] to preview'}
+                    Click [Test Fire] to preview
                   </span>
                 </div>
               )}
