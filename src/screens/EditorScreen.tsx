@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import CodeEditor from '../components/CodeEditor';
-import { GameManager } from '../game/GameManager';
+import GameCanvas, { type GameCanvasRef } from '../components/GameCanvas';
+import BattleOverlay from '../components/BattleOverlay';
 import { loadPlayerState, savePlayerState } from '../data/playerState';
 
 const EditorScreen = () => {
@@ -9,45 +10,27 @@ const EditorScreen = () => {
   const [tab, setTab] = useState<'code' | 'skin'>('code');
   const [code, setCode] = useState('// Write your bullet logic here\nsetVelocity(0, -5);\n');
   const [skinColor, setSkinColor] = useState('#00e5ff');
-  const [skinShape, setSkinShape] = useState<'triangle' | 'diamond' | 'hexagon'>('triangle');
+  const [skinShape] = useState<'triangle' | 'diamond' | 'hexagon'>('triangle');
   const [pixelData, setPixelData] = useState<number[]>(new Array(256).fill(-1));
   const [isDrawing, setIsDrawing] = useState(false);
   const [eraser, setEraser] = useState(false);
   const [testResult, setTestResult] = useState<string>('');
 
-  const previewRef = useRef<HTMLDivElement>(null);
-  const gameManagerRef = useRef<GameManager | null>(null);
+  const gameCanvasRef = useRef<GameCanvasRef>(null);
 
-  const shapes = ['triangle', 'diamond', 'hexagon'] as const;
+  const [gameState, setGameState] = useState({
+    playerHp: 100,
+    enemyHp: 100,
+    playerCost: 0,
+    selectedSlot: 0,
+    unlockedSlots: 1,
+    compression: 0,
+    playerCharge: 0
+  });
 
-  // Initialize GameManager for preview
-  useEffect(() => {
-    if (tab === 'code' && previewRef.current && !gameManagerRef.current) {
-      const gm = new GameManager(previewRef.current);
-      gm.init().then(() => {
-        // start with an empty safe code so it runs
-        gm.start('');
-      });
-      gameManagerRef.current = gm;
-    }
-
-    return () => {
-      // Cleanup happens when unmounting or switching tabs
-      if (gameManagerRef.current && tab !== 'code') {
-        gameManagerRef.current.destroy();
-        gameManagerRef.current = null;
-      }
-    };
-  }, [tab]);
-
-  // Handle unmount cleanup
-  useEffect(() => {
-    return () => {
-      if (gameManagerRef.current) {
-        gameManagerRef.current.destroy();
-      }
-    };
-  }, []);
+  const handleStateUpdate = (state: any) => {
+    setGameState(state);
+  };
 
   // Load scratchpad code and skin on mount
   useEffect(() => {
@@ -68,9 +51,8 @@ const EditorScreen = () => {
   };
 
   const handleTestFire = () => {
-    if (gameManagerRef.current) {
-      gameManagerRef.current.start(code);
-      gameManagerRef.current.fireBullet();
+    if (gameCanvasRef.current) {
+      gameCanvasRef.current.fireBullet(0);
       setTestResult('Test shot fired!');
       setTimeout(() => setTestResult(''), 3000);
     }
@@ -94,26 +76,6 @@ const EditorScreen = () => {
     savePlayerState(state);
     setTestResult(`Skin saved for ${characterId}!`);
     setTimeout(() => setTestResult(''), 3000);
-  };
-
-  const renderShapePreview = (shape: string, color: string, size: number) => {
-    const half = size / 2;
-    let points = '';
-    if (shape === 'triangle') points = `${half},4 ${size - 4},${size - 4} 4,${size - 4}`;
-    else if (shape === 'diamond') points = `${half},4 ${size - 4},${half} ${half},${size - 4} 4,${half}`;
-    else {
-      const r = half - 4;
-      points = Array.from({ length: 6 }, (_, i) => {
-        const angle = (Math.PI / 3) * i - Math.PI / 2;
-        return `${half + r * Math.cos(angle)},${half + r * Math.sin(angle)}`;
-      }).join(' ');
-    }
-    return (
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <polygon points={points} fill={color} opacity={0.8}
-          stroke={color} strokeWidth={2} filter={`drop-shadow(0 0 10px ${color})`} />
-      </svg>
-    );
   };
 
   return (
@@ -164,23 +126,26 @@ const EditorScreen = () => {
             <div className="glass-panel" style={{ width: 350, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden' }}>
               <h3 style={{ fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 12 }}>PREVIEW</h3>
               <div style={{ 
-                width: 300, 
-                height: 375, 
+                width: '100%', 
+                height: 400, 
                 backgroundColor: '#0a0a0a', 
                 borderRadius: 8, 
                 overflow: 'hidden',
                 border: '1px solid var(--color-border)',
                 position: 'relative'
               }}>
-                <div 
-                  ref={previewRef}
-                  style={{ 
-                    width: 800, 
-                    height: 1000, 
-                    transform: 'scale(0.375)', 
-                    transformOrigin: 'top left',
-                  }} 
+                <GameCanvas 
+                  ref={gameCanvasRef}
+                  playerCodes={[code, '', '']} 
+                  isRunning={true} 
+                  playerColor={parseInt(skinColor.replace('#', '0x'), 16)} 
+                  playerShape={skinShape}
+                  playerPixelData={pixelData}
+                  onStateUpdate={handleStateUpdate}
                 />
+                <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', transform: 'scale(0.5)', transformOrigin: 'top left', width: '200%', height: '200%' }}>
+                  <BattleOverlay gameState={gameState} characterName="PREVIEW" />
+                </div>
               </div>
               <div style={{ marginTop: 12, fontSize: 10, color: 'var(--color-text-muted)', textAlign: 'center' }}>
                 Use [Space] to fire manually in preview

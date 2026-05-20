@@ -1,4 +1,4 @@
-import { Application, Ticker, Text, TextStyle } from 'pixi.js';
+import { Application, Ticker, Text } from 'pixi.js';
 import { Ship, Bullet, ResourceBox, Particle, Resource } from './Entities';
 import { CodeEngine } from './CodeEngine';
 
@@ -43,6 +43,7 @@ export class GameManager {
   public async init(config?: { 
     playerColor?: number; 
     playerShape?: string; 
+    playerPixelData?: number[];
     room?: string; 
     opponentData?: any;
     onStateUpdate?: (state: any) => void;
