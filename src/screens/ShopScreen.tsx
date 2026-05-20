@@ -29,12 +29,12 @@ const ShopScreen = () => {
   const filtered = mockItems.filter(item => filter === 'all' || item.type === filter);
 
   return (
-    <div className="screen">
+    <div className="screen screen--scrollable">
       <div className="bg-grid" />
       <div className="bg-vignette" />
       <button className="back-btn" onClick={goBack}>← Back</button>
 
-      <div style={{ zIndex: 1, width: '100%', maxWidth: 900, padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ zIndex: 1, width: '100%', maxWidth: 900, padding: '72px 24px 48px', display: 'flex', flexDirection: 'column', gap: 20 }}>
         <h2 className="section-title">Shop</h2>
 
         {/* Buy / Sell tabs */}

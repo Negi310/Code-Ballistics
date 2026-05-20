@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { GameManager } from '../game/GameManager';
 
 interface GameCanvasProps {
@@ -13,6 +13,9 @@ interface GameCanvasProps {
   onGameOver?: (winner: 'player' | 'enemy') => void;
 }
 
+const GAME_WIDTH = 800;
+const GAME_HEIGHT = 1000;
+
 const GameCanvas: React.FC<GameCanvasProps> = ({ 
   playerCodes, 
   isRunning, 
@@ -25,8 +28,25 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   onGameOver
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const gameManagerRef = useRef<GameManager | null>(null);
   const initedRef = useRef(false);
+  const [scale, setScale] = useState(1);
+
+  const updateScale = useCallback(() => {
+    if (!wrapperRef.current) return;
+    const availW = wrapperRef.current.clientWidth;
+    const availH = wrapperRef.current.clientHeight;
+    const scaleX = availW / GAME_WIDTH;
+    const scaleY = availH / GAME_HEIGHT;
+    setScale(Math.min(scaleX, scaleY, 1)); // 1以上には拡大しない
+  }, []);
+
+  useEffect(() => {
+    updateScale();
+    window.addEventListener('resize', updateScale);
+    return () => window.removeEventListener('resize', updateScale);
+  }, [updateScale]);
 
   useEffect(() => {
     if (!containerRef.current || initedRef.current) return;
@@ -62,16 +82,35 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   }, [isRunning, playerCodes]);
 
   return (
-    <div className="w-full h-full bg-neutral-950 flex justify-center items-center">
+    <div
+      ref={wrapperRef}
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        background: '#0a0a0a',
+        overflow: 'hidden',
+      }}
+    >
       <div
-        ref={containerRef}
         style={{
-          width: '800px',
-          height: '1000px',
-          maxWidth: '100vw',
-          maxHeight: '100vh',
+          width: `${GAME_WIDTH}px`,
+          height: `${GAME_HEIGHT}px`,
+          transform: `scale(${scale})`,
+          transformOrigin: 'center center',
+          flexShrink: 0,
         }}
-      />
+      >
+        <div
+          ref={containerRef}
+          style={{
+            width: `${GAME_WIDTH}px`,
+            height: `${GAME_HEIGHT}px`,
+          }}
+        />
+      </div>
     </div>
   );
 };
