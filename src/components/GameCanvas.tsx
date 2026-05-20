@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { GameManager } from '../game/GameManager';
+
+export interface GameCanvasRef {
+  fireBullet: (slot?: number) => void;
+}
 
 interface GameCanvasProps {
   playerCodes: string[];
@@ -16,7 +20,7 @@ interface GameCanvasProps {
 const GAME_WIDTH = 800;
 const GAME_HEIGHT = 1000;
 
-const GameCanvas: React.FC<GameCanvasProps> = ({ 
+const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({ 
   playerCodes, 
   isRunning, 
   playerColor, 
@@ -26,7 +30,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   opponentData,
   onStateUpdate,
   onGameOver
-}) => {
+}, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const gameManagerRef = useRef<GameManager | null>(null);
@@ -47,6 +51,14 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     window.addEventListener('resize', updateScale);
     return () => window.removeEventListener('resize', updateScale);
   }, [updateScale]);
+
+  useImperativeHandle(ref, () => ({
+    fireBullet: (slot?: number) => {
+      if (gameManagerRef.current) {
+        gameManagerRef.current.fireBullet(slot);
+      }
+    }
+  }));
 
   useEffect(() => {
     if (!containerRef.current || initedRef.current) return;
@@ -113,6 +125,6 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
       </div>
     </div>
   );
-};
+});
 
 export default GameCanvas;
