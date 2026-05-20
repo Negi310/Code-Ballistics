@@ -15,6 +15,8 @@ const EditorScreen = () => {
   const [isDrawing, setIsDrawing] = useState(false);
   const [eraser, setEraser] = useState(false);
   const [testResult, setTestResult] = useState<string>('');
+  const [showPreview, setShowPreview] = useState(false);
+  const [compressionSlider, setCompressionSlider] = useState(0);
 
   const gameCanvasRef = useRef<GameCanvasRef>(null);
 
@@ -51,8 +53,12 @@ const EditorScreen = () => {
   };
 
   const handleTestFire = () => {
+    setShowPreview(true);
     if (gameCanvasRef.current) {
-      gameCanvasRef.current.fireBullet(0);
+      setTimeout(() => {
+        gameCanvasRef.current?.fireBullet(0);
+        gameCanvasRef.current?.setCompression(compressionSlider);
+      }, 50);
       setTestResult('Test shot fired!');
       setTimeout(() => setTestResult(''), 3000);
     }
@@ -125,6 +131,27 @@ const EditorScreen = () => {
             {/* Preview Side */}
             <div className="glass-panel" style={{ width: 350, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden' }}>
               <h3 style={{ fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 12 }}>PREVIEW</h3>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', width: '100%', marginBottom: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--color-text-muted)' }}>
+                  <span>Distance</span>
+                  <span>{Math.round((0.4 - compressionSlider) / 0.4 * 100)}%</span>
+                </div>
+                <input 
+                  type="range" 
+                  min="0" max="0.4" step="0.01" 
+                  value={compressionSlider} 
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    setCompressionSlider(val);
+                    if (gameCanvasRef.current) {
+                      gameCanvasRef.current.setCompression(val);
+                    }
+                  }} 
+                  style={{ width: '100%', marginTop: 4 }}
+                />
+              </div>
+
               <div style={{ 
                 width: '100%', 
                 height: 400, 
@@ -134,19 +161,26 @@ const EditorScreen = () => {
                 border: '1px solid var(--color-border)',
                 position: 'relative'
               }}>
-                <GameCanvas 
-                  ref={gameCanvasRef}
-                  playerCodes={[code, '', '']} 
-                  isRunning={true} 
-                  playerColor={parseInt(skinColor.replace('#', '0x'), 16)} 
-                  playerShape={skinShape}
-                  playerPixelData={pixelData}
-                  isPreview={true}
-                  onStateUpdate={handleStateUpdate}
-                />
-                <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', transform: 'scale(0.5)', transformOrigin: 'top left', width: '200%', height: '200%' }}>
-                  <BattleOverlay gameState={gameState} characterName="PREVIEW" hideHpBars={true} />
+                <div style={{ opacity: showPreview ? 1 : 0, transition: 'opacity 0.3s', width: '100%', height: '100%' }}>
+                  <GameCanvas 
+                    ref={gameCanvasRef}
+                    playerCodes={[code, '', '']} 
+                    isRunning={true} 
+                    playerColor={parseInt(skinColor.replace('#', '0x'), 16)} 
+                    playerShape={skinShape}
+                    playerPixelData={pixelData}
+                    isPreview={true}
+                    onStateUpdate={handleStateUpdate}
+                  />
+                  <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', transform: 'scale(0.5)', transformOrigin: 'top left', width: '200%', height: '200%' }}>
+                    <BattleOverlay gameState={gameState} characterName="PREVIEW" hideHpBars={true} />
+                  </div>
                 </div>
+                {!showPreview && (
+                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a', zIndex: 20 }}>
+                    <span style={{ color: 'var(--color-text-muted)', fontSize: 12, letterSpacing: 1 }}>Click [Test Fire] to preview</span>
+                  </div>
+                )}
               </div>
               <div style={{ marginTop: 12, fontSize: 10, color: 'var(--color-text-muted)', textAlign: 'center' }}>
                 Use [Space] to fire manually in preview

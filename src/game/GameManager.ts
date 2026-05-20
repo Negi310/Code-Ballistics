@@ -273,9 +273,11 @@ export class GameManager {
     const delta = ticker.deltaTime;
     
     // Space compression
-    this.compressionFactor = Math.min(0.4, this.compressionFactor + 0.0001 * delta);
-    this.playerShip.y = this.gameHeight - 100 - (this.gameHeight * this.compressionFactor);
-    this.enemyShip.y = 100 + (this.gameHeight * this.compressionFactor);
+    if (!this.isPreview) {
+      this.compressionFactor = Math.min(0.4, this.compressionFactor + 0.0001 * delta);
+      this.playerShip.y = this.gameHeight - 100 - (this.gameHeight * this.compressionFactor);
+      this.enemyShip.y = 100 + (this.gameHeight * this.compressionFactor);
+    }
 
     if (this.playerCharge > 0) {
       this.playerCharge -= delta;
@@ -443,6 +445,14 @@ export class GameManager {
       unlockedSlots: this.unlockedSlots,
       compression: this.compressionFactor
     });
+  }
+
+  public setCompression(val: number) {
+    this.compressionFactor = Math.max(0, Math.min(0.4, val));
+    if (this.playerShip && this.enemyShip) {
+      this.playerShip.y = this.gameHeight - 100 - (this.gameHeight * this.compressionFactor);
+      this.enemyShip.y = 100 + (this.gameHeight * this.compressionFactor);
+    }
   }
 
   public destroy() {

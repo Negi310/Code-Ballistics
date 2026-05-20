@@ -3,6 +3,7 @@ import { GameManager } from '../game/GameManager';
 
 export interface GameCanvasRef {
   fireBullet: (slot?: number) => void;
+  setCompression: (val: number) => void;
 }
 
 interface GameCanvasProps {
@@ -58,6 +59,11 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
     fireBullet: (slot?: number) => {
       if (gameManagerRef.current) {
         gameManagerRef.current.fireBullet(slot);
+      }
+    },
+    setCompression: (val: number) => {
+      if (gameManagerRef.current) {
+        gameManagerRef.current.setCompression(val);
       }
     }
   }));
