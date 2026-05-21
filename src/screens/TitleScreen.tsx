@@ -1,122 +1,137 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 
 const TitleScreen = () => {
   const { navigate } = useNavigation();
+  const [blink, setBlink] = useState(true);
+  const [bootLines, setBootLines] = useState<string[]>([]);
+
+  const bootSequence = [
+    '[SYS]  Initializing CODE: BALLISTICS kernel...',
+    '[SYS]  Loading combat module v0.3.7_alpha',
+    '[NET]  Connecting to global relay... OK',
+    '[SEC]  Secure tunnel established.',
+    '[SYS]  All systems nominal.',
+    '',
+    '       // プログラムで戦え。',
+  ];
+
+  useEffect(() => {
+    let i = 0;
+    const timer = setInterval(() => {
+      if (i < bootSequence.length) {
+        setBootLines(prev => [...prev, bootSequence[i]]);
+        i++;
+      } else {
+        clearInterval(timer);
+      }
+    }, 200);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const blinkTimer = setInterval(() => setBlink(b => !b), 500);
+    return () => clearInterval(blinkTimer);
+  }, []);
 
   useEffect(() => {
     const handleInteraction = () => navigate('menu');
-
-    window.addEventListener('keydown', handleInteraction);
-    window.addEventListener('click', handleInteraction);
-
+    const timeout = setTimeout(() => {
+      window.addEventListener('keydown', handleInteraction);
+      window.addEventListener('click', handleInteraction);
+    }, 1200);
     return () => {
+      clearTimeout(timeout);
       window.removeEventListener('keydown', handleInteraction);
       window.removeEventListener('click', handleInteraction);
     };
   }, [navigate]);
 
   return (
-    <div className="screen" style={{ cursor: 'pointer' }}>
+    <div className="screen" style={{ cursor: 'pointer', justifyContent: 'center', alignItems: 'center' }}>
       <div className="bg-grid" />
       <div className="bg-vignette" />
 
-      {/* Floating orbs background */}
-      <div style={{
-        position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0
-      }}>
-        <div style={{
-          position: 'absolute', width: 300, height: 300, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(0,229,255,0.08) 0%, transparent 70%)',
-          top: '20%', left: '10%', animation: 'floatOrb1 8s ease-in-out infinite',
-        }} />
-        <div style={{
-          position: 'absolute', width: 400, height: 400, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(139,92,246,0.06) 0%, transparent 70%)',
-          bottom: '10%', right: '5%', animation: 'floatOrb2 10s ease-in-out infinite',
-        }} />
-        <div style={{
-          position: 'absolute', width: 200, height: 200, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(16,185,129,0.06) 0%, transparent 70%)',
-          top: '60%', left: '50%', animation: 'floatOrb3 12s ease-in-out infinite',
-        }} />
-      </div>
+      <div style={{ zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
+        {/* ASCII-art big title */}
+        <pre style={{
+          fontFamily: 'var(--font-title)',
+          fontSize: 'clamp(52px, 10vw, 96px)',
+          lineHeight: 1,
+          color: '#00ff41',
+          textShadow: '0 0 20px rgba(0,255,65,0.5), 0 0 60px rgba(0,255,65,0.15)',
+          letterSpacing: 6,
+          margin: 0,
+          textAlign: 'center',
+          userSelect: 'none',
+        }}>
+{`CODE:
+BALLISTICS`}
+        </pre>
 
-      {/* Logo */}
-      <div style={{ zIndex: 1, textAlign: 'center' }}>
-        {/* Subtitle */}
+        {/* Tagline */}
         <div style={{
           fontFamily: 'var(--font-mono)',
-          fontSize: 14,
-          letterSpacing: 6,
-          color: 'var(--color-accent-cyan)',
-          marginBottom: 12,
-          opacity: 0.7,
+          fontSize: 13,
+          color: '#00a827',
+          letterSpacing: 4,
+          marginTop: 12,
+          marginBottom: 32,
         }}>
-          {'< INITIALIZE />'}
+          // プログラムで戦え。
         </div>
 
-        {/* Main title */}
-        <h1 style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: 'clamp(36px, 8vw, 72px)',
-          fontWeight: 900,
-          letterSpacing: 8,
-          lineHeight: 1.1,
-          background: 'linear-gradient(135deg, #00e5ff 0%, #10b981 50%, #8b5cf6 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
-          textShadow: 'none',
-          filter: 'drop-shadow(0 0 30px rgba(0, 229, 255, 0.3))',
-          marginBottom: 8,
-        }}>
-          CODE:
-          <br />
-          BALLISTICS
-        </h1>
-
-        {/* Decorative line */}
+        {/* Boot log */}
         <div style={{
-          width: 120, height: 2, margin: '24px auto',
-          background: 'linear-gradient(90deg, transparent, var(--color-accent-cyan), transparent)',
-        }} />
+          width: 440,
+          fontFamily: 'var(--font-mono)',
+          fontSize: 11,
+          color: '#00a827',
+          lineHeight: 1.8,
+          minHeight: 128,
+          textAlign: 'left',
+        }}>
+          {bootLines.map((line, i) => (
+            <div key={i} style={{ color: line.includes('//') ? '#00ff41' : '#00a827' }}>
+              {line}
+            </div>
+          ))}
+        </div>
 
         {/* Press any key */}
-        <div className="pulse" style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: 14,
+        <div style={{
+          marginTop: 32,
+          fontFamily: 'var(--font-mono)',
+          fontSize: 13,
           letterSpacing: 4,
-          color: 'var(--color-text-secondary)',
-          marginTop: 48,
+          color: blink ? '#00ff41' : 'transparent',
+          transition: 'color 0.05s',
         }}>
-          PRESS ANY KEY
+          ▶ PRESS ANY KEY TO CONTINUE
         </div>
       </div>
 
       {/* Version */}
       <div style={{
-        position: 'absolute', bottom: 24, right: 24,
-        fontFamily: 'var(--font-mono)', fontSize: 11,
-        color: 'var(--color-text-muted)',
+        position: 'absolute', bottom: 16, right: 20,
+        fontFamily: 'var(--font-mono)', fontSize: 10,
+        color: '#004d14',
       }}>
-        v0.1.0-alpha
+        v0.3.7_alpha
       </div>
 
-      <style>{`
-        @keyframes floatOrb1 {
-          0%, 100% { transform: translate(0, 0); }
-          50% { transform: translate(30px, -40px); }
-        }
-        @keyframes floatOrb2 {
-          0%, 100% { transform: translate(0, 0); }
-          50% { transform: translate(-40px, 30px); }
-        }
-        @keyframes floatOrb3 {
-          0%, 100% { transform: translate(0, 0); }
-          50% { transform: translate(20px, -30px); }
-        }
-      `}</style>
+      {/* Top bar */}
+      <div style={{
+        position: 'absolute', top: 0, left: 0, right: 0,
+        padding: '6px 16px',
+        borderBottom: '1px solid rgba(0,255,65,0.1)',
+        fontFamily: 'var(--font-mono)', fontSize: 10,
+        color: '#004d14',
+        display: 'flex', justifyContent: 'space-between',
+      }}>
+        <span>user@terminal:~//</span>
+        <span>CODE-BALLISTICS-SYSTEM v0.3.7</span>
+      </div>
     </div>
   );
 };

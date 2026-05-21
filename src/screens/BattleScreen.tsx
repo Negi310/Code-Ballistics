@@ -44,12 +44,25 @@ const BattleScreen = () => {
   };
 
   return (
-    <div className="screen" style={{ padding: 0 }}>
+    <div className="screen" style={{ padding: 0, background: '#000d00' }}>
+      {/* Scanline overlay */}
+      <div style={{
+        position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none',
+        backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px)',
+      }} />
+
+      {/* Dot grid background */}
+      <div style={{
+        position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none',
+        backgroundImage: 'radial-gradient(circle, rgba(0,255,65,0.04) 1px, transparent 1px)',
+        backgroundSize: '24px 24px',
+      }} />
+
       {/* Game canvas */}
-      <GameCanvas 
-        playerCodes={bulletCodes} 
-        isRunning={!winner} 
-        playerColor={playerColor} 
+      <GameCanvas
+        playerCodes={bulletCodes}
+        isRunning={!winner}
+        playerColor={playerColor}
         playerShape={playerShape}
         playerPixelData={skin?.pixelData as number[]}
         room={params.room}
@@ -61,23 +74,23 @@ const BattleScreen = () => {
       {/* Overlays */}
       <BattleOverlay gameState={gameState} characterName={character?.name || 'UNIT-01'} />
 
-      {/* Back/Retire Button */}
+      {/* Retire button */}
       <button
         className="back-btn"
         onClick={() => navigate('menu')}
-        style={{ position: 'absolute', top: 24, left: 24, background: 'rgba(0,0,0,0.4)', pointerEvents: 'auto' }}
+        style={{ position: 'absolute', top: 12, left: 12, zIndex: 20, pointerEvents: 'auto' }}
       >
-        ✕ Retire
+        ✕ RETIRE
       </button>
 
       {/* Mode indicator */}
       <div style={{
-        position: 'absolute', top: 24, right: 24, zIndex: 10,
-        padding: '4px 12px', borderRadius: 4,
-        background: params.mode === 'online' ? 'rgba(16,185,129,0.1)' : 'rgba(0,229,255,0.1)',
-        border: `1px solid ${params.mode === 'online' ? 'rgba(16,185,129,0.3)' : 'rgba(0,229,255,0.3)'}`,
-        fontFamily: 'var(--font-display)', fontSize: 10, letterSpacing: 2,
-        color: params.mode === 'online' ? 'var(--color-accent-emerald)' : 'var(--color-accent-cyan)',
+        position: 'absolute', top: 12, right: 12, zIndex: 20,
+        padding: '3px 10px',
+        border: `1px solid ${params.mode === 'online' ? 'rgba(0,229,200,0.3)' : 'rgba(0,255,65,0.2)'}`,
+        fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: 2,
+        color: params.mode === 'online' ? '#00e5c8' : '#00a827',
+        background: 'rgba(0,5,0,0.6)',
       }}>
         {params.mode === 'online' ? 'NETWORK CONNECTED' : 'LOCAL SIMULATION'}
       </div>
@@ -86,29 +99,42 @@ const BattleScreen = () => {
       {winner && (
         <div style={{
           position: 'absolute', inset: 0, zIndex: 100,
-          background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)',
+          background: 'rgba(0,5,0,0.92)',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          animation: 'fadeIn 0.5s ease-out'
+          animation: 'screenFadeIn 0.3s ease-out',
+          fontFamily: 'var(--font-mono)',
         }}>
-          <h1 style={{ 
-            fontFamily: 'var(--font-display)', fontSize: 64, letterSpacing: 8,
-            color: winner === 'player' ? 'var(--color-accent-cyan)' : 'var(--color-accent-pink)',
-            textShadow: `0 0 30px ${winner === 'player' ? 'rgba(0,229,255,0.5)' : 'rgba(244,63,94,0.5)'}`,
-            marginBottom: 8
+          {/* Terminal-style result */}
+          <div style={{
+            border: `1px solid ${winner === 'player' ? '#00ff41' : '#ff3131'}`,
+            padding: '40px 64px',
+            textAlign: 'center',
+            background: 'rgba(0,5,0,0.8)',
           }}>
-            {winner === 'player' ? 'VICTORY' : 'DEFEATED'}
-          </h1>
-          <p style={{ color: 'var(--color-text-muted)', letterSpacing: 4, marginBottom: 48 }}>
-            MISSION {winner === 'player' ? 'ACCOMPLISHED' : 'FAILED'}
-          </p>
-          
-          <div style={{ display: 'flex', gap: 24 }}>
-            <button className="neon-btn neon-btn--cyan" onClick={() => window.location.reload()}>
-              RETRY
-            </button>
-            <button className="neon-btn" onClick={() => navigate('menu')}>
-              RETURN TO MENU
-            </button>
+            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 12 }}>
+              BATTLE RESULT
+            </div>
+            <div style={{
+              fontFamily: 'var(--font-title)',
+              fontSize: 72,
+              letterSpacing: 8,
+              color: winner === 'player' ? '#00ff41' : '#ff3131',
+              textShadow: `0 0 30px ${winner === 'player' ? 'rgba(0,255,65,0.5)' : 'rgba(255,49,49,0.5)'}`,
+              lineHeight: 1,
+            }}>
+              {winner === 'player' ? 'VICTORY' : 'DEFEATED'}
+            </div>
+            <div style={{ marginTop: 8, fontSize: 11, color: '#005015', letterSpacing: 4 }}>
+              MISSION {winner === 'player' ? 'ACCOMPLISHED' : 'FAILED'}
+            </div>
+            <div style={{ marginTop: 32, display: 'flex', gap: 16, justifyContent: 'center' }}>
+              <button className="neon-btn neon-btn--cyan" onClick={() => window.location.reload()}>
+                RETRY
+              </button>
+              <button className="neon-btn" onClick={() => navigate('menu')}>
+                RETURN TO MENU
+              </button>
+            </div>
           </div>
         </div>
       )}
