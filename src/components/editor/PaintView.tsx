@@ -57,6 +57,18 @@ export const PaintView = ({ selectedId, onBack }: PaintViewProps) => {
           {[0x00e5ff, 0x10b981, 0xf43f5e, 0xf59e0b, 0x8b5cf6, 0xffffff, 0x000000].map(c => (
             <button key={c} style={{ width: 32, height: 32, background: '#' + c.toString(16).padStart(6, '0'), border: paintColor === c ? '2px solid white' : '1px solid transparent' }} onClick={() => setPaintColor(c)} />
           ))}
+          <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>CUSTOM</div>
+            <input 
+              type="color" 
+              value={paintColor === -1 ? '#000000' : '#' + paintColor.toString(16).padStart(6, '0')}
+              onChange={(e) => {
+                const hex = e.target.value.replace('#', '');
+                setPaintColor(parseInt(hex, 16));
+              }}
+              style={{ width: 32, height: 32, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
+            />
+          </div>
           <button className="neon-btn neon-btn--rose" onClick={handleReset} style={{ marginTop: 16, fontSize: 10 }}>RESET</button>
         </div>
 
