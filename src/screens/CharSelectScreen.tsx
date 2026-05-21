@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { characters } from '../data/characters';
 import type { Character } from '../data/characters';
-import { loadPlayerState, savePlayerState } from '../data/playerState';
+import { loadPlayerState, savePlayerState, getBulletCode } from '../data/playerState';
 
 import { PixelShipPreview } from '../components/PixelShipPreview';
+import { ApiDocsModal } from '../components/editor/ApiDocsModal';
+import { BulletPreview } from '../components/editor/BulletPreview';
 
 // Custom component for dynamic stat indicators
 const StatRow = ({ label, value, max = 100, variant }: { label: string; value: number; max?: number; variant: 'cyan' | 'pink' | 'emerald' | 'amber' }) => {
@@ -27,6 +29,8 @@ const CharSelectScreen = () => {
   const mode = params.mode || 'offline';
   const [selectedId, setSelectedId] = useState(() => loadPlayerState().selectedCharacterId);
   const [passphrase, setPassphrase] = useState('');
+  const [isDocsOpen, setIsDocsOpen] = useState(false);
+  const [previewSlot, setPreviewSlot] = useState<number | null>(null);
   const selectedChar = characters.find(c => c.id === selectedId) || characters[0];
   const playerState = loadPlayerState();
 
@@ -204,10 +208,26 @@ const CharSelectScreen = () => {
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 10, letterSpacing: 2, color: 'var(--color-text-muted)', borderBottom: '1px dashed rgba(255,255,255,0.1)', paddingBottom: 6 }}>
                   HARDWARE DOSSIER
                 </div>
-                <StatRow label="INTEGRATED CORE HULL (HP)" value={stats.hp} max={200} variant="pink" />
-                <StatRow label="THRUSTER COMPRESSION (SPEED)" value={stats.speed} max={100} variant="cyan" />
-                <StatRow label="API COMPILER CAPACITY" value={stats.apis} max={8} variant="emerald" />
-                <StatRow label="WEAPONS FLUX CHARGE" value={stats.power} max={100} variant="amber" />
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 24, marginTop: 12 }}>
+                  <StatRow label="HULL INTEGRITY" value={stats.hp} max={200} variant="pink" />
+                  <StatRow label="THRUST POWER" value={stats.speed} max={100} variant="cyan" />
+                  <StatRow label="FIREPOWER" value={stats.power} max={100} variant="amber" />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--color-text-muted)', letterSpacing: 1 }}>
+                      <span>ALLOWED APIs</span>
+                      <button 
+                        onClick={() => setIsDocsOpen(true)}
+                        style={{ background: 'transparent', border: '1px solid rgba(16,185,129,0.3)', padding: '2px 6px', color: 'var(--color-accent-emerald)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }}
+                        className="hover-glow"
+                      >
+                        {stats.apis} ⓘ
+                      </button>
+                    </div>
+                    <div className="status-progress-bar" style={{ height: 6 }}>
+                      <div className="status-progress-bar__fill status-progress-bar__fill--emerald" style={{ width: `${Math.min(100, (stats.apis / 15) * 100)}%` }} />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -264,15 +284,24 @@ const CharSelectScreen = () => {
                           <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{desc}</div>
                         </div>
                       </div>
-                      <button
-                        className="neon-btn"
-                        onClick={() => navigate('editor')}
-                        style={{
-                          cursor: 'pointer', padding: '6px 12px', minWidth: 90, fontSize: 10, height: 32
-                        }}
-                      >
-                        REPROGRAM
-                      </button>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                          className="neon-btn neon-btn--amber"
+                          onClick={() => setPreviewSlot(slot)}
+                          style={{ cursor: 'pointer', padding: '6px 12px', fontSize: 10, height: 32 }}
+                        >
+                          ▶ REVIEW
+                        </button>
+                        <button
+                          className="neon-btn"
+                          onClick={() => navigate('editor')}
+                          style={{
+                            cursor: 'pointer', padding: '6px 12px', minWidth: 90, fontSize: 10, height: 32
+                          }}
+                        >
+                          REPROGRAM
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -327,6 +356,25 @@ const CharSelectScreen = () => {
 
         </div>
       </div>
+      
+      <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={selectedChar.allowedAPIs} />
+      
+      {/* Preview Modal */}
+      {previewSlot !== null && (
+        <div style={{
+          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(0,0,0,0.8)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          backdropFilter: 'blur(4px)'
+        }}>
+          <div className="glass-panel" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--color-accent-cyan)' }}>
+              SLOT {previewSlot + 1} REVIEW
+            </div>
+            <BulletPreview code={getBulletCode(playerState, selectedId, previewSlot)} color={selectedChar.color} />
+            <button className="neon-btn neon-btn--rose" onClick={() => setPreviewSlot(null)}>✕ CLOSE</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

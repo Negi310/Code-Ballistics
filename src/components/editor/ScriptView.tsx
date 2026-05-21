@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { characters, SLOTS_REQUIREMENTS } from '../../data/characters';
 import { loadPlayerState, savePlayerState } from '../../data/playerState';
 import CodeEditor from '../CodeEditor';
+import { ApiDocsModal } from './ApiDocsModal';
 
 interface ScriptViewProps {
   selectedId: string;
@@ -17,6 +18,18 @@ export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
   const [editingCode, setEditingCode] = useState('');
   const [editingName, setEditingName] = useState('New Custom Code');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [compileError, setCompileError] = useState<string | null>(null);
+  const [isDocsOpen, setIsDocsOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      // Validate syntax by attempting to create a function
+      new Function('context', editingCode);
+      setCompileError(null);
+    } catch (err: any) {
+      setCompileError(err.message);
+    }
+  }, [editingCode]);
 
   const handleDragStart = (e: React.DragEvent, data: any) => {
     e.dataTransfer.setData('application/json', JSON.stringify(data));
@@ -69,6 +82,12 @@ export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
     setEditingId(saved.id);
     setEditingName(saved.name);
     setEditingCode(saved.code);
+  };
+
+  const handleClonePreset = (b: any) => {
+    setEditingId(null);
+    setEditingName(b.name + ' (Copy)');
+    setEditingCode(b.code);
   };
 
   const handleSaveCode = () => {
@@ -165,7 +184,10 @@ export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
                   cursor: 'grab', display: 'flex', flexDirection: 'column', gap: 4
                 }}
               >
-                <div style={{ fontSize: 13, color: 'var(--color-accent-emerald)', fontWeight: 'bold' }}>{b.name}</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: 13, color: 'var(--color-accent-emerald)', fontWeight: 'bold' }}>{b.name}</div>
+                  <button onClick={(e) => { e.stopPropagation(); handleClonePreset(b); }} style={{ background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 12 }}>CLONE</button>
+                </div>
                 <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>{b.code.split('\n').length} Lines</div>
               </div>
             ))}
@@ -199,23 +221,36 @@ export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
         {/* Right: Code Editor */}
         <div className="glass-panel" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: 16, overflow: 'hidden' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-            <input 
-              value={editingName} 
-              onChange={e => setEditingName(e.target.value)}
-              style={{ background: 'transparent', border: 'none', borderBottom: '1px solid rgba(0,229,255,0.3)', color: 'var(--color-text-primary)', fontFamily: 'var(--font-display)', fontSize: 16, outline: 'none', padding: 4, width: 250 }}
-            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <input 
+                value={editingName} 
+                onChange={e => setEditingName(e.target.value)}
+                style={{ background: 'transparent', border: 'none', borderBottom: '1px solid rgba(0,229,255,0.3)', color: 'var(--color-text-primary)', fontFamily: 'var(--font-display)', fontSize: 16, outline: 'none', padding: 4, width: 200 }}
+              />
+              <button className="neon-btn neon-btn--amber" style={{ padding: '4px 12px', fontSize: 12 }} onClick={() => setIsDocsOpen(true)}>
+                📖 API DOCS
+              </button>
+            </div>
             <button className="neon-btn neon-btn--cyan" onClick={handleSaveCode}>
               {editingId ? '💾 UPDATE ALGORITHM' : '💾 SAVE NEW ALGORITHM'}
             </button>
           </div>
-          <div style={{ flex: 1, border: '2px solid rgba(0,229,255,0.3)', position: 'relative' }}>
-            <CodeEditor 
-              code={editingCode} 
-              onChange={setEditingCode} 
-            />
+          <div style={{ flex: 1, border: '2px solid rgba(0,229,255,0.3)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ flex: 1, minHeight: 0 }}>
+              <CodeEditor 
+                code={editingCode} 
+                onChange={setEditingCode} 
+              />
+            </div>
+            {compileError && (
+              <div style={{ padding: '8px 12px', background: 'rgba(244, 63, 94, 0.2)', borderTop: '1px solid var(--color-accent-rose)', color: 'var(--color-accent-rose)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
+                ⚠ SYNTAX ERROR: {compileError}
+              </div>
+            )}
           </div>
         </div>
       </div>
+      <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={char.allowedAPIs} />
     </div>
   );
 };

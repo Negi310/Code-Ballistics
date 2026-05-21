@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { characters } from '../../data/characters';
-import { loadPlayerState } from '../../data/playerState';
+import { loadPlayerState, getBulletCode } from '../../data/playerState';
 import { PixelShipPreview } from '../PixelShipPreview';
+import { ApiDocsModal } from './ApiDocsModal';
+import { BulletPreview } from './BulletPreview';
 
 interface DashboardViewProps {
   selectedId: string;
@@ -10,6 +13,8 @@ interface DashboardViewProps {
 }
 
 export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: DashboardViewProps) => {
+  const [isDocsOpen, setIsDocsOpen] = useState(false);
+  const [previewSlot, setPreviewSlot] = useState<number | null>(null);
   const playerState = loadPlayerState();
   const selectedChar = characters.find(c => c.id === selectedId) || characters[0];
 
@@ -61,10 +66,14 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
             <div style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 16 }}>{selectedChar.description}</div>
             
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-              <div style={{ background: 'rgba(0,0,0,0.3)', padding: '8px 12px', border: '1px solid rgba(255,255,255,0.1)' }}>
+              <button 
+                onClick={() => setIsDocsOpen(true)}
+                style={{ background: 'rgba(0,0,0,0.3)', padding: '8px 12px', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', textAlign: 'left' }}
+                className="hover-glow"
+              >
                 <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>APIs</div>
-                <div style={{ fontSize: 16, color: 'var(--color-accent-emerald)', fontFamily: 'var(--font-mono)' }}>{selectedChar.allowedAPIs.length}</div>
-              </div>
+                <div style={{ fontSize: 16, color: 'var(--color-accent-emerald)', fontFamily: 'var(--font-mono)' }}>{selectedChar.allowedAPIs.length} <span style={{fontSize:10}}>ⓘ</span></div>
+              </button>
             </div>
           </div>
         </div>
@@ -88,16 +97,40 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
               const name = isCustom ? 'CUSTOM CODE' : presetName;
 
               return (
-                <div key={slot} style={{ flex: 1, border: '2px solid rgba(0,229,255,0.3)', background: 'rgba(0,0,0,0.2)', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <button 
+                  key={slot} 
+                  onClick={() => setPreviewSlot(slot)}
+                  className="hover-glow"
+                  style={{ flex: 1, border: '2px solid rgba(0,229,255,0.3)', background: 'rgba(0,0,0,0.2)', padding: 16, display: 'flex', flexDirection: 'column', gap: 8, cursor: 'pointer', textAlign: 'left' }}
+                >
                   <div style={{ fontSize: 11, color: 'var(--color-accent-cyan)', fontFamily: 'var(--font-mono)' }}>SLOT {slot + 1}</div>
                   <div style={{ fontSize: 16, fontWeight: 'bold' }}>{name}</div>
                   <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>{isCustom ? 'User defined algorithm' : 'Preset algorithm'}</div>
-                </div>
+                  <div style={{ fontSize: 10, color: 'var(--color-accent-cyan)', marginTop: 'auto', paddingTop: 8 }}>▶ CLICK TO REVIEW</div>
+                </button>
               );
             })}
           </div>
         </div>
       </div>
+      <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={selectedChar.allowedAPIs} />
+      
+      {/* Preview Modal */}
+      {previewSlot !== null && (
+        <div style={{
+          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(0,0,0,0.8)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          backdropFilter: 'blur(4px)'
+        }}>
+          <div className="glass-panel" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--color-accent-cyan)' }}>
+              SLOT {previewSlot + 1} REVIEW
+            </div>
+            <BulletPreview code={getBulletCode(playerState, selectedId, previewSlot)} color={selectedChar.color} />
+            <button className="neon-btn neon-btn--rose" onClick={() => setPreviewSlot(null)}>✕ CLOSE</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
