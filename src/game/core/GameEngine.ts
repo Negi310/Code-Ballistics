@@ -11,6 +11,7 @@ import { CodeEngine } from '../CodeEngine';
 import type { ShipState } from '../entities/ShipState';
 import { createShipState } from '../entities/ShipState';
 import { createResourceBoxState } from '../entities/ResourceBoxState';
+import { createDefaultShipPixels } from '../../utils/pixelArt';
 import { createResourceState } from '../entities/ResourceState';
 
 export interface GameEngineConfig {
@@ -34,31 +35,7 @@ export interface GameStateSnapshot {
   compression: number;
 }
 
-function createDefaultShipPixels(baseColor: number): number[] {
-  const p = baseColor;
-  const c = 0x88ccff; // cockpit
-  const _ = -1; // transparent
-  const e = 0xffa500; // engine
-  const grid = [
-    [_, _, _, _, _, _, _, p, p, _, _, _, _, _, _, _],
-    [_, _, _, _, _, _, p, c, c, p, _, _, _, _, _, _],
-    [_, _, _, _, _, p, p, c, c, p, p, _, _, _, _, _],
-    [_, _, _, _, _, p, p, p, p, p, p, _, _, _, _, _],
-    [_, _, _, _, p, p, p, p, p, p, p, p, _, _, _, _],
-    [_, _, _, p, p, p, p, p, p, p, p, p, p, _, _, _],
-    [_, _, p, p, _, p, p, p, p, p, p, _, p, p, _, _],
-    [_, p, p, _, _, p, p, p, p, p, p, _, _, p, p, _],
-    [p, p, _, _, _, p, p, p, p, p, p, _, _, _, p, p],
-    [p, p, _, _, _, p, p, p, p, p, p, _, _, _, p, p],
-    [p, p, p, _, _, p, p, p, p, p, p, _, _, p, p, p],
-    [_, p, p, p, p, p, p, p, p, p, p, p, p, p, p, _],
-    [_, _, p, p, p, _, p, p, p, p, _, p, p, p, _, _],
-    [_, _, _, p, _, _, _, p, p, _, _, _, p, _, _, _],
-    [_, _, _, _, _, _, _, e, e, _, _, _, _, _, _, _],
-    [_, _, _, _, _, _, _, e, e, _, _, _, _, _, _, _],
-  ];
-  return grid.flat();
-}
+
 
 export class GameEngine {
   private readonly WORLD_WIDTH = 800;
@@ -108,14 +85,14 @@ export class GameEngine {
       true,
       config.playerColor ?? 0x10b981,
       config.playerShape ?? 'rect',
-      config.playerPixelData ?? createDefaultShipPixels(config.playerColor ?? 0x10b981),
+      config.playerPixelData ?? createDefaultShipPixels(config.playerShape ?? 'triangle', config.playerColor ?? 0x10b981),
     );
     this.state.enemyShip = createShipState(
       this.WORLD_WIDTH / 2, 100,
       false,
       0xf43f5e,
       'rect',
-      createDefaultShipPixels(0xf43f5e)
+      createDefaultShipPixels('triangle', 0xf43f5e)
     );
 
     // 最初のリソースボックスを生成

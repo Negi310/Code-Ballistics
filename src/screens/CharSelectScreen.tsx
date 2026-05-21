@@ -4,27 +4,28 @@ import { characters } from '../data/characters';
 import type { Character } from '../data/characters';
 import { loadPlayerState, savePlayerState } from '../data/playerState';
 
-const ShapePreview = ({ shape, color, size = 60 }: { shape: string; color: number; size?: number }) => {
-  const hex = '#' + color.toString(16).padStart(6, '0');
-  const half = size / 2;
-  let points = '';
-  if (shape === 'triangle') {
-    points = `${half},4 ${size - 4},${size - 4} 4,${size - 4}`;
-  } else if (shape === 'diamond') {
-    points = `${half},4 ${size - 4},${half} ${half},${size - 4} 4,${half}`;
-  } else {
-    // hexagon
-    const r = half - 4;
-    points = Array.from({ length: 6 }, (_, i) => {
-      const angle = (Math.PI / 3) * i - Math.PI / 2;
-      return `${half + r * Math.cos(angle)},${half + r * Math.sin(angle)}`;
-    }).join(' ');
-  }
+import { createDefaultShipPixels } from '../utils/pixelArt';
+
+const PixelShipPreview = ({ shape, color, pixelData, size = 60 }: { shape: string; color: number; pixelData?: number[]; size?: number }) => {
+  const data = pixelData || createDefaultShipPixels(shape, color);
+  const cellSize = size / 16;
+
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      <polygon points={points} fill={hex} opacity={0.8}
-        stroke={hex} strokeWidth={2} filter={`drop-shadow(0 0 8px ${hex})`} />
-    </svg>
+    <div style={{
+      width: size,
+      height: size,
+      display: 'grid',
+      gridTemplateColumns: `repeat(16, ${cellSize}px)`,
+      gridTemplateRows: `repeat(16, ${cellSize}px)`,
+      filter: `drop-shadow(4px 4px 0px rgba(0,0,0,0.5))`
+    }}>
+      {data.map((c, i) => {
+        const bg = c === -1 ? 'transparent' : (typeof c === 'number' ? '#' + c.toString(16).padStart(6, '0') : c);
+        return (
+          <div key={i} style={{ width: cellSize, height: cellSize, backgroundColor: bg }} />
+        );
+      })}
+    </div>
   );
 };
 
@@ -154,7 +155,12 @@ const CharSelectScreen = () => {
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  <ShapePreview shape={char.shape} color={char.color} size={42} />
+                  <PixelShipPreview 
+                    shape={char.shape} 
+                    color={char.color} 
+                    pixelData={playerState.customSkins?.[char.id]?.pixelData as number[]}
+                    size={48} 
+                  />
                   <div style={{ flex: 1 }}>
                     <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, letterSpacing: 2, color: active ? 'var(--color-accent-cyan)' : 'var(--color-text-primary)' }}>
                       {char.name}
@@ -197,9 +203,14 @@ const CharSelectScreen = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: 'inset 0 0 20px rgba(0, 229, 255, 0.05)'
+                  boxShadow: '4px 4px 0px rgba(0, 229, 255, 0.2)'
                 }}>
-                  <ShapePreview shape={selectedChar.shape} color={selectedChar.color} size={90} />
+                  <PixelShipPreview 
+                    shape={selectedChar.shape} 
+                    color={selectedChar.color} 
+                    pixelData={playerState.customSkins?.[selectedId]?.pixelData as number[]}
+                    size={112} 
+                  />
                 </div>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, letterSpacing: 3, color: 'var(--color-text-primary)' }}>
