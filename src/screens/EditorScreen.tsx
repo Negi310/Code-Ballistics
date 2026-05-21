@@ -8,9 +8,9 @@ import { ScriptView } from '../components/editor/ScriptView';
 import { PaintView } from '../components/editor/PaintView';
 
 const EditorScreen = () => {
-  const { goBack } = useNavigation();
-  const [view, setView] = useState<'DASHBOARD' | 'SCRIPT' | 'PAINT'>('DASHBOARD');
-  const [selectedId, setSelectedId] = useState(() => loadPlayerState().selectedCharacterId || characters[0].id);
+  const { goBack, params } = useNavigation();
+  const [view, setView] = useState<'DASHBOARD' | 'SCRIPT' | 'PAINT'>(params.view || 'DASHBOARD');
+  const [selectedId, setSelectedId] = useState(() => params.characterId || loadPlayerState().selectedCharacterId || characters[0].id);
 
   // Sync back to local storage when selected character changes
   useEffect(() => {
