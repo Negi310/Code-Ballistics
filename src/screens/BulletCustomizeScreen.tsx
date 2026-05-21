@@ -147,7 +147,7 @@ const BulletCustomizeScreen = () => {
       <div className="bg-vignette" />
       <button className="back-btn" onClick={goBack}>← Back</button>
 
-      <div style={{ zIndex: 1, width: '100%', maxWidth: 900, minHeight: '85vh', padding: '72px 24px 48px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ zIndex: 1, width: '100%', maxWidth: 1400, minHeight: '85vh', padding: '72px 32px 48px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <h2 className="section-title" style={{ fontSize: 24, textAlign: 'center', marginBottom: 0 }}>
           Bullet Slot {slot + 1} — {char?.name || 'Unknown'}
         </h2>
@@ -384,7 +384,7 @@ const BulletCustomizeScreen = () => {
 
           {/* Right Panel: Shared GameCanvas Preview */}
           {tab === 'code' && (
-            <div className="glass-panel" style={{ width: 350, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden' }}>
+            <div className="glass-panel" style={{ width: 440, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden' }}>
             <h3 style={{ fontSize: 12, letterSpacing: 2, color: 'var(--color-text-muted)', marginBottom: 12 }}>PREVIEW</h3>
             
             <div style={{ display: 'flex', flexDirection: 'column', width: '100%', marginBottom: 12 }}>

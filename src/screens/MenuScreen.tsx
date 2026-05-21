@@ -16,7 +16,7 @@ const MenuScreen = () => {
       <div className="bg-grid" />
       <div className="bg-vignette" />
 
-      <div style={{ zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <div style={{ zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, width: '100%', maxWidth: 900, padding: '0 32px' }}>
         {/* Title */}
         <h1 style={{
           fontFamily: 'var(--font-display)',
@@ -38,13 +38,32 @@ const MenuScreen = () => {
           background: 'linear-gradient(90deg, transparent, var(--color-accent-cyan), transparent)',
         }} />
 
-        {/* Menu buttons */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {menuItems.map((item, i) => (
+        {/* Menu buttons: 2-column grid for the top 4, full-width for Settings */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, width: '100%' }}>
+          {menuItems.slice(0, 4).map((item, i) => (
             <button
               key={item.screen}
               className={`neon-btn neon-btn--${item.variant} stagger-item`}
-              style={{ animationDelay: `${i * 80}ms` }}
+              style={{ animationDelay: `${i * 80}ms`, minWidth: 0, width: '100%' }}
+              onClick={() => {
+                if (item.screen === 'offline' || item.screen === 'online') {
+                  navigate('charSelect', { mode: item.screen === 'offline' ? 'offline' : 'online' });
+                } else {
+                  navigate(item.screen);
+                }
+              }}
+            >
+              <span style={{ fontSize: 18 }}>{item.icon}</span>
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12, width: '100%' }}>
+          {menuItems.slice(4).map((item, i) => (
+            <button
+              key={item.screen}
+              className={`neon-btn neon-btn--${item.variant} stagger-item`}
+              style={{ animationDelay: `${(i + 4) * 80}ms`, minWidth: 0, width: '100%' }}
               onClick={() => {
                 if (item.screen === 'offline' || item.screen === 'online') {
                   navigate('charSelect', { mode: item.screen === 'offline' ? 'offline' : 'online' });

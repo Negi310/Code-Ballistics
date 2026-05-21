@@ -56,7 +56,7 @@ const CharSelectScreen = () => {
       <div className="bg-vignette" />
       <button className="back-btn" onClick={goBack}>← Back</button>
 
-      <div style={{ zIndex: 1, width: '100%', maxWidth: 900, padding: '72px 24px 48px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
+      <div style={{ zIndex: 1, width: '100%', maxWidth: 1400, padding: '72px 32px 48px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
         <h2 className="section-title">
           {mode === 'online' ? 'Online Battle' : 'Offline Battle'}
         </h2>
