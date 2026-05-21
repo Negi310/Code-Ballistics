@@ -72,6 +72,9 @@ export class SpriteManager {
     let g = this.sprites.get(ship.id);
     if (!g) {
       g = this.createShipGraphics(ship);
+      if (!ship.isPlayer) {
+        g.scale.y = -1;
+      }
       this.sprites.set(ship.id, g);
       this.app.stage.addChild(g);
     }

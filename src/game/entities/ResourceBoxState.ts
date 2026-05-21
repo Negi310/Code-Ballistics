@@ -5,6 +5,7 @@ export interface ResourceBoxState extends BaseEntity {
   type: 'RESOURCE_BOX';
   hp: number;
   vx: number;
+  lastHitByPlayer?: boolean;
 }
 
 export function createResourceBoxState(x: number, y: number, vx: number): ResourceBoxState {

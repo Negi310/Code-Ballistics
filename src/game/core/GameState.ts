@@ -41,6 +41,9 @@ export class GameState {
   // 敵スロット
   public enemyUnlockedSlots: number = 1;
   public opponentCode: string = '';
+  public enemyCodes: string[] = ['', '', ''];
+  public enemyCosts: number[] = [0, 0, 0];
+  public compiledEnemyFns: (((ctx: any) => void) | null)[] = [null, null, null];
 
   // ネットワーク
   public room: string | undefined;
