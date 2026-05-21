@@ -49,13 +49,19 @@ const EditorScreen = () => {
         {view === 'SCRIPT' && (
           <ScriptView 
             selectedId={selectedId} 
-            onBack={() => setView('DASHBOARD')}
+            onBack={() => {
+              if (params.view === 'SCRIPT') goBack();
+              else setView('DASHBOARD');
+            }}
           />
         )}
         {view === 'PAINT' && (
           <PaintView 
             selectedId={selectedId} 
-            onBack={() => setView('DASHBOARD')}
+            onBack={() => {
+              if (params.view === 'PAINT') goBack();
+              else setView('DASHBOARD');
+            }}
           />
         )}
       </div>
