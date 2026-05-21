@@ -1,4 +1,4 @@
-﻿import { SpatialHashGrid } from './SpatialHashGrid';
+import { SpatialHashGrid } from './SpatialHashGrid';
 import { EventBus } from '../core/EventBus';
 import type { GameState } from '../core/GameState';
 import type { BulletState } from '../entities/BulletState';
@@ -78,6 +78,7 @@ export class PhysicsSystem {
         if (target.type === 'RESOURCE_BOX') {
           const box = target as ResourceBoxState;
           box.hp -= bullet.damage;
+          box.lastHitByPlayer = bullet.isPlayerOwned;
           this.eventBus.emit('ENTITY_HIT', { bulletId: bullet.id, targetId: box.id, damage: bullet.damage });
           if (box.hp <= 0) {
             toDestroyBoxes.push(box);

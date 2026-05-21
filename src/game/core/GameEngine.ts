@@ -119,15 +119,32 @@ export class GameEngine {
 
   public start(codes: string[]): void {
     this.state.playerCodes = codes;
+    this.state.enemyCodes = [...codes]; // ミラーマッチ
     codes.forEach((code, i) => {
-      if (!code) { this.state.compiledPlayerFns[i] = null; this.state.playerCosts[i] = 0; return; }
+      if (!code) { 
+        this.state.compiledPlayerFns[i] = null; 
+        this.state.playerCosts[i] = 0; 
+        this.state.compiledEnemyFns[i] = null;
+        this.state.enemyCosts[i] = 0;
+        return; 
+      }
       const result = CodeEngine.parseAndCompile(code);
-      if (result.success) {
-        this.state.compiledPlayerFns[i] = result.compiledFn ?? null;
+      if (result.success && result.compiledFn) {
+        this.state.compiledPlayerFns[i] = result.compiledFn;
         this.state.playerCosts[i] = result.tokenCount;
+        
+        // 敵の弾はY軸方向（速度）を反転させるラッパーを作成
+        const originalFn = result.compiledFn;
+        this.state.compiledEnemyFns[i] = (ctx: any) => {
+          originalFn.call(ctx, ctx);
+          ctx.vy = Math.abs(ctx.vy);
+        };
+        this.state.enemyCosts[i] = result.tokenCount;
       } else {
         this.state.compiledPlayerFns[i] = null;
         this.state.playerCosts[i] = 0;
+        this.state.compiledEnemyFns[i] = null;
+        this.state.enemyCosts[i] = 0;
       }
     });
     this.state.isRunning = true;
@@ -236,6 +253,7 @@ export class GameEngine {
 
     // チャージ減算
     if (state.playerShip.charge > 0) state.playerShip.charge--;
+    if (state.enemyShip.charge > 0) state.enemyShip.charge--;
 
     // スペース圧縮
     if (!state.isPreview) {
@@ -257,11 +275,11 @@ export class GameEngine {
     }
     for (const box of toDestroy.boxes) {
       this.renderer.removeSprite(box.id);
-      const vy = 4; // 仮: ボックス破壊後のリソースはとりあえずプレイヤーへ
-      // どちらの弾が当てたかを判定するのが複雑なのでEventで受け取る想定
+      const isPlayerTarget = box.lastHitByPlayer ?? true;
+      const vy = isPlayerTarget ? 4 : -4;
       const idx = state.resourceBoxes.indexOf(box);
       if (idx !== -1) state.resourceBoxes.splice(idx, 1);
-      const res = createResourceState(box.x, box.y, vy, true);
+      const res = createResourceState(box.x, box.y, vy, isPlayerTarget);
       state.resources.push(res);
       this.entityManager.spawnExplosion(state, box.x, box.y, 0xeab308, 15);
       // 次のボックスを生成
@@ -331,27 +349,33 @@ export class GameEngine {
     if (s.enemyShip.x <= 100) s.enemyShip.vx = s.enemyShip.speed;
     if (s.enemyShip.x >= this.WORLD_WIDTH - 100) s.enemyShip.vx = -s.enemyShip.speed;
 
-    // 敵は一定間隔で発射
-    if (s.tick % Math.floor(120 / s.enemyUnlockedSlots) === 0) {
-      this.fireEnemyBullet();
+    // 敵のチャージが溜まっていない、かつ一定間隔で発射
+    if (s.enemyShip.charge <= 0 && s.tick % Math.floor(120 / s.enemyUnlockedSlots) === 0) {
+      // アンロック済みのスロットからランダムに選択
+      const slot = Math.floor(Math.random() * s.enemyUnlockedSlots);
+      this.fireEnemyBullet(slot);
     }
   }
 
-  private fireEnemyBullet(): void {
+  private fireEnemyBullet(slot: number): void {
     const s = this.state;
-    let compiledFn = null;
-    if (s.opponentCode) {
-      const result = CodeEngine.parseAndCompile(s.opponentCode);
-      if (result.success && result.compiledFn) {
-        const originalFn = result.compiledFn;
-        // 敵弾はYを反転させる
-        compiledFn = (ctx: any) => { originalFn.call(ctx, ctx); ctx.vy = Math.abs(ctx.vy); };
-      }
-    }
+    
+    // コスト計算とチャージ設定
+    const cost = s.enemyCosts[slot] ?? 0;
+    s.enemyShip.charge = 30 + cost * 2;
+
+    const compiledFn = s.compiledEnemyFns[slot] ?? null;
+
     const bullet = this.entityManager.spawnBullet(
       s, s.enemyShip.x, s.enemyShip.y + 30, false, s.playerShip.id, compiledFn,
     );
+    
+    // スクリプトがない場合のデフォルトの挙動
     if (!compiledFn) { bullet.vx = 0; bullet.vy = 5; }
+    
+    // 発射エフェクト
+    this.entityManager.spawnExplosion(s, s.enemyShip.x, s.enemyShip.y + 20, 0xf43f5e, 5);
+
     this.eventBus.emit('BULLET_FIRED', { bulletId: bullet.id, isPlayerOwned: false });
   }
 
