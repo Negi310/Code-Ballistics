@@ -7,22 +7,22 @@ interface ApiDocsModalProps {
 }
 
 const API_DOCS: Record<string, { desc: string, args: string, ret: string, example: string }> = {
-  'Math': { desc: 'Standard JavaScript Math object for complex calculations.', args: 'none', ret: 'Math Object', example: 'var pi = Math.PI;' },
-  'setVelocity': { desc: 'Set the current X and Y velocity of the bullet.', args: '(vx: number, vy: number)', ret: 'void', example: 'setVelocity(0, -10);' },
-  'getEnemyX': { desc: 'Get the X coordinate of the enemy ship.', args: 'none', ret: 'number', example: 'var ex = getEnemyX();' },
-  'getEnemyY': { desc: 'Get the Y coordinate of the enemy ship.', args: 'none', ret: 'number', example: 'var ey = getEnemyY();' },
-  'getX': { desc: 'Get the current X coordinate of this bullet.', args: 'none', ret: 'number', example: 'var x = getX();' },
-  'getY': { desc: 'Get the current Y coordinate of this bullet.', args: 'none', ret: 'number', example: 'var y = getY();' },
-  'getTime': { desc: 'Get the number of frames since this bullet was fired.', args: 'none', ret: 'number', example: 'var t = getTime();' },
-  'sin': { desc: 'Calculate the sine of a number.', args: '(radians: number)', ret: 'number', example: 'var s = sin(getTime() * 0.1);' },
-  'cos': { desc: 'Calculate the cosine of a number.', args: '(radians: number)', ret: 'number', example: 'var c = cos(getTime() * 0.1);' },
-  'abs': { desc: 'Calculate the absolute value of a number.', args: '(value: number)', ret: 'number', example: 'var a = abs(-5);' },
-  'tan': { desc: 'Calculate the tangent of a number.', args: '(radians: number)', ret: 'number', example: 'var t = tan(1);' },
-  'atan2': { desc: 'Calculate the angle (in radians) from the X axis to a point (y,x).', args: '(y: number, x: number)', ret: 'number', example: 'var angle = atan2(ey - y, ex - x);' },
-  'sqrt': { desc: 'Calculate the square root of a number.', args: '(value: number)', ret: 'number', example: 'var dist = sqrt(dx*dx + dy*dy);' },
-  'random': { desc: 'Generate a random number between 0 and 1.', args: 'none', ret: 'number', example: 'var r = random();' },
-  'getDamage': { desc: 'Get the current damage value of this bullet.', args: 'none', ret: 'number', example: 'var d = getDamage();' },
-  'setDamage': { desc: 'Set the damage value of this bullet (max 100).', args: '(damage: number)', ret: 'void', example: 'setDamage(25);' },
+  'Math': { desc: '複雑な計算のための標準的なJavaScriptのMathオブジェクトです。', args: 'none', ret: 'Math Object', example: 'var pi = Math.PI;' },
+  'setVelocity': { desc: '弾の現在のXとYの速度を設定します。', args: '(vx: number, vy: number)', ret: 'void', example: 'setVelocity(0, -10);' },
+  'getEnemyX': { desc: '敵の機体のX座標を取得します。', args: 'none', ret: 'number', example: 'var ex = getEnemyX();' },
+  'getEnemyY': { desc: '敵の機体のY座標を取得します。', args: 'none', ret: 'number', example: 'var ey = getEnemyY();' },
+  'getX': { desc: 'この弾の現在のX座標を取得します。', args: 'none', ret: 'number', example: 'var x = getX();' },
+  'getY': { desc: 'この弾の現在のY座標を取得します。', args: 'none', ret: 'number', example: 'var y = getY();' },
+  'getTime': { desc: 'この弾が発射されてからの経過フレーム数を取得します。', args: 'none', ret: 'number', example: 'var t = getTime();' },
+  'sin': { desc: '数値のサイン（正弦）を計算します。', args: '(radians: number)', ret: 'number', example: 'var s = sin(getTime() * 0.1);' },
+  'cos': { desc: '数値のコサイン（余弦）を計算します。', args: '(radians: number)', ret: 'number', example: 'var c = cos(getTime() * 0.1);' },
+  'abs': { desc: '数値の絶対値を計算します。', args: '(value: number)', ret: 'number', example: 'var a = abs(-5);' },
+  'tan': { desc: '数値のタンジェント（正接）を計算します。', args: '(radians: number)', ret: 'number', example: 'var t = tan(1);' },
+  'atan2': { desc: 'X軸から指定された座標(y, x)への角度（ラジアン）を計算します。', args: '(y: number, x: number)', ret: 'number', example: 'var angle = atan2(ey - y, ex - x);' },
+  'sqrt': { desc: '数値の平方根を計算します。', args: '(value: number)', ret: 'number', example: 'var dist = sqrt(dx*dx + dy*dy);' },
+  'random': { desc: '0から1の間のランダムな数値を生成します。', args: 'none', ret: 'number', example: 'var r = random();' },
+  'getDamage': { desc: 'この弾の現在のダメージ値を取得します。', args: 'none', ret: 'number', example: 'var d = getDamage();' },
+  'setDamage': { desc: 'この弾のダメージ値を設定します（最大100）。', args: '(damage: number)', ret: 'void', example: 'setDamage(25);' },
 };
 
 export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, allowedAPIs }) => {
