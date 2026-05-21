@@ -4,7 +4,6 @@ import { getCharacterById } from '../data/characters';
 import { loadPlayerState, savePlayerState } from '../data/playerState';
 import CodeEditor from '../components/CodeEditor';
 import GameCanvas, { type GameCanvasRef } from '../components/GameCanvas';
-import BattleOverlay from '../components/BattleOverlay';
 import BulletDocs from '../components/BulletDocs';
 
 interface LogMessage {
@@ -58,19 +57,6 @@ const BulletCustomizeScreen = () => {
     setLogs(prev => [...prev.slice(-30), { text, type, timestamp: time }]);
   };
 
-  const [gameState, setGameState] = useState({
-    playerHp: 100,
-    enemyHp: 100,
-    playerCost: 0,
-    selectedSlot: 0,
-    unlockedSlots: 1,
-    compression: 0,
-    playerCharge: 0
-  });
-
-  const handleStateUpdate = (state: any) => {
-    setGameState(state);
-  };
 
   // Synchronize slot code settings when active slot changes
   useEffect(() => {
@@ -440,11 +426,11 @@ const BulletCustomizeScreen = () => {
                 {/* Live Sandbox viewport */}
                 <div style={{ 
                   width: '100%', 
-                  height: 200, 
+                  aspectRatio: '8/10',
                   backgroundColor: '#05060f', 
-                  borderRadius: 6, 
                   overflow: 'hidden',
-                  border: '1px solid rgba(0,229,255,0.15)',
+                  border: '2px solid rgba(0,229,255,0.5)',
+                  boxShadow: '4px 4px 0px rgba(0,229,255,0.2)',
                   position: 'relative'
                 }}>
                   <div style={{ width: '100%', height: '100%' }}>
@@ -456,11 +442,7 @@ const BulletCustomizeScreen = () => {
                       playerShape={skinShape}
                       playerPixelData={pixelData as any}
                       isPreview={true}
-                      onStateUpdate={handleStateUpdate}
                     />
-                    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', transform: 'scale(0.5)', transformOrigin: 'top left', width: '200%', height: '200%' }}>
-                      <BattleOverlay gameState={gameState} characterName="SANDBOX" hideHpBars={true} />
-                    </div>
                   </div>
                 </div>
                 <div style={{ fontSize: 9, color: 'var(--color-text-muted)', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
@@ -496,11 +478,10 @@ const BulletCustomizeScreen = () => {
                   gap: 1,
                   background: 'rgba(255,255,255,0.08)',
                   padding: 2,
-                  border: '1px solid rgba(0,229,255,0.3)',
-                  borderRadius: 6,
+                  border: '2px solid rgba(0,229,255,0.5)',
                   cursor: 'crosshair',
                   userSelect: 'none',
-                  boxShadow: '0 0 15px rgba(0,229,255,0.05)'
+                  boxShadow: '4px 4px 0px rgba(0,229,255,0.2)'
                 }}
                 onMouseLeave={() => setIsDrawing(false)}
                 >
@@ -624,14 +605,13 @@ const BulletCustomizeScreen = () => {
                 <span className="pulse" style={{ color: 'var(--color-accent-cyan)' }}>● ROTATING</span>
               </div>
 
-              {/* Live Sandbox projection wrapper */}
               <div style={{ 
                 width: '100%', 
-                height: 320, 
+                aspectRatio: '8/10',
                 backgroundColor: '#05060f', 
-                borderRadius: 8, 
                 overflow: 'hidden',
-                border: '1px solid rgba(0,229,255,0.2)',
+                border: '2px solid rgba(0,229,255,0.5)',
+                boxShadow: '4px 4px 0px rgba(0,229,255,0.2)',
                 position: 'relative'
               }}>
                 <div style={{ width: '100%', height: '100%' }}>
@@ -643,11 +623,7 @@ const BulletCustomizeScreen = () => {
                     playerShape={skinShape}
                     playerPixelData={pixelData as any}
                     isPreview={true}
-                    onStateUpdate={handleStateUpdate}
                   />
-                  <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', transform: 'scale(0.5)', transformOrigin: 'top left', width: '200%', height: '200%' }}>
-                    <BattleOverlay gameState={gameState} characterName="PROJECTOR" hideHpBars={true} />
-                  </div>
                 </div>
               </div>
 
