@@ -1,46 +1,91 @@
 /* ============================================
-   CODE: Ballistics — Global Screen Styles
+   CODE: Ballistics — Terminal Hacker Theme
    ============================================ */
 
 /* --- Design Tokens --- */
 :root {
-  --color-bg-primary: #050510;
-  --color-bg-secondary: #0a0b1e;
-  --color-bg-card: rgba(15, 17, 40, 0.85);
-  --color-bg-glass: rgba(15, 17, 40, 0.6);
+  /* Backgrounds */
+  --color-bg-primary:   #000d00;
+  --color-bg-secondary: #010f01;
+  --color-bg-panel:     #010901;
+  --color-bg-card:      #010c01;
+  --color-bg-hover:     #011a01;
+  --color-bg-glass:     rgba(0, 20, 0, 0.85);
 
-  --color-text-primary: #e8eaf6;
-  --color-text-secondary: #9fa8c7;
-  --color-text-muted: #5c6488;
+  /* Terminal greens */
+  --color-green:        #00ff41;
+  --color-green-bright: #33ff6e;
+  --color-green-dim:    #00a827;
+  --color-green-muted:  #004d14;
+  --color-green-faint:  #002a0a;
 
-  --color-accent-cyan: #00e5ff;
-  --color-accent-emerald: #10b981;
-  --color-accent-violet: #8b5cf6;
-  --color-accent-rose: #f43f5e;
-  --color-accent-amber: #f59e0b;
+  /* Text */
+  --color-text-primary:   #00ff41;
+  --color-text-secondary: #00a827;
+  --color-text-muted:     #005015;
 
-  --color-glow-cyan: rgba(0, 229, 255, 0.4);
-  --color-glow-emerald: rgba(16, 185, 129, 0.4);
-  --color-glow-violet: rgba(139, 92, 246, 0.4);
-  --color-glow-rose: rgba(244, 63, 94, 0.4);
+  /* Accents */
+  --color-amber:  #ffb700;
+  --color-red:    #ff3131;
+  --color-cyan:   #00e5c8;
+  --color-white:  #c8ffc8;
 
-  --color-border: rgba(99, 115, 175, 0.2);
-  --color-border-active: rgba(0, 229, 255, 0.5);
+  /* Legacy compat aliases */
+  --color-accent-cyan:    #00e5c8;
+  --color-accent-emerald: #00ff41;
+  --color-accent-violet:  #00ff41;
+  --color-accent-rose:    #ff3131;
+  --color-accent-amber:   #ffb700;
+  --color-accent-pink:    #ff3131;
+  --color-border:         rgba(0, 255, 65, 0.15);
+  --color-border-active:  rgba(0, 255, 65, 0.5);
+  --color-glow-cyan:      rgba(0, 229, 200, 0.3);
+  --color-glow-emerald:   rgba(0, 255, 65, 0.3);
 
-  --font-display: 'Press Start 2P', 'DotGothic16', monospace;
-  --font-body: 'DotGothic16', monospace;
-  --font-mono: 'Fira Code', 'Consolas', monospace;
+  /* Fonts */
+  --font-display: 'Share Tech Mono', 'Courier New', monospace;
+  --font-body:    'Share Tech Mono', 'Courier New', monospace;
+  --font-mono:    'Share Tech Mono', 'Fira Code', 'Courier New', monospace;
+  --font-title:   'VT323', 'Courier New', monospace;
 
+  /* Borders — sharp terminal, no radius */
   --radius-sm: 0px;
   --radius-md: 0px;
   --radius-lg: 0px;
 
-  --transition-fast: 150ms ease;
-  --transition-normal: 250ms ease;
-  --transition-slow: 400ms ease;
+  --transition-fast:   100ms ease;
+  --transition-normal: 180ms ease;
+  --transition-slow:   300ms ease;
 }
 
-/* --- Screen Container --- */
+/* ============================================================
+   GLOBAL — CRT scanline + noise overlay
+   ============================================================ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, 0.07) 2px,
+      rgba(0, 0, 0, 0.07) 4px
+    );
+  animation: crt-flicker 0.15s infinite;
+}
+
+@keyframes crt-flicker {
+  0%, 98%, 100% { opacity: 1; }
+  99%            { opacity: 0.97; }
+}
+
+/* ============================================================
+   SCREEN
+   ============================================================ */
 .screen {
   position: absolute;
   inset: 0;
@@ -50,10 +95,10 @@
   justify-content: center;
   background: var(--color-bg-primary);
   overflow: hidden;
-  animation: screenFadeIn 0.4s ease forwards;
+  animation: screenFadeIn 0.3s ease forwards;
+  font-family: var(--font-mono);
 }
 
-/* スクロールが必要な画面用（コンテンツが画面より縦に長い場合） */
 .screen--scrollable {
   justify-content: flex-start;
   overflow-y: auto;
@@ -61,18 +106,19 @@
 }
 
 @keyframes screenFadeIn {
-  from { opacity: 0; transform: scale(0.97) translateY(10px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
-/* --- Background Grid --- */
+/* ============================================================
+   BACKGROUND — dot grid + scanlines
+   ============================================================ */
 .bg-grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(99, 115, 175, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(99, 115, 175, 0.06) 1px, transparent 1px);
-  background-size: 40px 40px;
+    radial-gradient(circle, rgba(0, 255, 65, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
   pointer-events: none;
   z-index: 0;
 }
@@ -80,278 +126,320 @@
 .bg-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 30%, var(--color-bg-primary) 100%);
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.7) 100%);
   pointer-events: none;
   z-index: 0;
 }
 
-/* --- Solid Retro Panel --- */
-.glass-panel {
-  background: var(--color-bg-card);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: 6px 6px 0px rgba(0, 0, 0, 0.8);
+/* ============================================================
+   PANEL — terminal window style
+   ============================================================ */
+.glass-panel,
+.term-panel {
+  background: var(--color-bg-panel);
+  border: 1px solid rgba(0, 255, 65, 0.2);
+  border-radius: 0;
+  box-shadow: none;
 }
 
-/* --- Neon Button --- */
+.term-panel__header {
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.15);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--color-green);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.term-panel__header::before {
+  content: '> ';
+  color: var(--color-green-dim);
+}
+
+/* ============================================================
+   BUTTONS — bracket style [ ACTION ]
+   ============================================================ */
 .neon-btn {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 14px 28px;
-  min-width: 200px;
-  background: var(--color-bg-card);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
-  font-family: var(--font-display);
-  font-size: 10px;
+  padding: 8px 20px;
+  background: transparent;
+  border: 1px solid rgba(0, 255, 65, 0.3);
+  border-radius: 0;
+  color: var(--color-green-dim);
+  font-family: var(--font-mono);
+  font-size: 12px;
   font-weight: 400;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
   text-transform: uppercase;
   cursor: pointer;
-  transition:
-    border-color var(--transition-normal),
-    box-shadow var(--transition-normal),
-    transform var(--transition-fast),
-    background var(--transition-normal),
-    color var(--transition-normal);
-  overflow: hidden;
-  z-index: 1;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
 }
 
-.neon-btn:hover { transform: translateY(-2px); }
-.neon-btn:active { transform: translateY(4px) translateX(4px); box-shadow: 0 0 0 transparent; }
+.neon-btn::before { content: '[ '; color: var(--color-green-dim); }
+.neon-btn::after  { content: ' ]'; color: var(--color-green-dim); }
 
+.neon-btn:hover {
+  background: rgba(0, 255, 65, 0.08);
+  border-color: var(--color-green);
+  color: var(--color-green);
+}
+.neon-btn:hover::before,
+.neon-btn:hover::after { color: var(--color-green); }
+
+.neon-btn:active { transform: translateY(1px); }
+
+/* Variants */
 .neon-btn--cyan:hover {
-  border-color: var(--color-accent-cyan);
-  background: rgba(0, 229, 255, 0.1);
-  box-shadow: 4px 4px 0px var(--color-accent-cyan);
-  color: var(--color-accent-cyan);
+  border-color: var(--color-cyan);
+  color: var(--color-cyan);
+  background: rgba(0, 229, 200, 0.06);
 }
+.neon-btn--cyan:hover::before,
+.neon-btn--cyan:hover::after { color: var(--color-cyan); }
 
 .neon-btn--emerald:hover {
-  border-color: var(--color-accent-emerald);
-  background: rgba(16, 185, 129, 0.1);
-  box-shadow: 4px 4px 0px var(--color-accent-emerald);
-  color: var(--color-accent-emerald);
+  border-color: var(--color-green);
+  color: var(--color-green);
+  background: rgba(0, 255, 65, 0.08);
 }
 
+.neon-btn--rose:hover,
+.neon-btn--red:hover {
+  border-color: var(--color-red);
+  color: var(--color-red);
+  background: rgba(255, 49, 49, 0.08);
+}
+.neon-btn--rose:hover::before,
+.neon-btn--rose:hover::after { color: var(--color-red); }
+
+.neon-btn--amber:hover,
 .neon-btn--violet:hover {
-  border-color: var(--color-accent-violet);
-  background: rgba(139, 92, 246, 0.1);
-  box-shadow: 4px 4px 0px var(--color-accent-violet);
-  color: var(--color-accent-violet);
+  border-color: var(--color-amber);
+  color: var(--color-amber);
+  background: rgba(255, 183, 0, 0.06);
 }
 
-.neon-btn--rose:hover {
-  border-color: var(--color-accent-rose);
-  background: rgba(244, 63, 94, 0.1);
-  box-shadow: 4px 4px 0px var(--color-accent-rose);
-  color: var(--color-accent-rose);
-}
-
-.neon-btn--amber:hover {
-  border-color: var(--color-accent-amber);
-  background: rgba(245, 158, 11, 0.1);
-  box-shadow: 4px 4px 0px var(--color-accent-amber);
-  color: var(--color-accent-amber);
-}
-
-/* --- Back Button --- */
+/* ============================================================
+   BACK BUTTON
+   ============================================================ */
 .back-btn {
   position: absolute;
-  top: 24px;
-  left: 24px;
-  display: flex;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--color-bg-primary);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  font-family: var(--font-body);
-  font-size: 13px;
+  gap: 6px;
+  padding: 4px 12px;
+  background: transparent;
+  border: 1px solid rgba(0, 255, 65, 0.2);
+  color: var(--color-green-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
   cursor: pointer;
-  transition: all var(--transition-normal);
+  transition: all var(--transition-fast);
   z-index: 10;
 }
 
 .back-btn:hover {
-  color: var(--color-text-primary);
-  border-color: var(--color-border-active);
+  border-color: var(--color-green);
+  color: var(--color-green);
+  background: rgba(0, 255, 65, 0.06);
 }
 
-/* --- Section Title --- */
+/* ============================================================
+   SECTION TITLE
+   ============================================================ */
 .section-title {
-  font-family: var(--font-display);
-  font-size: 20px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: 3px;
   text-transform: uppercase;
   text-align: center;
-  background: linear-gradient(135deg, var(--color-accent-cyan), var(--color-accent-emerald));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin-bottom: 32px;
+  color: var(--color-green);
+  background: none;
+  -webkit-text-fill-color: unset;
+  margin-bottom: 24px;
 }
 
-/* --- Card --- */
+/* ============================================================
+   CARD
+   ============================================================ */
 .card {
   background: var(--color-bg-card);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 24px;
-  transition: all var(--transition-normal);
-  box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(0, 255, 65, 0.15);
+  border-radius: 0;
+  padding: 12px 16px;
+  transition: all var(--transition-fast);
 }
 
-.card:hover { border-color: var(--color-border-active); }
+.card:hover {
+  border-color: rgba(0, 255, 65, 0.4);
+  background: var(--color-bg-hover);
+}
 
 .card--selected {
-  border-color: var(--color-accent-cyan);
-  box-shadow: 4px 4px 0px var(--color-accent-cyan);
-  transform: translateY(-2px);
+  border-color: var(--color-green);
+  background: rgba(0, 255, 65, 0.06);
 }
 
-/* --- Input Field --- */
+.card--selected::before {
+  content: '> ';
+  color: var(--color-green);
+}
+
+/* ============================================================
+   INPUT FIELD
+   ============================================================ */
 .input-field {
   width: 100%;
-  padding: 16px;
-  background: rgba(10, 11, 30, 0.8);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-primary);
+  padding: 8px 12px;
+  background: var(--color-bg-secondary);
+  border: 1px solid rgba(0, 255, 65, 0.2);
+  border-radius: 0;
+  color: var(--color-green);
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 13px;
   outline: none;
-  transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+  transition: border-color var(--transition-fast);
   box-sizing: border-box;
 }
 
-.input-field::placeholder { color: var(--color-text-muted); }
+.input-field::placeholder { color: var(--color-green-muted); }
+
 .input-field:focus {
-  border-color: var(--color-accent-cyan);
-  box-shadow: 0 0 10px var(--color-glow-cyan);
+  border-color: var(--color-green);
 }
 
-/* --- Tab Bar --- */
+/* ============================================================
+   TAB BAR
+   ============================================================ */
 .tab-bar {
   display: flex;
-  gap: 2px;
-  background: rgba(10, 11, 30, 0.6);
-  border-radius: var(--radius-md);
-  padding: 3px;
-  border: 1px solid var(--color-border);
+  gap: 0;
+  background: transparent;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.15);
+  padding: 0;
 }
 
 .tab-bar__item {
   flex: 1;
-  padding: 8px 16px;
+  padding: 6px 16px;
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  border-bottom: 2px solid transparent;
+  color: var(--color-green-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
   text-transform: uppercase;
   cursor: pointer;
-  transition: all var(--transition-normal);
+  transition: all var(--transition-fast);
+  margin-bottom: -1px;
 }
 
-.tab-bar__item:hover { color: var(--color-text-secondary); }
+.tab-bar__item:hover { color: var(--color-green-dim); }
 
 .tab-bar__item--active {
-  background: var(--color-bg-card);
-  color: var(--color-accent-cyan);
-  box-shadow: 0 0 10px var(--color-glow-cyan);
+  color: var(--color-green);
+  border-bottom-color: var(--color-green);
+  background: rgba(0, 255, 65, 0.04);
 }
 
-/* --- Slider --- */
+/* ============================================================
+   SLIDER
+   ============================================================ */
 .slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 6px;
-  background: rgba(99, 115, 175, 0.2);
-  border-radius: 3px;
+  height: 4px;
+  background: rgba(0, 255, 65, 0.15);
+  border-radius: 0;
   outline: none;
 }
 
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--color-accent-cyan);
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: var(--color-green);
   cursor: pointer;
-  box-shadow: 0 0 8px var(--color-glow-cyan);
 }
 
-/* --- Stagger Animation --- */
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
 .stagger-item {
   opacity: 0;
-  transform: translateY(20px);
-  animation: staggerIn 0.4s ease forwards;
+  animation: termAppear 0.3s ease forwards;
 }
 
-@keyframes staggerIn {
-  to { opacity: 1; transform: translateY(0); }
+@keyframes termAppear {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
-/* --- Spinner --- */
 .spinner {
-  width: 48px;
-  height: 48px;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-accent-cyan);
+  width: 32px;
+  height: 32px;
+  border: 2px solid rgba(0, 255, 65, 0.15);
+  border-top-color: var(--color-green);
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* --- Pulse --- */
-.pulse { animation: pulse 2s ease-in-out infinite; }
+.pulse { animation: pulse 1.2s step-end infinite; }
 
 @keyframes pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 1; }
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.15; }
 }
 
-/* --- Badge --- */
+/* ============================================================
+   BADGE
+   ============================================================ */
 .badge {
   display: inline-block;
-  padding: 2px 8px;
-  font-size: 11px;
+  padding: 1px 6px;
+  font-size: 10px;
   font-family: var(--font-mono);
-  font-weight: 600;
-  border-radius: 4px;
-  background: rgba(0, 229, 255, 0.1);
-  color: var(--color-accent-cyan);
-  border: 1px solid rgba(0, 229, 255, 0.2);
+  color: var(--color-green-dim);
+  border: 1px solid rgba(0, 255, 65, 0.25);
+  background: rgba(0, 255, 65, 0.05);
+  border-radius: 0;
 }
 
-/* --- Scrollbar --- */
-::-webkit-scrollbar { width: 6px; }
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(99, 115, 175, 0.3);
-  border-radius: 3px;
+  background: rgba(0, 255, 65, 0.2);
+  border-radius: 0;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(99, 115, 175, 0.5); }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 255, 65, 0.4); }
 
-/* --- High-Density Sci-Fi Dashboard --- */
+/* ============================================================
+   DASHBOARD GRID
+   ============================================================ */
 .dashboard-grid {
   display: flex;
-  gap: 20px;
+  gap: 1px;
   width: 100%;
   align-items: stretch;
 }
@@ -359,17 +447,67 @@
 .dashboard-column {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1px;
 }
 
-/* Radar Scan effect */
+/* ============================================================
+   TERMINAL FEED (debug console)
+   ============================================================ */
+.debug-terminal {
+  flex: 1;
+  background: var(--color-bg-secondary);
+  border: 1px solid rgba(0, 255, 65, 0.1);
+  padding: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-green-dim);
+  overflow-y: auto;
+}
+
+.debug-terminal__line {
+  line-height: 1.7;
+  padding-left: 4px;
+}
+
+.debug-terminal__line--info    { color: var(--color-green-dim); }
+.debug-terminal__line--success { color: var(--color-green); }
+.debug-terminal__line--warning { color: var(--color-amber); }
+.debug-terminal__line--error   { color: var(--color-red); animation: blink 1s step-end infinite; }
+
+@keyframes blink { 50% { opacity: 0.3; } }
+
+/* ============================================================
+   PROGRESS BAR — ASCII fill style
+   ============================================================ */
+.status-progress-bar {
+  width: 100%;
+  height: 8px;
+  background: rgba(0, 255, 65, 0.05);
+  border: 1px solid rgba(0, 255, 65, 0.15);
+  overflow: hidden;
+  position: relative;
+}
+
+.status-progress-bar__fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.status-progress-bar__fill--cyan    { background: var(--color-cyan); }
+.status-progress-bar__fill--pink    { background: var(--color-red); }
+.status-progress-bar__fill--emerald { background: var(--color-green); }
+.status-progress-bar__fill--amber   { background: var(--color-amber); }
+
+/* ============================================================
+   RADAR (legacy compat)
+   ============================================================ */
 .radar-container {
   position: relative;
-  width: 120px;
-  height: 120px;
+  width: 100px;
+  height: 100px;
+  border: 1px solid rgba(0, 255, 65, 0.2);
   border-radius: 50%;
-  border: 1px solid rgba(0, 229, 255, 0.2);
-  background: radial-gradient(circle, rgba(0, 229, 255, 0.05) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(0, 255, 65, 0.04) 0%, transparent 70%);
   overflow: hidden;
 }
 
@@ -379,105 +517,27 @@
   left: 50%;
   width: 50%;
   height: 50%;
-  background: linear-gradient(45deg, rgba(0, 229, 255, 0.4) 0%, transparent 100%);
+  background: linear-gradient(45deg, rgba(0, 255, 65, 0.3) 0%, transparent 100%);
   transform-origin: top left;
-  animation: radar-sweep 4s linear infinite;
-  border-left: 1px solid var(--color-accent-cyan);
+  animation: radar-sweep 3s linear infinite;
+  border-left: 1px solid var(--color-green);
 }
 
 .radar-grid {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background-image: 
-    radial-gradient(circle, transparent 30%, rgba(0, 229, 255, 0.1) 31%, rgba(0, 229, 255, 0.1) 32%, transparent 33%),
-    radial-gradient(circle, transparent 60%, rgba(0, 229, 255, 0.1) 61%, rgba(0, 229, 255, 0.1) 62%, transparent 63%);
+  background-image:
+    radial-gradient(circle, transparent 30%, rgba(0, 255, 65, 0.08) 31%, rgba(0, 255, 65, 0.08) 32%, transparent 33%),
+    radial-gradient(circle, transparent 60%, rgba(0, 255, 65, 0.08) 61%, rgba(0, 255, 65, 0.08) 62%, transparent 63%);
 }
 
 @keyframes radar-sweep {
   from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  to   { transform: rotate(360deg); }
 }
 
-/* Sci-fi Terminal output console */
-.debug-terminal {
-  flex: 1;
-  background: rgba(5, 6, 15, 0.95);
-  border: 1px solid rgba(0, 229, 255, 0.2);
-  border-radius: 6px;
-  padding: 12px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--color-text-secondary);
-  overflow-y: auto;
-  box-shadow: inset 0 0 15px rgba(0, 229, 255, 0.05);
-}
-
-.debug-terminal__line {
-  line-height: 1.6;
-  margin-bottom: 4px;
-  border-left: 2px solid transparent;
-  padding-left: 6px;
-}
-
-.debug-terminal__line--info {
-  border-left-color: var(--color-accent-cyan);
-  color: var(--color-text-primary);
-}
-
-.debug-terminal__line--success {
-  border-left-color: var(--color-accent-emerald);
-  color: var(--color-accent-emerald);
-}
-
-.debug-terminal__line--warning {
-  border-left-color: var(--color-accent-amber);
-  color: var(--color-accent-amber);
-}
-
-.debug-terminal__line--error {
-  border-left-color: var(--color-accent-rose);
-  color: var(--color-accent-rose);
-  animation: blink 1s step-end infinite;
-}
-
-@keyframes blink {
-  50% { opacity: 0.6; }
-}
-
-/* Neon progress bar */
-.status-progress-bar {
-  width: 100%;
-  height: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  position: relative;
-}
-
-.status-progress-bar__fill {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.4s cubic-bezier(0.1, 0.8, 0.2, 1);
-}
-
-.status-progress-bar__fill--cyan {
-  background: linear-gradient(90deg, transparent, var(--color-accent-cyan));
-  box-shadow: 0 0 8px var(--color-glow-cyan);
-}
-
-.status-progress-bar__fill--pink {
-  background: linear-gradient(90deg, transparent, var(--color-accent-pink));
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
-}
-
-.status-progress-bar__fill--emerald {
-  background: linear-gradient(90deg, transparent, var(--color-accent-emerald));
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
-}
-
-.status-progress-bar__fill--amber {
-  background: linear-gradient(90deg, transparent, var(--color-accent-amber));
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
-}
+/* ============================================================
+   HOVER-GLOW (legacy compat)
+   ============================================================ */
+.hover-glow:hover { color: var(--color-green); }

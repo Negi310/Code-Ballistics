@@ -14,17 +14,17 @@ interface DashboardViewProps {
   onGoPaint: () => void;
 }
 
-// Custom component for dynamic stat indicators
-const StatRow = ({ label, value, max = 100, variant }: { label: string; value: number; max?: number; variant: 'cyan' | 'pink' | 'emerald' | 'amber' }) => {
+const StatRow = ({ label, value, max = 100 }: { label: string; value: number; max?: number }) => {
   const pct = Math.min(100, (value / max) * 100);
+  const filled = Math.round(pct / 5);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--color-text-muted)', letterSpacing: 1 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, fontFamily: 'var(--font-mono)', color: '#005015' }}>
         <span>{label}</span>
-        <span style={{ color: `var(--color-accent-${variant})`, fontWeight: 'bold' }}>{value} / {max}</span>
+        <span style={{ color: '#00a827' }}>{value}/{max}</span>
       </div>
-      <div className="status-progress-bar" style={{ height: 6 }}>
-        <div className={`status-progress-bar__fill status-progress-bar__fill--${variant}`} style={{ width: `${pct}%` }} />
+      <div style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: '#00ff41', letterSpacing: 1 }}>
+        {'█'.repeat(filled)}{'░'.repeat(20 - filled)}
       </div>
     </div>
   );
@@ -38,299 +38,211 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
 
   const getCharStats = (char: Character) => {
     switch (char.id) {
-      case 'striker':
-        return { hp: 100, speed: 85, apis: char.allowedAPIs.length, power: 90 };
-      case 'sentinel':
-        return { hp: 150, speed: 45, apis: char.allowedAPIs.length, power: 65 };
-      case 'anomaly':
-        return { hp: 80, speed: 75, apis: char.allowedAPIs.length, power: 95 };
-      default:
-        return { hp: 100, speed: 60, apis: char.allowedAPIs.length, power: 70 };
+      case 'striker':  return { hp: 100, speed: 85, apis: char.allowedAPIs.length, power: 90 };
+      case 'sentinel': return { hp: 150, speed: 45, apis: char.allowedAPIs.length, power: 65 };
+      case 'anomaly':  return { hp: 80,  speed: 75, apis: char.allowedAPIs.length, power: 95 };
+      default:         return { hp: 100, speed: 60, apis: char.allowedAPIs.length, power: 70 };
     }
   };
-
   const stats = getCharStats(selectedChar);
-
-  const handleTestPlay = () => {
-    navigate('battle', { mode: 'offline', characterId: selectedId });
-  };
 
   return (
     <div style={{
-      zIndex: 1,
-      width: '100%',
-      maxWidth: 1400,
-      minHeight: '85vh',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 24,
-      margin: '0 auto'
+      zIndex: 1, width: '100%', flex: 1,
+      display: 'grid',
+      gridTemplateColumns: '240px 1fr',
+      gap: 1,
+      fontFamily: 'var(--font-mono)',
+      minHeight: 0,
     }}>
-      {/* Screen Header */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <h2 className="section-title" style={{ marginBottom: 4 }}>
-          Offline Training Hangar (Editor)
-        </h2>
-        <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--color-text-muted)', letterSpacing: 2 }}>
-          SELECT A COMBAT UNIT AND CONFIGURE AMMUNITION PROGRAMMING
-        </span>
+      {/* ─── LEFT: Frame Hangars ─── */}
+      <div style={{
+        borderRight: '1px solid rgba(0,255,65,0.12)',
+        display: 'flex', flexDirection: 'column',
+        overflow: 'hidden',
+      }}>
+        <div style={{
+          padding: '8px 12px',
+          borderBottom: '1px solid rgba(0,255,65,0.1)',
+          fontSize: 9, color: '#005015', letterSpacing: 2,
+          display: 'flex', justifyContent: 'space-between', flexShrink: 0,
+        }}>
+          <span>▷ AVAILABLE FRAME HANGARS</span>
+          <span style={{ color: '#00a827' }}>{characters.length}</span>
+        </div>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '8px 8px 8px 0', display: 'flex', flexDirection: 'column', gap: 1 }}>
+          {characters.map((char: Character) => {
+            const active = selectedId === char.id;
+            return (
+              <button
+                key={char.id}
+                onClick={() => onSelect(char.id)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 12,
+                  padding: '10px 12px',
+                  background: active ? 'rgba(0,255,65,0.06)' : 'transparent',
+                  border: `1px solid ${active ? '#00ff41' : 'rgba(0,255,65,0.1)'}`,
+                  cursor: 'pointer', textAlign: 'left', width: '100%',
+                  transition: 'all 0.1s',
+                }}
+              >
+                <PixelShipPreview
+                  shape={char.shape}
+                  color={char.color}
+                  pixelData={playerState.customSkins?.[char.id]?.pixelData as number[]}
+                  size={36}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 12, color: active ? '#00ff41' : '#00a827', letterSpacing: 1 }}>
+                    {active ? '> ' : '  '}{char.name}
+                  </div>
+                  <div style={{ fontSize: 9, color: '#005015', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {char.description}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* 2-Column Hangar Grid */}
-      <div className="dashboard-grid" style={{ flex: 1, flexWrap: 'wrap', alignItems: 'stretch', alignContent: 'flex-start' }}>
-        
-        {/* Left Column: Hangar Bay (Compact Character List) */}
-        <div className="glass-panel" style={{
-          flex: '1 1 380px',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '20px 12px 20px 20px',
-          boxSizing: 'border-box',
-          overflow: 'hidden',
-          marginTop: 0
+      {/* ─── RIGHT: Unit Details + Slots + Actions ─── */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 1, overflow: 'hidden' }}>
+
+        {/* Unit info */}
+        <div style={{
+          border: '1px solid rgba(0,255,65,0.12)',
+          background: '#010901',
+          padding: 16,
+          display: 'flex', gap: 20, flexWrap: 'wrap',
         }}>
-          <div style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 11,
-            letterSpacing: 2,
-            color: 'var(--color-text-muted)',
-            marginBottom: 12,
-            borderBottom: '1px solid rgba(255,255,255,0.05)',
-            paddingBottom: 8,
-            flexShrink: 0
-          }}>
-            AVAILABLE FRAME HANGARS ({characters.length})
+          {/* Ship preview */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, minWidth: 100 }}>
+            <div style={{
+              border: '1px solid rgba(0,255,65,0.2)',
+              padding: 12,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'rgba(0,255,65,0.02)',
+            }}>
+              <PixelShipPreview
+                shape={selectedChar.shape}
+                color={selectedChar.color}
+                pixelData={playerState.customSkins?.[selectedId]?.pixelData as number[]}
+                size={80}
+              />
+            </div>
+            <button className="neon-btn neon-btn--cyan" onClick={onGoPaint} style={{ fontSize: 9, padding: '4px 8px', minWidth: 0 }}>
+              ✎ PAINT
+            </button>
           </div>
+
+          {/* Stats */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 4 }}>▷ UNIT DESIGNATION</div>
+              <div style={{ fontSize: 18, color: '#00ff41', letterSpacing: 3 }}>{selectedChar.name.toUpperCase()}</div>
+              <div style={{ fontSize: 10, color: '#00a827', marginTop: 2 }}>{selectedChar.description}</div>
+            </div>
+            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, borderTop: '1px solid rgba(0,255,65,0.08)', paddingTop: 8 }}>▷ HARDWARE DOSSIER</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 10 }}>
+              <StatRow label="HULL INTEGRITY" value={stats.hp} max={200} />
+              <StatRow label="THRUST POWER"   value={stats.speed} max={100} />
+              <StatRow label="FIREPOWER"       value={stats.power} max={100} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: '#005015' }}>
+                  <span>ALLOWED APIs</span>
+                  <button
+                    onClick={() => setIsDocsOpen(true)}
+                    style={{
+                      background: 'transparent', border: '1px solid rgba(0,255,65,0.2)',
+                      padding: '0 6px', color: '#00a827', cursor: 'pointer', fontSize: 9, fontFamily: 'var(--font-mono)',
+                    }}
+                  >
+                    {stats.apis} ⓘ
+                  </button>
+                </div>
+                <div style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: '#00ff41', letterSpacing: 1 }}>
+                  {'█'.repeat(Math.round(stats.apis))}{'░'.repeat(20 - Math.round(stats.apis))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bullet slots */}
+        <div style={{ border: '1px solid rgba(0,255,65,0.12)', background: '#010901', padding: 12, flex: 1 }}>
           <div style={{
-            flex: 1,
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-            paddingRight: 8
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            borderBottom: '1px solid rgba(0,255,65,0.08)', paddingBottom: 6, marginBottom: 10,
           }}>
-            {characters.map((char: Character) => {
-              const active = selectedId === char.id;
+            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2 }}>▷ BALLISTICS AMMUNITION REGISTRY</div>
+            <button className="neon-btn" onClick={onGoScript} style={{ fontSize: 9, padding: '3px 10px', minWidth: 0 }}>
+              ⚙ SCRIPT EDITOR
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {[0, 1, 2].map(slot => {
+              const config = playerState.bulletConfigs[selectedId]?.[slot];
+              const preset = selectedChar.defaultBullets[slot];
+              const isCustom = config ? !config.useDefault : false;
+              const label = isCustom ? 'Custom Algorithm' : (preset?.name || `Slot ${slot + 1}`);
+              const desc  = isCustom ? 'カスタムスクリプト' : (preset?.description || '');
+              const bulletCode = getBulletCode(playerState, selectedId, slot);
+              const keys = ['Q', 'W', 'E'];
               return (
-                <button
-                  key={char.id}
-                  className={`card ${active ? 'card--selected' : ''}`}
-                  onClick={() => onSelect(char.id)}
-                  style={{
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16,
-                    padding: '14px 20px',
-                    textAlign: 'left',
-                    width: '100%',
-                    border: active ? '1px solid var(--color-accent-cyan)' : '1px solid rgba(255,255,255,0.05)',
-                    background: active ? 'rgba(0, 229, 255, 0.03)' : 'var(--color-bg-card)',
-                    boxShadow: active ? '0 0 15px rgba(0, 229, 255, 0.08)' : 'none',
-                    transition: 'all 0.2s ease',
-                    flexShrink: 0
-                  }}
-                >
-                  <PixelShipPreview 
-                    shape={char.shape} 
-                    color={char.color} 
-                    pixelData={playerState.customSkins?.[char.id]?.pixelData as number[]}
-                    size={48} 
-                  />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, letterSpacing: 2, color: active ? 'var(--color-accent-cyan)' : 'var(--color-text-primary)' }}>
-                      {char.name}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>
-                      {char.description}
-                    </div>
+                <div key={slot} style={{
+                  display: 'flex', alignItems: 'center', gap: 12,
+                  padding: '8px 12px',
+                  border: '1px solid rgba(0,255,65,0.08)',
+                  background: 'rgba(0,5,0,0.4)',
+                }}>
+                  <div style={{
+                    width: 28, height: 28, border: `1px solid ${isCustom ? 'rgba(255,183,0,0.4)' : 'rgba(0,255,65,0.3)'}`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 11, color: isCustom ? '#ffb700' : '#00ff41', flexShrink: 0,
+                  }}>
+                    {keys[slot]}
                   </div>
-                  <div style={{ display: 'flex', gap: 4 }}>
-                    <span className="badge" style={{ fontSize: 9, padding: '2px 5px' }}>{char.allowedAPIs.length} APIs</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontSize: 12, color: '#00ff41' }}>{label}</span>
+                      <span style={{ fontSize: 8, color: isCustom ? '#ffb700' : '#005015', border: '1px solid currentColor', padding: '0 4px' }}>
+                        {isCustom ? 'CUSTOM' : 'PRESET'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 9, color: '#005015', marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{desc}</div>
                   </div>
-                </button>
+                  <div style={{ width: 40, height: 50, flexShrink: 0, border: '1px solid rgba(0,255,65,0.15)', overflow: 'hidden' }}>
+                    <BulletPreview code={bulletCode} color={selectedChar.color} style={{ width: '100%', height: '100%' }} />
+                  </div>
+                </div>
               );
             })}
           </div>
         </div>
 
-        {/* Right Column: Tactical Console (Active Unit Dossier) */}
+        {/* Test play */}
         <div style={{
-          flex: '2 1 650px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 20,
-          marginTop: 0
+          border: '1px solid rgba(0,255,65,0.15)',
+          background: 'rgba(0,255,65,0.02)',
+          padding: '12px 16px',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16,
         }}>
-          
-          {/* Unit Info Card */}
-          <div className="glass-panel" style={{
-            padding: 24,
-            display: 'flex',
-            gap: 24,
-            flexWrap: 'wrap',
-            border: '1px solid rgba(0,229,255,0.15)'
-          }}>
-            {/* Unit Projection */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, flex: '1 1 180px' }}>
-              <div style={{
-                padding: 16,
-                borderRadius: '50%',
-                background: 'rgba(0, 229, 255, 0.03)',
-                border: '1px dashed rgba(0, 229, 255, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '4px 4px 0px rgba(0, 229, 255, 0.2)'
-              }}>
-                <PixelShipPreview 
-                  shape={selectedChar.shape} 
-                  color={selectedChar.color} 
-                  pixelData={playerState.customSkins?.[selectedId]?.pixelData as number[]}
-                  size={112} 
-                />
-              </div>
-              <button className="neon-btn neon-btn--cyan" onClick={onGoPaint} style={{ width: '100%', fontSize: 12, padding: '8px 0' }}>
-                ✎ PAINT SKIN
-              </button>
-              <div style={{ textAlign: 'center', marginTop: 4 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, letterSpacing: 3, color: 'var(--color-text-primary)' }}>
-                  {selectedChar.name}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>
-                  {selectedChar.description}
-                </div>
-              </div>
-            </div>
-
-            {/* Unit Diagnostics Sliders */}
-            <div style={{ flex: '1.2 1 240px', display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'center' }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 10, letterSpacing: 2, color: 'var(--color-text-muted)', borderBottom: '1px dashed rgba(255,255,255,0.1)', paddingBottom: 6 }}>
-                HARDWARE DOSSIER
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 24, marginTop: 12 }}>
-                <StatRow label="HULL INTEGRITY" value={stats.hp} max={200} variant="pink" />
-                <StatRow label="THRUST POWER" value={stats.speed} max={100} variant="cyan" />
-                <StatRow label="FIREPOWER" value={stats.power} max={100} variant="amber" />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--color-text-muted)', letterSpacing: 1 }}>
-                    <span>ALLOWED APIs</span>
-                    <button 
-                      onClick={() => setIsDocsOpen(true)}
-                      style={{ background: 'transparent', border: '1px solid rgba(16,185,129,0.3)', padding: '2px 6px', color: 'var(--color-accent-emerald)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }}
-                      className="hover-glow"
-                    >
-                      {stats.apis} ⓘ
-                    </button>
-                  </div>
-                  <div className="status-progress-bar" style={{ height: 6 }}>
-                    <div className="status-progress-bar__fill status-progress-bar__fill--emerald" style={{ width: `${Math.min(100, (stats.apis / 15) * 100)}%` }} />
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div>
+            <div style={{ fontSize: 9, color: '#00ff41', letterSpacing: 2 }}>LOCAL READY SIGNAL [STABLE]</div>
+            <div style={{ fontSize: 9, color: '#005015', marginTop: 2 }}>Ready to initiate offline tactical simulation sandbox.</div>
           </div>
-
-          {/* Bullet Slots Config Area */}
-          <div className="glass-panel" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 6 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: 2, color: 'var(--color-text-muted)' }}>
-                BALLISTICS AMMUNITION REGISTRY
-              </div>
-              <button className="neon-btn" onClick={onGoScript} style={{ fontSize: 10, padding: '4px 12px' }}>
-                ⚙ SCRIPT EDITOR
-              </button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {[0, 1, 2].map(slot => {
-                const config = playerState.bulletConfigs[selectedId]?.[slot];
-                const preset = selectedChar.defaultBullets[slot];
-                const isCustom = config ? !config.useDefault : false;
-                
-                const label = isCustom ? 'Custom Algorithm' : (preset?.name || `Slot ${slot + 1}`);
-                const desc = isCustom ? 'ユーザー定義の自作カスタムスクリプトコード' : (preset?.description || '');
-                const bulletCode = getBulletCode(playerState, selectedId, slot);
-                
-                return (
-                  <div
-                    key={slot}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      background: 'rgba(0,0,0,0.25)',
-                      border: '1px solid rgba(255,255,255,0.05)',
-                      borderRadius: 8,
-                      gap: 12
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1, minWidth: 0 }}>
-                      <div style={{
-                        width: 32, height: 32, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        background: isCustom ? 'rgba(139,92,246,0.1)' : 'rgba(0,229,255,0.07)',
-                        border: `1px solid ${isCustom ? 'rgba(139,92,246,0.3)' : 'rgba(0,229,255,0.2)'}`,
-                        fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 'bold',
-                        color: isCustom ? 'var(--color-accent-violet)' : 'var(--color-accent-cyan)',
-                      }}>
-                        0{slot + 1}
-                      </div>
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>{label}</span>
-                          <span className="badge" style={{
-                            fontSize: 8, padding: '1px 5px',
-                            background: isCustom ? 'rgba(139,92,246,0.1)' : 'rgba(16,185,129,0.08)',
-                            color: isCustom ? 'var(--color-accent-violet)' : 'var(--color-accent-emerald)',
-                            borderColor: isCustom ? 'rgba(139,92,246,0.2)' : 'rgba(16,185,129,0.2)'
-                          }}>
-                            {isCustom ? 'CUSTOM' : 'PRESET'}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{desc}</div>
-                      </div>
-                    </div>
-                    {/* Inline Bullet Preview */}
-                    <div style={{ width: 45, height: 60, flexShrink: 0, overflow: 'hidden', borderRadius: 4, border: '1px solid rgba(0,229,255,0.2)' }}>
-                      <BulletPreview code={bulletCode} color={selectedChar.color} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Launch Console Controls */}
-          <div className="glass-panel" style={{
-            padding: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16,
-            border: '1px dashed rgba(16,185,129,0.3)', background: 'rgba(16,185,129,0.02)'
-          }}>
-            <div style={{ flex: '1 1 200px' }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: 1, color: 'var(--color-accent-emerald)', fontWeight: 700 }}>
-                LOCAL READY SIGNAL [STABLE]
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2 }}>
-                Ready to initiate offline tactical simulation sandbox.
-              </div>
-            </div>
-
-            {/* Action Trigger */}
-            <button
-              className="neon-btn neon-btn--emerald"
-              onClick={handleTestPlay}
-              style={{
-                minWidth: 200, height: 42, flex: '1 1 200px', fontSize: 12,
-                boxShadow: '0 0 15px rgba(16, 185, 129, 0.2)'
-              }}
-            >
-              ▶ テストプレイ (TEST PLAY)
-            </button>
-          </div>
-
+          <button
+            className="neon-btn neon-btn--emerald"
+            onClick={() => navigate('battle', { mode: 'offline', characterId: selectedId })}
+            style={{ fontSize: 11, padding: '8px 24px', flexShrink: 0 }}
+          >
+            ▶ テストプレイ
+          </button>
         </div>
 
       </div>
-      
+
       <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={selectedChar.allowedAPIs} />
     </div>
   );

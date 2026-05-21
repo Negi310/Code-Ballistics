@@ -12,100 +12,96 @@ const SettingsScreen = () => {
     savePlayerState(newState);
   };
 
+  const binds = [
+    { action: 'Move Left',     key: '← / A' },
+    { action: 'Move Right',    key: '→ / D' },
+    { action: 'Fire Slot 1',   key: 'Q' },
+    { action: 'Fire Slot 2',   key: 'W' },
+    { action: 'Fire Slot 3',   key: 'E' },
+    { action: 'Fire Selected', key: 'Space' },
+  ];
+
   return (
     <div className="screen screen--scrollable">
       <div className="bg-grid" />
       <div className="bg-vignette" />
-      <button className="back-btn" onClick={goBack}>← Back</button>
+      <button className="back-btn" onClick={goBack}>← BACK</button>
 
-      <div style={{ zIndex: 1, width: '100%', maxWidth: 800, padding: '72px 32px 48px', display: 'flex', flexDirection: 'column', gap: 24 }}>
-        <h2 className="section-title">Settings</h2>
+      <div style={{
+        zIndex: 1, width: '100%', maxWidth: 720,
+        padding: '56px 32px 48px',
+        display: 'flex', flexDirection: 'column', gap: 1,
+        fontFamily: 'var(--font-mono)',
+      }}>
+        {/* Header */}
+        <div style={{
+          borderBottom: '1px solid rgba(0,255,65,0.2)',
+          paddingBottom: 8, marginBottom: 16,
+          fontSize: 11, color: '#00a827', letterSpacing: 3,
+        }}>
+          ▷ OPTIONS — SYSTEM CONFIGURATION
+        </div>
 
-        <div className="glass-panel" style={{ padding: 32, display: 'flex', flexDirection: 'column', gap: 28 }}>
-          {/* BGM Volume */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <label style={{ fontFamily: 'var(--font-display)', fontSize: 13, letterSpacing: 1, color: 'var(--color-text-primary)' }}>
-                BGM Volume
-              </label>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-accent-cyan)' }}>
-                {Math.round(state.settings.bgmVolume * 100)}%
+        {/* Volume */}
+        <div style={{ border: '1px solid rgba(0,255,65,0.12)', background: '#010901', padding: 20, marginBottom: 1 }}>
+          <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 16 }}>▷ AUDIO</div>
+
+          {[
+            { label: 'BGM VOLUME', key: 'bgmVolume' as const, value: state.settings.bgmVolume },
+            { label: 'SE VOLUME',  key: 'seVolume'  as const, value: state.settings.seVolume  },
+          ].map(s => (
+            <div key={s.key} style={{ marginBottom: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 11, color: '#00a827', letterSpacing: 1 }}>{s.label}</span>
+                <span style={{ fontSize: 11, color: '#00ff41' }}>{Math.round(s.value * 100)}%</span>
+              </div>
+              <input
+                type="range" min={0} max={1} step={0.01}
+                className="slider"
+                value={s.value}
+                onChange={e => updateSetting(s.key, parseFloat(e.target.value))}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Key bindings */}
+        <div style={{ border: '1px solid rgba(0,255,65,0.12)', background: '#010901', padding: 20, marginBottom: 1 }}>
+          <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 12 }}>▷ KEY BINDINGS</div>
+          {binds.map(b => (
+            <div key={b.action} style={{
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              padding: '6px 0', borderBottom: '1px solid rgba(0,255,65,0.06)',
+            }}>
+              <span style={{ fontSize: 11, color: '#00a827' }}>{b.action}</span>
+              <span style={{
+                fontSize: 11, color: '#00ff41',
+                border: '1px solid rgba(0,255,65,0.3)',
+                padding: '2px 12px', letterSpacing: 1,
+              }}>
+                {b.key}
               </span>
             </div>
-            <input
-              type="range" min={0} max={1} step={0.01}
-              className="slider"
-              value={state.settings.bgmVolume}
-              onChange={e => updateSetting('bgmVolume', parseFloat(e.target.value))}
-            />
-          </div>
+          ))}
+        </div>
 
-          {/* SE Volume */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <label style={{ fontFamily: 'var(--font-display)', fontSize: 13, letterSpacing: 1, color: 'var(--color-text-primary)' }}>
-                SE Volume
-              </label>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-accent-cyan)' }}>
-                {Math.round(state.settings.seVolume * 100)}%
-              </span>
-            </div>
-            <input
-              type="range" min={0} max={1} step={0.01}
-              className="slider"
-              value={state.settings.seVolume}
-              onChange={e => updateSetting('seVolume', parseFloat(e.target.value))}
-            />
-          </div>
-
-          {/* Keybinds (placeholder) */}
-          <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, letterSpacing: 1, color: 'var(--color-text-primary)', marginBottom: 12 }}>
-              Key Bindings
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {[
-                { action: 'Move Left', key: '← / A' },
-                { action: 'Move Right', key: '→ / D' },
-                { action: 'Fire Slot 1', key: 'J' },
-                { action: 'Fire Slot 2', key: 'K' },
-                { action: 'Fire Slot 3', key: 'L' },
-                { action: 'Fire Selected', key: 'Space' },
-              ].map(bind => (
-                <div key={bind.action} style={{
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  padding: '8px 12px', background: 'rgba(0,0,0,0.3)', borderRadius: 6,
-                }}>
-                  <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{bind.action}</span>
-                  <span style={{
-                    fontFamily: 'var(--font-mono)', fontSize: 12,
-                    padding: '2px 10px', background: 'rgba(0,229,255,0.1)',
-                    border: '1px solid rgba(0,229,255,0.3)', borderRadius: 4,
-                    color: 'var(--color-accent-cyan)',
-                  }}>
-                    {bind.key}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-          {/* Reset Data */}
-          <div style={{ marginTop: 12, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 24 }}>
-            <button 
-              className="neon-btn neon-btn--rose" 
-              style={{ width: '100%', fontSize: 12 }}
-              onClick={() => {
-                if (window.confirm('すべての設定とカスタムコードをリセットしますか？')) {
-                  localStorage.clear();
-                  window.location.reload();
-                }
-              }}
-            >
-              RESET ALL DATA
-            </button>
-            <p style={{ fontSize: 10, color: 'var(--color-text-muted)', marginTop: 8, textAlign: 'center' }}>
-              ※不具合がある場合は一度リセットをお試しください
-            </p>
+        {/* Danger zone */}
+        <div style={{ border: '1px solid rgba(255,49,49,0.15)', background: '#010901', padding: 20 }}>
+          <div style={{ fontSize: 9, color: '#ff3131', letterSpacing: 2, marginBottom: 12 }}>▷ DANGER ZONE</div>
+          <button
+            className="neon-btn neon-btn--rose"
+            style={{ width: '100%', fontSize: 11, color: '#ff3131', borderColor: 'rgba(255,49,49,0.4)' }}
+            onClick={() => {
+              if (window.confirm('すべての設定とカスタムコードをリセットしますか？')) {
+                localStorage.clear();
+                window.location.reload();
+              }
+            }}
+          >
+            RESET ALL DATA
+          </button>
+          <div style={{ fontSize: 9, color: '#005015', marginTop: 8, textAlign: 'center' }}>
+            ※不具合がある場合は一度リセットをお試しください
           </div>
         </div>
       </div>
