@@ -123,7 +123,7 @@ const EditorScreen = () => {
       <div className="bg-vignette" />
       <button className="back-btn" onClick={goBack}>← Back</button>
 
-      <div style={{ zIndex: 1, width: '100%', maxWidth: 900, minHeight: '85vh', padding: '72px 24px 48px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ zIndex: 1, width: '100%', maxWidth: 1400, minHeight: '85vh', padding: '72px 32px 48px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <h2 className="section-title">Editor</h2>
 
         {/* Tab bar */}
@@ -286,7 +286,7 @@ const EditorScreen = () => {
           
           {/* Preview / Docs Side */}
           {tab === 'code' && (
-            <div className="glass-panel" style={{ width: 350, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden' }}>
+            <div className="glass-panel" style={{ width: 440, padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden' }}>
               <div className="tab-bar" style={{ width: '100%', marginBottom: 12 }}>
                 <button 
                   className={`tab-bar__item ${rightTab === 'preview' ? 'tab-bar__item--active' : ''}`} 
@@ -364,7 +364,7 @@ const EditorScreen = () => {
                   </div>
                 </>
               ) : (
-                <div style={{ width: '100%', height: 476, overflow: 'hidden' }}>
+                <div style={{ width: '100%', height: 530, overflow: 'hidden' }}>
                   <BulletDocs />
                 </div>
               )}
