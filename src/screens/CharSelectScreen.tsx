@@ -91,7 +91,7 @@ const CharSelectScreen = () => {
         </div>
 
         {/* 2-Column Hangar Grid */}
-        <div className="dashboard-grid" style={{ flex: 1, flexWrap: 'wrap-reverse', alignItems: 'flex-start' }}>
+        <div className="dashboard-grid" style={{ flex: 1, flexWrap: 'wrap-reverse', alignItems: 'flex-start', alignContent: 'flex-start' }}>
           
           {/* Left Column: Hangar Bay (Compact Character List) */}
           <div className="glass-panel" style={{
@@ -174,7 +174,8 @@ const CharSelectScreen = () => {
             flex: '2 1 650px',
             display: 'flex',
             flexDirection: 'column',
-            gap: 20
+            gap: 20,
+            alignSelf: 'flex-start'
           }}>
             
             {/* Unit Info Card */}
