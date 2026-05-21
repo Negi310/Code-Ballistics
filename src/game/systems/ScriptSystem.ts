@@ -1,15 +1,9 @@
-﻿import type { GameState } from '../core/GameState';
+import type { GameState } from '../core/GameState';
 import type { BulletState, BulletScriptContext } from '../entities/BulletState';
 
-/** 1フレームあたりの最大スクリプト実行ステップ数 (無限ループ対策) */
-const MAX_SCRIPT_STEPS_PER_FRAME = 1000;
 
 export class ScriptSystem {
-  private stepCount = 0;
-
   public fixedUpdate(state: GameState): void {
-    this.stepCount = 0;
-
     for (const bullet of state.bullets) {
       if (!bullet.compiledFn) {
         // デフォルト挙動: 直進
@@ -28,7 +22,10 @@ export class ScriptSystem {
         damage: bullet.damage,
         targetX: target?.x ?? 0,
         targetY: target?.y ?? 0,
-        setVelocity: (vx: number, vy: number) => this.setVelocity(bullet, vx, vy),
+        setVelocity: (vx: number, vy: number) => {
+          context.vx = vx;
+          context.vy = vy;
+        },
         getEnemyX: () => target?.x ?? 0,
         getEnemyY: () => target?.y ?? 0,
         getX: () => bullet.x,
@@ -42,14 +39,9 @@ export class ScriptSystem {
       };
 
       try {
-        // ステップ数制限 (シンプルなカウンター方式)
-        if (this.stepCount < MAX_SCRIPT_STEPS_PER_FRAME) {
-          bullet.compiledFn.call(context, context);
-          this.stepCount++;
-          // スクリプト実行後にvx/vyをコンテキストから反映
-          bullet.vx = context.vx;
-          bullet.vy = context.vy;
-        }
+        bullet.compiledFn.call(context, context);
+        // スクリプト実行後にvx/vyをコンテキストから反映
+        this.applyVelocity(bullet, context.vx, context.vy);
       } catch (e) {
         console.warn('[ScriptSystem] Script error, disabling:', e);
         bullet.compiledFn = null;
@@ -59,7 +51,7 @@ export class ScriptSystem {
     }
   }
 
-  private setVelocity(bullet: BulletState, vx: number, vy: number): void {
+  private applyVelocity(bullet: BulletState, vx: number, vy: number): void {
     const maxSpeed = 15;
     const speed = Math.sqrt(vx * vx + vy * vy);
     if (speed > maxSpeed) {
@@ -72,3 +64,4 @@ export class ScriptSystem {
     }
   }
 }
+

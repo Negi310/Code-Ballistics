@@ -34,6 +34,32 @@ export interface GameStateSnapshot {
   compression: number;
 }
 
+function createDefaultShipPixels(baseColor: number): number[] {
+  const p = baseColor;
+  const c = 0x88ccff; // cockpit
+  const _ = -1; // transparent
+  const e = 0xffa500; // engine
+  const grid = [
+    [_, _, _, _, _, _, _, p, p, _, _, _, _, _, _, _],
+    [_, _, _, _, _, _, p, c, c, p, _, _, _, _, _, _],
+    [_, _, _, _, _, p, p, c, c, p, p, _, _, _, _, _],
+    [_, _, _, _, _, p, p, p, p, p, p, _, _, _, _, _],
+    [_, _, _, _, p, p, p, p, p, p, p, p, _, _, _, _],
+    [_, _, _, p, p, p, p, p, p, p, p, p, p, _, _, _],
+    [_, _, p, p, _, p, p, p, p, p, p, _, p, p, _, _],
+    [_, p, p, _, _, p, p, p, p, p, p, _, _, p, p, _],
+    [p, p, _, _, _, p, p, p, p, p, p, _, _, _, p, p],
+    [p, p, _, _, _, p, p, p, p, p, p, _, _, _, p, p],
+    [p, p, p, _, _, p, p, p, p, p, p, _, _, p, p, p],
+    [_, p, p, p, p, p, p, p, p, p, p, p, p, p, p, _],
+    [_, _, p, p, p, _, p, p, p, p, _, p, p, p, _, _],
+    [_, _, _, p, _, _, _, p, p, _, _, _, p, _, _, _],
+    [_, _, _, _, _, _, _, e, e, _, _, _, _, _, _, _],
+    [_, _, _, _, _, _, _, e, e, _, _, _, _, _, _, _],
+  ];
+  return grid.flat();
+}
+
 export class GameEngine {
   private readonly WORLD_WIDTH = 800;
   private readonly WORLD_HEIGHT = 1000;
@@ -82,13 +108,14 @@ export class GameEngine {
       true,
       config.playerColor ?? 0x10b981,
       config.playerShape ?? 'rect',
-      config.playerPixelData,
+      config.playerPixelData ?? createDefaultShipPixels(config.playerColor ?? 0x10b981),
     );
     this.state.enemyShip = createShipState(
       this.WORLD_WIDTH / 2, 100,
       false,
       0xf43f5e,
       'rect',
+      createDefaultShipPixels(0xf43f5e)
     );
 
     // 最初のリソースボックスを生成
@@ -218,7 +245,6 @@ export class GameEngine {
     const commands = this.inputSystem.pollCommands(state.playerShip.unlockedSlots);
     if (commands.moveLeft) state.playerShip.vx = -state.playerShip.speed;
     else if (commands.moveRight) state.playerShip.vx = state.playerShip.speed;
-    else state.playerShip.vx = 0;
 
     if (commands.selectSlot !== null) state.playerShip.selectedSlot = commands.selectSlot;
     if (commands.fire !== null) {
