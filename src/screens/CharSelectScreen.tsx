@@ -4,30 +4,7 @@ import { characters } from '../data/characters';
 import type { Character } from '../data/characters';
 import { loadPlayerState, savePlayerState } from '../data/playerState';
 
-import { createDefaultShipPixels } from '../utils/pixelArt';
-
-const PixelShipPreview = ({ shape, color, pixelData, size = 60 }: { shape: string; color: number; pixelData?: number[]; size?: number }) => {
-  const data = pixelData || createDefaultShipPixels(shape, color);
-  const cellSize = size / 16;
-
-  return (
-    <div style={{
-      width: size,
-      height: size,
-      display: 'grid',
-      gridTemplateColumns: `repeat(16, ${cellSize}px)`,
-      gridTemplateRows: `repeat(16, ${cellSize}px)`,
-      filter: `drop-shadow(4px 4px 0px rgba(0,0,0,0.5))`
-    }}>
-      {data.map((c, i) => {
-        const bg = c === -1 ? 'transparent' : (typeof c === 'number' ? '#' + c.toString(16).padStart(6, '0') : c);
-        return (
-          <div key={i} style={{ width: cellSize, height: cellSize, backgroundColor: bg }} />
-        );
-      })}
-    </div>
-  );
-};
+import { PixelShipPreview } from '../components/PixelShipPreview';
 
 // Custom component for dynamic stat indicators
 const StatRow = ({ label, value, max = 100, variant }: { label: string; value: number; max?: number; variant: 'cyan' | 'pink' | 'emerald' | 'amber' }) => {
@@ -289,7 +266,7 @@ const CharSelectScreen = () => {
                       </div>
                       <button
                         className="neon-btn"
-                        onClick={() => navigate('bulletCustomize', { characterId: selectedId, bulletSlot: slot, mode })}
+                        onClick={() => navigate('editor')}
                         style={{
                           cursor: 'pointer', padding: '6px 12px', minWidth: 90, fontSize: 10, height: 32
                         }}

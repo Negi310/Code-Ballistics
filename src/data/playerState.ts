@@ -9,6 +9,7 @@ export interface PlayerBulletConfig {
 export interface PlayerState {
   selectedCharacterId: string;
   bulletConfigs: Record<string, PlayerBulletConfig[]>; // characterId -> 3 slots
+  savedCodes: Record<string, { id: string, name: string, code: string }[]>; // characterId -> saved custom codes
   customSkins: Record<string, { color?: number; shape?: string; pixelData?: number[] }>; // characterId -> skin overrides
   settings: {
     bgmVolume: number;
@@ -33,6 +34,7 @@ const createDefaultBulletConfigs = (): Record<string, PlayerBulletConfig[]> => {
 const defaultState: PlayerState = {
   selectedCharacterId: 'striker',
   bulletConfigs: createDefaultBulletConfigs(),
+  savedCodes: {},
   customSkins: {},
   settings: {
     bgmVolume: 0.7,

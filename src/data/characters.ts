@@ -4,6 +4,17 @@ export interface BulletPreset {
   description: string;
 }
 
+export interface SlotRequirement {
+  maxLines: number;
+  description: string;
+}
+
+export const SLOTS_REQUIREMENTS: SlotRequirement[] = [
+  { maxLines: 5, description: 'Basic Algorithms (Max 5 lines)' },
+  { maxLines: 15, description: 'Advanced Algorithms (Max 15 lines)' },
+  { maxLines: 50, description: 'Ultimate Algorithms (Max 50 lines)' },
+];
+
 export interface Character {
   id: string;
   name: string;

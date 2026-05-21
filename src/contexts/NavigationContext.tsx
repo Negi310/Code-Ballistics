@@ -10,7 +10,6 @@ export type Screen =
   | 'editor'
   | 'shop'
   | 'charSelect'
-  | 'bulletCustomize'
   | 'battle'
   | 'matching'
   | 'shopBuy'
