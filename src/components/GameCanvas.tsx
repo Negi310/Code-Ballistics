@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
-import { GameManager } from '../game/GameManager';
+import { GameEngine } from '../game/core/GameEngine';
+import type { GameEngineConfig } from '../game/core/GameEngine';
 
 export interface GameCanvasRef {
   fireBullet: (slot?: number) => void;
@@ -37,7 +38,7 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
 }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const gameManagerRef = useRef<GameManager | null>(null);
+  const gameEngineRef = useRef<GameEngine | null>(null);
   const initedRef = useRef(false);
   const [scale, setScale] = useState(1);
 
@@ -58,18 +59,18 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
 
   useImperativeHandle(ref, () => ({
     fireBullet: (slot?: number) => {
-      if (gameManagerRef.current) {
-        gameManagerRef.current.fireBullet(slot);
+      if (gameEngineRef.current) {
+        gameEngineRef.current.fireBullet(slot);
       }
     },
     setCompression: (val: number) => {
-      if (gameManagerRef.current) {
-        gameManagerRef.current.setCompression(val);
+      if (gameEngineRef.current) {
+        gameEngineRef.current.setCompression(val);
       }
     },
     updateSkin: (pixelData: number[], color?: number, shape?: string) => {
-      if (gameManagerRef.current) {
-        gameManagerRef.current.updatePlayerSkin(pixelData, color, shape);
+      if (gameEngineRef.current) {
+        gameEngineRef.current.updatePlayerSkin(pixelData, color, shape);
       }
     }
   }));
@@ -78,32 +79,35 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
     if (!containerRef.current || initedRef.current) return;
     initedRef.current = true;
 
-    const gm = new GameManager(containerRef.current);
-    gameManagerRef.current = gm;
-    gm.init({ 
+    const ge = new GameEngine();
+    gameEngineRef.current = ge;
+
+    const config: GameEngineConfig = {
       playerColor, 
-      playerShape, 
+      playerShape: playerShape as any, 
       playerPixelData,
       room, 
       opponentData,
       isPreview,
       onStateUpdate,
       onGameOver
-    }).catch(console.error);
+    };
+
+    ge.init(containerRef.current, config).catch(console.error);
 
     return () => {
-      gm.destroy();
-      gameManagerRef.current = null;
+      ge.destroy();
+      gameEngineRef.current = null;
       initedRef.current = false;
     };
   }, []);
 
   useEffect(() => {
-    if (gameManagerRef.current) {
+    if (gameEngineRef.current) {
       if (isRunning) {
-        gameManagerRef.current.start(playerCodes);
+        gameEngineRef.current.start(playerCodes);
       } else {
-        gameManagerRef.current.pause();
+        gameEngineRef.current.pause();
       }
     }
   }, [isRunning, playerCodes]);
