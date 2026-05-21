@@ -77,7 +77,7 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
       </div>
 
       {/* 2-Column Hangar Grid */}
-      <div className="dashboard-grid" style={{ flex: 1, flexWrap: 'wrap-reverse' }}>
+      <div className="dashboard-grid" style={{ flex: 1, flexWrap: 'wrap-reverse', alignItems: 'flex-start' }}>
         
         {/* Left Column: Hangar Bay (Compact Character List) */}
         <div className="glass-panel" style={{
@@ -87,7 +87,8 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
           height: '68vh',
           padding: '20px 12px 20px 20px',
           boxSizing: 'border-box',
-          overflow: 'hidden'
+          overflow: 'hidden',
+          alignSelf: 'flex-start'
         }}>
           <div style={{
             fontFamily: 'var(--font-display)',
