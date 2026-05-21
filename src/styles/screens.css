@@ -342,3 +342,137 @@
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover { background: rgba(99, 115, 175, 0.5); }
+
+/* --- High-Density Sci-Fi Dashboard --- */
+.dashboard-grid {
+  display: flex;
+  gap: 20px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.dashboard-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Radar Scan effect */
+.radar-container {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 229, 255, 0.2);
+  background: radial-gradient(circle, rgba(0, 229, 255, 0.05) 0%, transparent 70%);
+  overflow: hidden;
+}
+
+.radar-sweep {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 50%;
+  height: 50%;
+  background: linear-gradient(45deg, rgba(0, 229, 255, 0.4) 0%, transparent 100%);
+  transform-origin: top left;
+  animation: radar-sweep 4s linear infinite;
+  border-left: 1px solid var(--color-accent-cyan);
+}
+
+.radar-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image: 
+    radial-gradient(circle, transparent 30%, rgba(0, 229, 255, 0.1) 31%, rgba(0, 229, 255, 0.1) 32%, transparent 33%),
+    radial-gradient(circle, transparent 60%, rgba(0, 229, 255, 0.1) 61%, rgba(0, 229, 255, 0.1) 62%, transparent 63%);
+}
+
+@keyframes radar-sweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Sci-fi Terminal output console */
+.debug-terminal {
+  flex: 1;
+  background: rgba(5, 6, 15, 0.95);
+  border: 1px solid rgba(0, 229, 255, 0.2);
+  border-radius: 6px;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  overflow-y: auto;
+  box-shadow: inset 0 0 15px rgba(0, 229, 255, 0.05);
+}
+
+.debug-terminal__line {
+  line-height: 1.6;
+  margin-bottom: 4px;
+  border-left: 2px solid transparent;
+  padding-left: 6px;
+}
+
+.debug-terminal__line--info {
+  border-left-color: var(--color-accent-cyan);
+  color: var(--color-text-primary);
+}
+
+.debug-terminal__line--success {
+  border-left-color: var(--color-accent-emerald);
+  color: var(--color-accent-emerald);
+}
+
+.debug-terminal__line--warning {
+  border-left-color: var(--color-accent-amber);
+  color: var(--color-accent-amber);
+}
+
+.debug-terminal__line--error {
+  border-left-color: var(--color-accent-rose);
+  color: var(--color-accent-rose);
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0.6; }
+}
+
+/* Neon progress bar */
+.status-progress-bar {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+}
+
+.status-progress-bar__fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s cubic-bezier(0.1, 0.8, 0.2, 1);
+}
+
+.status-progress-bar__fill--cyan {
+  background: linear-gradient(90deg, transparent, var(--color-accent-cyan));
+  box-shadow: 0 0 8px var(--color-glow-cyan);
+}
+
+.status-progress-bar__fill--pink {
+  background: linear-gradient(90deg, transparent, var(--color-accent-pink));
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
+}
+
+.status-progress-bar__fill--emerald {
+  background: linear-gradient(90deg, transparent, var(--color-accent-emerald));
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+}
+
+.status-progress-bar__fill--amber {
+  background: linear-gradient(90deg, transparent, var(--color-accent-amber));
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}
