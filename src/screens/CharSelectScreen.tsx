@@ -91,18 +91,16 @@ const CharSelectScreen = () => {
         </div>
 
         {/* 2-Column Hangar Grid */}
-        <div className="dashboard-grid" style={{ flex: 1, flexWrap: 'wrap', alignItems: 'flex-start', alignContent: 'flex-start' }}>
+        <div className="dashboard-grid" style={{ flex: 1, flexWrap: 'wrap', alignItems: 'stretch', alignContent: 'flex-start' }}>
           
           {/* Left Column: Hangar Bay (Compact Character List) */}
           <div className="glass-panel" style={{
             flex: '1 1 380px',
             display: 'flex',
             flexDirection: 'column',
-            height: '68vh',
             padding: '20px 12px 20px 20px',
             boxSizing: 'border-box',
             overflow: 'hidden',
-            alignSelf: 'flex-start',
             marginTop: 0
           }}>
             <div style={{
@@ -176,7 +174,6 @@ const CharSelectScreen = () => {
             display: 'flex',
             flexDirection: 'column',
             gap: 20,
-            alignSelf: 'flex-start',
             marginTop: 0
           }}>
             
