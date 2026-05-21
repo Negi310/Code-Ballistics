@@ -193,7 +193,14 @@ const CharSelectScreen = () => {
                     size={112} 
                   />
                 </div>
-                <div style={{ textAlign: 'center' }}>
+                <button 
+                  className="neon-btn neon-btn--cyan" 
+                  onClick={() => navigate('editor', { view: 'PAINT', characterId: selectedId })} 
+                  style={{ width: '100%', fontSize: 12, padding: '8px 0' }}
+                >
+                  ✎ PAINT SKIN
+                </button>
+                <div style={{ textAlign: 'center', marginTop: 4 }}>
                   <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, letterSpacing: 3, color: 'var(--color-text-primary)' }}>
                     {selectedChar.name}
                   </div>
@@ -233,8 +240,17 @@ const CharSelectScreen = () => {
 
             {/* Bullet Slots Config Area */}
             <div className="glass-panel" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: 2, color: 'var(--color-text-muted)', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 6 }}>
-                BALLISTICS AMMUNITION REGISTRY
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 6 }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: 2, color: 'var(--color-text-muted)' }}>
+                  BALLISTICS AMMUNITION REGISTRY
+                </div>
+                <button 
+                  className="neon-btn" 
+                  onClick={() => navigate('editor', { view: 'SCRIPT', characterId: selectedId })} 
+                  style={{ fontSize: 10, padding: '4px 12px' }}
+                >
+                  ⚙ SCRIPT EDITOR
+                </button>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {[0, 1, 2].map(slot => {
@@ -244,6 +260,8 @@ const CharSelectScreen = () => {
                   
                   const label = isCustom ? 'Custom Algorithm' : (preset?.name || `Slot ${slot + 1}`);
                   const desc = isCustom ? 'ユーザー定義の自作カスタムスクリプトコード' : (preset?.description || '');
+                  
+                  const bulletCode = getBulletCode(playerState, selectedId, slot);
                   
                   return (
                     <div
@@ -269,7 +287,7 @@ const CharSelectScreen = () => {
                         }}>
                           0{slot + 1}
                         </div>
-                        <div style={{ minWidth: 0 }}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <span style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>{label}</span>
                             <span className="badge" style={{
@@ -284,23 +302,8 @@ const CharSelectScreen = () => {
                           <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{desc}</div>
                         </div>
                       </div>
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <button
-                          className="neon-btn neon-btn--amber"
-                          onClick={() => setPreviewSlot(slot)}
-                          style={{ cursor: 'pointer', padding: '6px 12px', fontSize: 10, height: 32 }}
-                        >
-                          ▶ REVIEW
-                        </button>
-                        <button
-                          className="neon-btn"
-                          onClick={() => navigate('editor')}
-                          style={{
-                            cursor: 'pointer', padding: '6px 12px', minWidth: 90, fontSize: 10, height: 32
-                          }}
-                        >
-                          REPROGRAM
-                        </button>
+                      <div style={{ width: 45, height: 60, flexShrink: 0, overflow: 'hidden', borderRadius: 4, border: '1px solid rgba(0,229,255,0.2)' }}>
+                        <BulletPreview code={bulletCode} color={selectedChar.color} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                       </div>
                     </div>
                   );
@@ -359,22 +362,7 @@ const CharSelectScreen = () => {
       
       <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={selectedChar.allowedAPIs} />
       
-      {/* Preview Modal */}
-      {previewSlot !== null && (
-        <div style={{
-          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.8)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          backdropFilter: 'blur(4px)'
-        }}>
-          <div className="glass-panel" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--color-accent-cyan)' }}>
-              SLOT {previewSlot + 1} REVIEW
-            </div>
-            <BulletPreview code={getBulletCode(playerState, selectedId, previewSlot)} color={selectedChar.color} />
-            <button className="neon-btn neon-btn--rose" onClick={() => setPreviewSlot(null)}>✕ CLOSE</button>
-          </div>
-        </div>
-      )}
+      {/* Preview Modal removed */}
     </div>
   );
 };
