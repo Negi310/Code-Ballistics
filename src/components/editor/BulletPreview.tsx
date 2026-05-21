@@ -3,9 +3,10 @@ import React, { useEffect, useRef } from 'react';
 interface BulletPreviewProps {
   code: string;
   color: number;
+  style?: React.CSSProperties;
 }
 
-export const BulletPreview: React.FC<BulletPreviewProps> = ({ code, color }) => {
+export const BulletPreview: React.FC<BulletPreviewProps> = ({ code, color, style }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -14,7 +15,7 @@ export const BulletPreview: React.FC<BulletPreviewProps> = ({ code, color }) => 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Canvas size
+    // Canvas size fixed for simulation
     const w = canvas.width = 300;
     const h = canvas.height = 400;
 
@@ -110,7 +111,7 @@ export const BulletPreview: React.FC<BulletPreviewProps> = ({ code, color }) => 
   return (
     <canvas 
       ref={canvasRef} 
-      style={{ border: '2px solid rgba(0,229,255,0.3)', borderRadius: 4, width: '100%', maxWidth: 300 }}
+      style={style || { border: '2px solid rgba(0,229,255,0.3)', borderRadius: 4, width: '100%', maxWidth: 300 }}
     />
   );
 };
