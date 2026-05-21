@@ -1,0 +1,22 @@
+import type { BaseEntity } from './BaseEntity';
+
+/** リソースボックス（破壊可能オブジェクト）の純粋なデータモデル */
+export interface ResourceBoxState extends BaseEntity {
+  type: 'RESOURCE_BOX';
+  hp: number;
+  vx: number;
+}
+
+export function createResourceBoxState(x: number, y: number, vx: number): ResourceBoxState {
+  return {
+    id: crypto.randomUUID(),
+    type: 'RESOURCE_BOX',
+    active: true,
+    x,
+    y,
+    width: 60,
+    height: 30,
+    hp: 50,
+    vx,
+  };
+}

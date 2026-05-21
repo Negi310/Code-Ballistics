@@ -3,7 +3,6 @@ import { NavigationProvider, useNavigation } from './contexts/NavigationContext'
 import TitleScreen from './screens/TitleScreen';
 import MenuScreen from './screens/MenuScreen';
 import CharSelectScreen from './screens/CharSelectScreen';
-import BulletCustomizeScreen from './screens/BulletCustomizeScreen';
 import BattleScreen from './screens/BattleScreen';
 import MatchingScreen from './screens/MatchingScreen';
 import SettingsScreen from './screens/SettingsScreen';
@@ -22,8 +21,6 @@ const ScreenRouter = () => {
     case 'offline':
     case 'online':
       return <CharSelectScreen />;
-    case 'bulletCustomize':
-      return <BulletCustomizeScreen />;
     case 'battle':
       return <BattleScreen />;
     case 'matching':
