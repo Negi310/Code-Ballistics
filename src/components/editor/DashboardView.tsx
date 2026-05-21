@@ -80,67 +80,78 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
       <div className="dashboard-grid" style={{ flex: 1, flexWrap: 'wrap-reverse' }}>
         
         {/* Left Column: Hangar Bay (Compact Character List) */}
-        <div style={{
+        <div className="glass-panel" style={{
           flex: '1 1 380px',
           display: 'flex',
           flexDirection: 'column',
-          gap: 12,
-          maxHeight: '68vh',
-          overflowY: 'auto',
-          paddingRight: 8
+          height: '68vh',
+          padding: '20px 12px 20px 20px',
+          boxSizing: 'border-box',
+          overflow: 'hidden'
         }}>
           <div style={{
             fontFamily: 'var(--font-display)',
             fontSize: 11,
             letterSpacing: 2,
             color: 'var(--color-text-muted)',
-            marginBottom: 4,
+            marginBottom: 12,
             borderBottom: '1px solid rgba(255,255,255,0.05)',
-            paddingBottom: 6
+            paddingBottom: 8,
+            flexShrink: 0
           }}>
             AVAILABLE FRAME HANGARS ({characters.length})
           </div>
-          {characters.map((char: Character) => {
-            const active = selectedId === char.id;
-            return (
-              <button
-                key={char.id}
-                className={`card ${active ? 'card--selected' : ''}`}
-                onClick={() => onSelect(char.id)}
-                style={{
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 16,
-                  padding: '14px 20px',
-                  textAlign: 'left',
-                  width: '100%',
-                  border: active ? '1px solid var(--color-accent-cyan)' : '1px solid rgba(255,255,255,0.05)',
-                  background: active ? 'rgba(0, 229, 255, 0.03)' : 'var(--color-bg-card)',
-                  boxShadow: active ? '0 0 15px rgba(0, 229, 255, 0.08)' : 'none',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                <PixelShipPreview 
-                  shape={char.shape} 
-                  color={char.color} 
-                  pixelData={playerState.customSkins?.[char.id]?.pixelData as number[]}
-                  size={48} 
-                />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, letterSpacing: 2, color: active ? 'var(--color-accent-cyan)' : 'var(--color-text-primary)' }}>
-                    {char.name}
+          <div style={{
+            flex: 1,
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+            paddingRight: 8
+          }}>
+            {characters.map((char: Character) => {
+              const active = selectedId === char.id;
+              return (
+                <button
+                  key={char.id}
+                  className={`card ${active ? 'card--selected' : ''}`}
+                  onClick={() => onSelect(char.id)}
+                  style={{
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 16,
+                    padding: '14px 20px',
+                    textAlign: 'left',
+                    width: '100%',
+                    border: active ? '1px solid var(--color-accent-cyan)' : '1px solid rgba(255,255,255,0.05)',
+                    background: active ? 'rgba(0, 229, 255, 0.03)' : 'var(--color-bg-card)',
+                    boxShadow: active ? '0 0 15px rgba(0, 229, 255, 0.08)' : 'none',
+                    transition: 'all 0.2s ease',
+                    flexShrink: 0
+                  }}
+                >
+                  <PixelShipPreview 
+                    shape={char.shape} 
+                    color={char.color} 
+                    pixelData={playerState.customSkins?.[char.id]?.pixelData as number[]}
+                    size={48} 
+                  />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, letterSpacing: 2, color: active ? 'var(--color-accent-cyan)' : 'var(--color-text-primary)' }}>
+                      {char.name}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>
+                      {char.description}
+                    </div>
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>
-                    {char.description}
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <span className="badge" style={{ fontSize: 9, padding: '2px 5px' }}>{char.allowedAPIs.length} APIs</span>
                   </div>
-                </div>
-                <div style={{ display: 'flex', gap: 4 }}>
-                  <span className="badge" style={{ fontSize: 9, padding: '2px 5px' }}>{char.allowedAPIs.length} APIs</span>
-                </div>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Right Column: Tactical Console (Active Unit Dossier) */}
