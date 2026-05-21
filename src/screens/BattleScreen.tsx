@@ -51,6 +51,7 @@ const BattleScreen = () => {
         isRunning={!winner} 
         playerColor={playerColor} 
         playerShape={playerShape}
+        playerPixelData={skin?.pixelData as number[]}
         room={params.room}
         opponentData={params.opponentData}
         onStateUpdate={handleStateUpdate}
