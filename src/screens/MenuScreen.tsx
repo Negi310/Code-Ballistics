@@ -68,16 +68,16 @@ const MenuScreen = () => {
         width: '100%', zIndex: 2,
         borderBottom: '1px solid var(--color-border)',
         background: 'var(--color-bg-primary)',
-        padding: '8px 20px',
+        padding: '10px 24px',
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-text-slate-dim)',
         flexShrink: 0,
       }}>
         <span>user@terminal:~//</span>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className="header-btn" style={{ fontSize: 13, padding: '4px 8px' }} title="terminal" onClick={() => navigate('editor')}>&gt;_</button>
-          <button className="header-btn" style={{ fontSize: 13, padding: '4px 8px' }} title="settings" onClick={() => navigate('settings')}>⚙</button>
-          <button className="header-btn" style={{ fontSize: 13, padding: '4px 8px' }} title="shutdown" onClick={() => navigate('title')}>⏻</button>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button className="header-btn" style={{ fontSize: 20, padding: '6px 14px', height: '38px', minWidth: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="terminal" onClick={() => navigate('editor')}>&gt;_</button>
+          <button className="header-btn" style={{ fontSize: 20, padding: '6px 14px', height: '38px', minWidth: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="settings" onClick={() => navigate('settings')}>⚙</button>
+          <button className="header-btn" style={{ fontSize: 20, padding: '6px 14px', height: '38px', minWidth: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="shutdown" onClick={() => navigate('title')}>⏻</button>
         </div>
       </div>
 
@@ -87,7 +87,7 @@ const MenuScreen = () => {
         width: '100%',
         flex: 1,
         display: 'grid',
-        gridTemplateColumns: '320px 1fr 340px',
+        gridTemplateColumns: '380px 1fr 400px',
         gridTemplateRows: '1fr',
         minHeight: 0,
         overflow: 'hidden',
@@ -241,7 +241,8 @@ const MenuScreen = () => {
 
         {/* ─── CENTER COLUMN ─── */}
         <div style={{
-          display: 'flex', flexDirection: 'column',
+          display: 'flex',
+          flexDirection: 'column',
           borderRight: '1px solid var(--color-border)',
           padding: '24px 30px 20px',
           overflow: 'hidden',
@@ -253,39 +254,20 @@ const MenuScreen = () => {
             v0.3.7_alpha
           </div>
 
-          {/* Main Title and Vectors Block */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '10px 0' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
-                <pre style={{
-                  fontFamily: 'var(--font-title)',
-                  fontSize: 'clamp(52px, 6.5vw, 80px)',
-                  lineHeight: '0.9',
-                  color: '#d2e5f0',
-                  textShadow: '0 0 16px rgba(112, 176, 224, 0.2)',
-                  margin: 0,
-                  letterSpacing: 2,
-                }}>{`CODE:`}</pre>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: '#33ff77', fontWeight: 'bold' }}>// プログラムで戦え。</span>
-              </div>
-              <pre style={{
-                fontFamily: 'var(--font-title)',
-                fontSize: 'clamp(52px, 6.5vw, 80px)',
-                lineHeight: '0.9',
-                color: '#d2e5f0',
-                textShadow: '0 0 16px rgba(112, 176, 224, 0.2)',
-                margin: 0,
-                letterSpacing: 2,
-              }}>{`BALLISTICS`}</pre>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: '#33ff77', marginTop: 6, letterSpacing: 2, fontWeight: 'bold' }}>
-                // 書け。試せ。撃て。
-              </div>
-            </div>
-
-            {/* Graphic Vectors (Purple spacecraft & torus topology) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+          {/* Main Title and Vectors Block (Centered & Large) */}
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            margin: '20px 0 10px',
+            gap: 20,
+            flexShrink: 0,
+          }}>
+            {/* Graphic Vectors (Purple spacecraft & torus topology) - Centered Above Title */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 36, justifyContent: 'center' }}>
               {/* Retro Purple Spacecraft SVG */}
-              <svg width="82" height="82" viewBox="0 0 64 64" style={{ filter: 'drop-shadow(0 0 4px rgba(226,0,168,0.4))' }}>
+              <svg width="86" height="86" viewBox="0 0 64 64" style={{ filter: 'drop-shadow(0 0 4px rgba(226,0,168,0.4))' }}>
                 <path d="M32 6 L44 38 L32 30 L20 38 Z" stroke="#e200a8" strokeWidth="1.5" fill="rgba(226,0,168,0.05)" />
                 <path d="M32 30 L32 58" stroke="#e200a8" strokeWidth="1" strokeDasharray="2,2" />
                 <path d="M12 44 L20 38 M52 44 L44 38" stroke="#e200a8" strokeWidth="1.5" />
@@ -298,7 +280,7 @@ const MenuScreen = () => {
               {/* Torus Topology SVG */}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                 <span style={{ fontSize: 10, color: '#e200a8', fontFamily: 'var(--font-mono)', opacity: 0.8 }}>/* topology: torus */</span>
-                <svg width="64" height="64" viewBox="0 0 50 50" style={{ stroke: '#e200a8', strokeWidth: 1, fill: 'none' }}>
+                <svg width="68" height="68" viewBox="0 0 50 50" style={{ stroke: '#e200a8', strokeWidth: 1, fill: 'none' }}>
                   <rect x="5" y="5" width="40" height="40" stroke="rgba(226,0,168,0.4)" strokeWidth="1" />
                   <path d="M20 5 L30 5 M27 2 L30 5 L27 8" />
                   <path d="M20 45 L30 45 M27 42 L30 45 L27 48" />
@@ -311,19 +293,39 @@ const MenuScreen = () => {
                 </svg>
               </div>
             </div>
+            
+            {/* Centered Large Title */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+              <pre style={{
+                fontFamily: 'var(--font-title)',
+                fontSize: 'clamp(58px, 7vw, 92px)',
+                lineHeight: '0.85',
+                color: '#d2e5f0',
+                textShadow: '0 0 24px rgba(112, 176, 224, 0.25)',
+                margin: 0,
+                letterSpacing: 4,
+                textAlign: 'center',
+                fontWeight: 'bold',
+                width: '100%',
+              }}>{`CODE:\nBALLISTICS`}</pre>
+              <div style={{ display: 'flex', gap: 24, justifyContent: 'center', marginTop: 12, fontFamily: 'var(--font-mono)', fontSize: 13, color: '#33ff77', fontWeight: 'bold' }}>
+                <span>// プログラムで戦え。</span>
+                <span>// 書け。試せ。撃て。</span>
+              </div>
+            </div>
           </div>
 
-          {/* Menu items (集約され大きくなった大判メニュー) */}
+          {/* Menu items (境界いっぱいにアラインされた大判メニュー) */}
           <div className="corner-container" style={{
             display: 'flex',
             flexDirection: 'column',
             border: '1px solid var(--color-border)',
             background: 'rgba(10, 15, 30, 0.65)',
             width: '100%',
-            maxWidth: '520px',
-            alignSelf: 'center',
+            maxWidth: 'none',
+            alignSelf: 'stretch',
             overflow: 'hidden',
-            margin: '20px auto 0',
+            marginTop: 10,
           }}>
             <Corners color="rgba(112, 144, 160, 0.25)" />
             
@@ -395,7 +397,8 @@ const MenuScreen = () => {
 
         {/* ─── RIGHT COLUMN ─── */}
         <div style={{
-          display: 'flex', flexDirection: 'column',
+          display: 'flex',
+          flexDirection: 'column',
           overflow: 'hidden',
           background: 'rgba(10, 15, 30, 0.45)',
           justifyContent: 'space-between',
