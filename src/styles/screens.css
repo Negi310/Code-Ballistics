@@ -143,18 +143,18 @@ body::before {
 .glass-panel,
 .term-panel {
   background: var(--color-bg-panel);
-  border: 1px solid rgba(0, 255, 65, 0.2);
+  border: 1px solid rgba(112, 144, 160, 0.22);
   border-radius: 0;
   box-shadow: none;
 }
 
 .term-panel__header {
   padding: 6px 12px;
-  border-bottom: 1px solid rgba(0, 255, 65, 0.15);
+  border-bottom: 1px solid rgba(112, 144, 160, 0.15);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 1px;
-  color: var(--color-green);
+  color: var(--color-text-slate);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -162,7 +162,7 @@ body::before {
 
 .term-panel__header::before {
   content: '> ';
-  color: var(--color-green-dim);
+  color: var(--color-text-slate-dim);
 }
 
 /* ============================================================
@@ -176,9 +176,9 @@ body::before {
   gap: 8px;
   padding: 8px 20px;
   background: transparent;
-  border: 1px solid rgba(0, 255, 65, 0.3);
+  border: 1px solid rgba(112, 144, 160, 0.25);
   border-radius: 0;
-  color: var(--color-green-dim);
+  color: var(--color-text-slate);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 400;
@@ -189,16 +189,16 @@ body::before {
   white-space: nowrap;
 }
 
-.neon-btn::before { content: '[ '; color: var(--color-green-dim); }
-.neon-btn::after  { content: ' ]'; color: var(--color-green-dim); }
+.neon-btn::before { content: '[ '; color: var(--color-text-slate-dim); }
+.neon-btn::after  { content: ' ]'; color: var(--color-text-slate-dim); }
 
 .neon-btn:hover {
-  background: rgba(0, 255, 65, 0.08);
-  border-color: var(--color-green);
-  color: var(--color-green);
+  background: rgba(112, 144, 160, 0.08);
+  border-color: var(--color-text-slate-light);
+  color: var(--color-text-slate-light);
 }
 .neon-btn:hover::before,
-.neon-btn:hover::after { color: var(--color-green); }
+.neon-btn:hover::after { color: var(--color-text-slate-light); }
 
 .neon-btn:active { transform: translateY(1px); }
 
@@ -245,8 +245,8 @@ body::before {
   gap: 6px;
   padding: 4px 12px;
   background: transparent;
-  border: 1px solid rgba(0, 255, 65, 0.2);
-  color: var(--color-green-dim);
+  border: 1px solid rgba(112, 144, 160, 0.25);
+  color: var(--color-text-slate);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 1px;
@@ -256,9 +256,9 @@ body::before {
 }
 
 .back-btn:hover {
-  border-color: var(--color-green);
-  color: var(--color-green);
-  background: rgba(0, 255, 65, 0.06);
+  border-color: var(--color-text-slate-light);
+  color: var(--color-text-slate-light);
+  background: rgba(112, 144, 160, 0.06);
 }
 
 /* ============================================================
@@ -271,7 +271,7 @@ body::before {
   letter-spacing: 3px;
   text-transform: uppercase;
   text-align: center;
-  color: var(--color-green);
+  color: var(--color-text-slate-light);
   background: none;
   -webkit-text-fill-color: unset;
   margin-bottom: 24px;
@@ -282,25 +282,25 @@ body::before {
    ============================================================ */
 .card {
   background: var(--color-bg-card);
-  border: 1px solid rgba(0, 255, 65, 0.15);
+  border: 1px solid rgba(112, 144, 160, 0.15);
   border-radius: 0;
   padding: 12px 16px;
   transition: all var(--transition-fast);
 }
 
 .card:hover {
-  border-color: rgba(0, 255, 65, 0.4);
+  border-color: rgba(112, 144, 160, 0.4);
   background: var(--color-bg-hover);
 }
 
 .card--selected {
-  border-color: var(--color-green);
-  background: rgba(0, 255, 65, 0.06);
+  border-color: var(--color-text-slate);
+  background: rgba(112, 144, 160, 0.06);
 }
 
 .card--selected::before {
   content: '> ';
-  color: var(--color-green);
+  color: var(--color-text-slate);
 }
 
 /* ============================================================
@@ -310,9 +310,9 @@ body::before {
   width: 100%;
   padding: 8px 12px;
   background: var(--color-bg-secondary);
-  border: 1px solid rgba(0, 255, 65, 0.2);
+  border: 1px solid rgba(112, 144, 160, 0.22);
   border-radius: 0;
-  color: var(--color-green);
+  color: var(--color-text-slate);
   font-family: var(--font-mono);
   font-size: 13px;
   outline: none;
@@ -320,10 +320,10 @@ body::before {
   box-sizing: border-box;
 }
 
-.input-field::placeholder { color: var(--color-green-muted); }
+.input-field::placeholder { color: var(--color-text-slate-dim); }
 
 .input-field:focus {
-  border-color: var(--color-green);
+  border-color: var(--color-text-slate-light);
 }
 
 /* ============================================================
@@ -333,7 +333,7 @@ body::before {
   display: flex;
   gap: 0;
   background: transparent;
-  border-bottom: 1px solid rgba(0, 255, 65, 0.15);
+  border-bottom: 1px solid rgba(112, 144, 160, 0.15);
   padding: 0;
 }
 
@@ -343,7 +343,7 @@ body::before {
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  color: var(--color-green-muted);
+  color: var(--color-text-slate-dim);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 2px;
@@ -353,12 +353,12 @@ body::before {
   margin-bottom: -1px;
 }
 
-.tab-bar__item:hover { color: var(--color-green-dim); }
+.tab-bar__item:hover { color: var(--color-text-slate); }
 
 .tab-bar__item--active {
-  color: var(--color-green);
-  border-bottom-color: var(--color-green);
-  background: rgba(0, 255, 65, 0.04);
+  color: var(--color-text-slate-light);
+  border-bottom-color: var(--color-text-slate-light);
+  background: rgba(112, 144, 160, 0.04);
 }
 
 /* ============================================================
@@ -369,7 +369,7 @@ body::before {
   appearance: none;
   width: 100%;
   height: 4px;
-  background: rgba(0, 255, 65, 0.15);
+  background: rgba(112, 144, 160, 0.15);
   border-radius: 0;
   outline: none;
 }
@@ -380,7 +380,7 @@ body::before {
   width: 12px;
   height: 12px;
   border-radius: 0;
-  background: var(--color-green);
+  background: var(--color-text-slate);
   cursor: pointer;
 }
 
@@ -400,8 +400,8 @@ body::before {
 .spinner {
   width: 32px;
   height: 32px;
-  border: 2px solid rgba(0, 255, 65, 0.15);
-  border-top-color: var(--color-green);
+  border: 2px solid rgba(112, 144, 160, 0.15);
+  border-top-color: var(--color-text-slate-light);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -423,9 +423,9 @@ body::before {
   padding: 1px 6px;
   font-size: 10px;
   font-family: var(--font-mono);
-  color: var(--color-green-dim);
-  border: 1px solid rgba(0, 255, 65, 0.25);
-  background: rgba(0, 255, 65, 0.05);
+  color: var(--color-text-slate);
+  border: 1px solid rgba(112, 144, 160, 0.25);
+  background: rgba(112, 144, 160, 0.05);
   border-radius: 0;
 }
 
@@ -435,10 +435,10 @@ body::before {
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 255, 65, 0.2);
+  background: rgba(112, 144, 160, 0.2);
   border-radius: 0;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(0, 255, 65, 0.4); }
+::-webkit-scrollbar-thumb:hover { background: rgba(112, 144, 160, 0.4); }
 
 /* ============================================================
    DASHBOARD GRID
@@ -462,11 +462,11 @@ body::before {
 .debug-terminal {
   flex: 1;
   background: var(--color-bg-secondary);
-  border: 1px solid rgba(0, 255, 65, 0.1);
+  border: 1px solid rgba(112, 144, 160, 0.1);
   padding: 10px;
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--color-green-dim);
+  color: var(--color-text-slate);
   overflow-y: auto;
 }
 
@@ -475,7 +475,7 @@ body::before {
   padding-left: 4px;
 }
 
-.debug-terminal__line--info    { color: var(--color-green-dim); }
+.debug-terminal__line--info    { color: var(--color-text-slate); }
 .debug-terminal__line--success { color: var(--color-green); }
 .debug-terminal__line--warning { color: var(--color-amber); }
 .debug-terminal__line--error   { color: var(--color-red); animation: blink 1s step-end infinite; }
@@ -488,8 +488,8 @@ body::before {
 .status-progress-bar {
   width: 100%;
   height: 8px;
-  background: rgba(0, 255, 65, 0.05);
-  border: 1px solid rgba(0, 255, 65, 0.15);
+  background: rgba(112, 144, 160, 0.05);
+  border: 1px solid rgba(112, 144, 160, 0.15);
   overflow: hidden;
   position: relative;
 }
@@ -606,7 +606,7 @@ body::before {
 /* Custom Multi-themed Slots */
 .slot-container {
   border: 1px solid var(--slot-border);
-  background: #010901;
+  background: #03060c;
   padding: 8px 10px;
   font-size: 10px;
   font-family: var(--font-mono);
