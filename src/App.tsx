@@ -54,7 +54,9 @@ const ScreenRouter = () => {
 function App() {
   return (
     <NavigationProvider>
-      <ScreenRouter />
+      <div className="crt-transform-wrap">
+        <ScreenRouter />
+      </div>
     </NavigationProvider>
   );
 }
