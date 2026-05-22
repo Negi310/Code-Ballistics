@@ -1,5 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
+import { characters } from '../data/characters';
+import { loadPlayerState } from '../data/playerState';
+import { PixelShipPreview } from '../components/PixelShipPreview';
+
+// Helper component for L-shaped SF corner brackets
+const Corners = ({ color }: { color?: string }) => (
+  <>
+    <div className="corner-bracket corner-tl" style={color ? { borderColor: color } : undefined} />
+    <div className="corner-bracket corner-tr" style={color ? { borderColor: color } : undefined} />
+    <div className="corner-bracket corner-bl" style={color ? { borderColor: color } : undefined} />
+    <div className="corner-bracket corner-br" style={color ? { borderColor: color } : undefined} />
+  </>
+);
 
 const TermRow = ({ label, value, color }: { label: string; value: string; color?: string }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontFamily: 'var(--font-mono)', lineHeight: 1.8 }}>
@@ -9,11 +22,11 @@ const TermRow = ({ label, value, color }: { label: string; value: string; color?
 );
 
 const menuItems = [
-  { id: 'online',   label: 'ONLINE MATCH',     desc: '1vs1 リアルタイム対戦',   key: 'O', accent: '#00e5c8' },
-  { id: 'offline',  label: 'OFFLINE PRACTICE', desc: 'CPUとの模擬戦',           key: 'P', accent: '#00ff41' },
-  { id: 'editor',   label: 'SANDBOX',          desc: '自由に弾を試す / テスト環境', key: 'S', accent: '#00ff41' },
-  { id: 'database', label: 'DATABASE',         desc: 'API / 変数リファレンス',   key: 'D', accent: '#00ff41' },
-  { id: 'settings', label: 'OPTIONS',          desc: '各種設定',                key: 'O', accent: '#00ff41' },
+  { id: 'online',   label: 'ONLINE MATCH',     desc: '1vs1 リアルタイム対戦',   key: 'O', color: '#00ff41' },
+  { id: 'offline',  label: 'OFFLINE PRACTICE', desc: 'CPUとの模擬戦',           key: 'P', color: '#00e5c8' },
+  { id: 'editor',   label: 'SANDBOX',          desc: '自由に弾を試す / テスト環境', key: 'S', color: '#ffb700' },
+  { id: 'database', label: 'DATABASE',         desc: 'API / 変数リファレンス',   key: 'D', color: '#b000ff' },
+  { id: 'shop',     label: 'SHOP',             desc: '機体スキンやアイテムの購入', key: 'H', color: '#ff007f' },
 ];
 
 const battleLog = [
@@ -42,6 +55,7 @@ const MenuScreen = () => {
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [ping, setPing] = useState(12);
   const playerName = '_Code_User';
+  const playerState = loadPlayerState();
 
   useEffect(() => {
     const t = setInterval(() => setPing(Math.floor(Math.random() * 8) + 9), 3000);
@@ -52,12 +66,15 @@ const MenuScreen = () => {
     if (id === 'online')        navigate('charSelect', { mode: 'online' });
     else if (id === 'offline')  navigate('charSelect', { mode: 'offline' });
     else if (id === 'editor')   navigate('editor');
-    else if (id === 'settings') navigate('settings');
     else if (id === 'database') navigate('editor'); // reuse editor for now
+    else if (id === 'shop')     navigate('shop');
   };
 
   return (
-    <div className="screen" style={{ justifyContent: 'flex-start', overflow: 'hidden', height: '100vh', width: '100vw', background: 'var(--color-bg-primary)' }}>
+    <div className="screen corner-container" style={{ justifyContent: 'flex-start', overflow: 'hidden', height: '100vh', width: '100vw', background: 'var(--color-bg-primary)', padding: 1 }}>
+      {/* Outer frame L-shaped highlight */}
+      <Corners color="rgba(112, 144, 160, 0.45)" />
+      
       <div className="bg-grid" />
       <div className="bg-vignette" />
 
@@ -73,9 +90,9 @@ const MenuScreen = () => {
       }}>
         <span>user@terminal:~//</span>
         <div style={{ display: 'flex', gap: 6 }}>
-          <button className="header-btn" title="terminal">&gt;_</button>
-          <button className="header-btn" title="settings">⚙</button>
-          <button className="header-btn" title="shutdown">⏻</button>
+          <button className="header-btn" title="terminal" onClick={() => navigate('editor')}>&gt;_</button>
+          <button className="header-btn" title="settings" onClick={() => navigate('settings')}>⚙</button>
+          <button className="header-btn" title="shutdown" onClick={() => navigate('title')}>⏻</button>
         </div>
       </div>
 
@@ -85,19 +102,21 @@ const MenuScreen = () => {
         width: '100%',
         flex: 1,
         display: 'grid',
-        gridTemplateColumns: '260px 1fr 280px',
+        gridTemplateColumns: '270px 1fr 290px',
         gridTemplateRows: '1fr',
         minHeight: 0,
         overflow: 'hidden',
       }}>
 
-        {/* ─── LEFT COLUMN ─── */}
-        <div style={{
+        {/* ─── LEFT COLUMN: AVAILABLE FRAME HANGARS ─── */}
+        <div className="corner-container" style={{
           borderRight: '1px solid var(--color-border)',
           display: 'flex', flexDirection: 'column',
           overflow: 'hidden',
-          background: 'rgba(10, 15, 30, 0.4)',
+          background: 'rgba(10, 15, 30, 0.45)',
         }}>
+          <Corners color="rgba(112, 144, 160, 0.2)" />
+          
           {/* Header */}
           <div style={{
             padding: '10px 12px',
@@ -105,134 +124,127 @@ const MenuScreen = () => {
             fontSize: 10, color: 'var(--color-text-slate-light)', letterSpacing: 2,
             display: 'flex', justifyContent: 'space-between',
             fontFamily: 'var(--font-mono)',
+            background: 'rgba(10, 15, 30, 0.3)',
           }}>
-            <span>▷ LOADOUT / CODE SLOTS</span>
-            <span style={{ color: 'var(--color-text-slate)' }}>3/3</span>
+            <span>▷ AVAILABLE FRAME HANGARS</span>
+            <span style={{ color: 'var(--color-text-slate-light)', fontWeight: 'bold' }}>{characters.length}</span>
           </div>
 
-          {/* Slots List */}
+          {/* Hangars List (シームレスにEditorへ移動可能) */}
           <div style={{ flex: 1, overflowY: 'auto', padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            
-            {/* Slot 01: LIGHT SHOT (Green Theme) */}
-            <div className="slot-container slot-green">
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                <span style={{ color: '#00ff41', fontWeight: 'bold' }}>01 LIGHT SHOT</span>
-                <span style={{ color: '#00ff41', fontSize: 9 }}>COST 0.3</span>
-              </div>
-              <pre style={{
-                margin: 0, fontSize: 9, lineHeight: 1.4,
-                color: '#00a827', overflow: 'hidden',
-                maxHeight: 120, fontFamily: 'var(--font-mono)',
-              }}>
-{`if (Enemy.X < 0.3) {
-  Dir = 1
-} else {
-  Dir = -1
-}
-Spd = 8
-Dmg = 20`}
-              </pre>
-              <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'rgba(0, 255, 65, 0.3)' }}>
-                <span style={{ fontSize: 9, color: 'rgba(0, 255, 65, 0.5)' }}>// 28 lines</span>
-                <span style={{ fontSize: 8, color: '#00ff41', letterSpacing: '0px' }}>██████████░░░░░░░░░░</span>
-                <span style={{ color: '#00ff41', display: 'inline-flex', alignItems: 'center' }}>
-                  <svg width="10" height="10" viewBox="0 0 12 12" style={{ stroke: 'currentColor', fill: 'none' }}>
-                    <path d="M2 1H1v1 M1 10v1h1 M10 11h1v-1 M11 2V1h-1" strokeWidth="1.5" />
-                  </svg>
-                </span>
-              </div>
-            </div>
+            {characters.map(char => {
+              const customSkin = playerState.customSkins?.[char.id]?.pixelData as number[];
+              const isAnomaly = char.id === 'anomaly';
+              const isSentinel = char.id === 'sentinel';
+              // 各機体に固有のカラー
+              const hColor = isAnomaly ? '#ffb700' : isSentinel ? '#00e5c8' : '#00ff41';
+              
+              // stats
+              const hp = isSentinel ? 150 : isAnomaly ? 80 : 100;
+              const spd = isSentinel ? 45 : isAnomaly ? 75 : 85;
+              const pwr = isSentinel ? 65 : isAnomaly ? 95 : 90;
 
-            {/* Slot 02: HOMING SHOT (Cyan Theme) */}
-            <div className="slot-container slot-cyan">
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                <span style={{ color: '#00e5c8', fontWeight: 'bold' }}>02 HOMING SHOT</span>
-                <span style={{ color: '#00e5c8', fontSize: 9 }}>COST 1.2</span>
-              </div>
-              <pre style={{
-                margin: 0, fontSize: 9, lineHeight: 1.4,
-                color: '#00a8aa', overflow: 'hidden',
-                maxHeight: 120, fontFamily: 'var(--font-mono)',
-              }}>
-{`Dx = Enemy.X - Self.X
-Dy = Enemy.Y - Self.Y
-if (abs(Dx) < 0.2) {
-  Dir = sign(Dy)
-} else {
-  Dir = sign(Dx)
-}
-Spd = 4
-Dmg = 80`}
-              </pre>
-              <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'rgba(0, 229, 200, 0.3)' }}>
-                <span style={{ fontSize: 9, color: 'rgba(0, 229, 200, 0.5)' }}>// 67 lines</span>
-                <span style={{ fontSize: 8, color: '#00e5c8', letterSpacing: '0px' }}>████████████████░░░░</span>
-                <span style={{ color: '#00e5c8', display: 'inline-flex', alignItems: 'center' }}>
-                  <svg width="10" height="10" viewBox="0 0 12 12" style={{ stroke: 'currentColor', fill: 'none' }}>
-                    <path d="M2 1H1v1 M1 10v1h1 M10 11h1v-1 M11 2V1h-1" strokeWidth="1.5" />
-                  </svg>
-                </span>
-              </div>
-            </div>
+              return (
+                <button
+                  key={char.id}
+                  className="corner-container"
+                  onClick={() => navigate('editor', { characterId: char.id, view: 'DASHBOARD' })}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    padding: '10px 12px',
+                    background: 'rgba(3, 6, 12, 0.8)',
+                    border: '1px solid rgba(112, 144, 160, 0.15)',
+                    cursor: 'pointer',
+                    width: '100%',
+                    textAlign: 'left',
+                    outline: 'none',
+                    transition: 'all 0.15s ease',
+                    position: 'relative',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = hColor;
+                    e.currentTarget.style.boxShadow = `0 0 8px ${hColor}33`;
+                    // 子要素のコーナー色を変更するためにインラインで更新
+                    const brackets = e.currentTarget.querySelectorAll('.corner-bracket');
+                    brackets.forEach(b => (b as HTMLElement).style.borderColor = hColor);
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = 'rgba(112, 144, 160, 0.15)';
+                    e.currentTarget.style.boxShadow = 'none';
+                    const brackets = e.currentTarget.querySelectorAll('.corner-bracket');
+                    brackets.forEach(b => (b as HTMLElement).style.borderColor = 'rgba(112, 144, 160, 0.15)');
+                  }}
+                >
+                  <Corners color="rgba(112, 144, 160, 0.15)" />
+                  
+                  {/* Top: Name & Designation */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginBottom: 6, alignItems: 'center' }}>
+                    <span style={{ color: hColor, fontWeight: 'bold', fontSize: 11, letterSpacing: 1, fontFamily: 'var(--font-mono)' }}>
+                      &gt; {char.name.toUpperCase()}
+                    </span>
+                    <span style={{ color: 'var(--color-text-slate-dim)', fontSize: 8, border: '1px solid rgba(112, 144, 160, 0.2)', padding: '0 4px', scale: '0.9' }}>HANGAR</span>
+                  </div>
 
-            {/* Slot 03: PIERCING LASER (Purple Theme) */}
-            <div className="slot-container slot-purple">
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                <span style={{ color: '#e200a8', fontWeight: 'bold' }}>03 PIERCING LASER</span>
-                <span style={{ color: '#e200a8', fontSize: 9 }}>COST 2.1</span>
-              </div>
-              <pre style={{
-                margin: 0, fontSize: 9, lineHeight: 1.4,
-                color: '#aa0088', overflow: 'hidden',
-                maxHeight: 120, fontFamily: 'var(--font-mono)',
-              }}>
-{`if (Box.HP < 50) {
-  Power = 120
-} else {
-  Power = 60
-}
-Pierce = 3
-Width = 0.3`}
-              </pre>
-              <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'rgba(226, 0, 168, 0.3)' }}>
-                <span style={{ fontSize: 9, color: 'rgba(226, 0, 168, 0.5)' }}>// 89 lines</span>
-                <span style={{ fontSize: 8, color: '#e200a8', letterSpacing: '0px' }}>██████████████████░░</span>
-                <span style={{ color: '#e200a8', display: 'inline-flex', alignItems: 'center' }}>
-                  <svg width="10" height="10" viewBox="0 0 12 12" style={{ stroke: 'currentColor', fill: 'none' }}>
-                    <path d="M2 1H1v1 M1 10v1h1 M10 11h1v-1 M11 2V1h-1" strokeWidth="1.5" />
-                  </svg>
-                </span>
-              </div>
-            </div>
+                  {/* Body: Preview + Description & stats */}
+                  <div style={{ display: 'flex', gap: 10, width: '100%', alignItems: 'center' }}>
+                    <div style={{
+                      border: `1px solid rgba(112, 144, 160, 0.25)`,
+                      padding: 6,
+                      background: 'rgba(3, 6, 12, 0.9)',
+                      flexShrink: 0,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                      <PixelShipPreview
+                        shape={char.shape}
+                        color={char.color}
+                        pixelData={customSkin}
+                        size={32}
+                      />
+                    </div>
+                    
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{
+                        margin: 0, fontSize: 9, color: 'var(--color-text-slate)',
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                        marginBottom: 6, fontFamily: 'var(--font-mono)'
+                      }}>
+                        {char.description}
+                      </p>
+                      
+                      {/* Stat mini bar gauge */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)', scale: '0.95', transformOrigin: 'left center' }}>
+                          <span>HP {hp}</span>
+                          <span>SPD {spd}</span>
+                          <span>ATK {pwr}</span>
+                        </div>
+                        <div style={{
+                          fontSize: 8, letterSpacing: '0.5px', color: hColor, opacity: 0.85,
+                          fontFamily: 'var(--font-mono)', lineHeight: 1
+                        }}>
+                          {char.id === 'sentinel' && '████████████░░░░░░░░'}
+                          {char.id === 'striker' && '████████░░░░░░░░░░░░'}
+                          {char.id === 'anomaly' && '██████░░░░░░░░░░░░░░'}
+                        </div>
+                      </div>
 
-            {/* Code Editor Button */}
-            <button
-              className="neon-btn"
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                width: '100%',
-                padding: '10px 14px',
-                fontSize: 11,
-                marginTop: 4,
-                border: '1px solid var(--color-border)',
-                color: 'var(--color-text-slate)',
-              }}
-              onClick={() => navigate('editor')}
-            >
-              <span>CODE EDITOR</span>
-              <span style={{ fontSize: 10, color: 'var(--color-text-slate-dim)' }}>[ ⋮ ]</span>
-            </button>
+                    </div>
+                  </div>
+
+                </button>
+              );
+            })}
           </div>
 
-          {/* Terminal Feed */}
-          <div style={{
+          {/* Terminal Feed (Bottom Left) */}
+          <div className="corner-container" style={{
             borderTop: '1px solid var(--color-border)',
             padding: '10px 12px',
-            background: 'rgba(10, 15, 30, 0.5)',
+            background: 'rgba(10, 15, 30, 0.55)',
             flexShrink: 0,
           }}>
+            <Corners color="rgba(112, 144, 160, 0.15)" />
             <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', marginBottom: 6, letterSpacing: 2, fontFamily: 'var(--font-mono)' }}>▷ TERMINAL FEED</div>
             <div style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--color-text-slate)', lineHeight: 1.7 }}>
               <div><span style={{ color: '#00ff41' }}>[INFO]</span> Secure connection established.</div>
@@ -247,7 +259,7 @@ Width = 0.3`}
         <div style={{
           display: 'flex', flexDirection: 'column',
           borderRight: '1px solid var(--color-border)',
-          padding: '16px 24px 12px',
+          padding: '16px 20px 12px',
           overflow: 'hidden',
           justifyContent: 'space-between',
         }}>
@@ -257,7 +269,7 @@ Width = 0.3`}
           </div>
 
           {/* Main Title and Vectors Block */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '12px 0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '10px 0' }}>
             <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
                 <pre style={{
@@ -316,60 +328,79 @@ Width = 0.3`}
             </div>
           </div>
 
-          {/* Menu items */}
-          <div style={{
+          {/* Menu items (適正な幅に引き締め) */}
+          <div className="corner-container" style={{
             display: 'flex',
             flexDirection: 'column',
             border: '1px solid var(--color-border)',
-            background: 'rgba(10, 15, 30, 0.6)',
+            background: 'rgba(10, 15, 30, 0.65)',
             width: '100%',
+            maxWidth: '430px',
+            alignSelf: 'center',
             overflow: 'hidden',
+            margin: '0 auto',
           }}>
+            <Corners color="rgba(112, 144, 160, 0.25)" />
+            
             {menuItems.map(item => {
               const isHovered = hoveredItem === item.id;
               const isFirst = item.id === 'online'; // Mockup selected state is ONLINE MATCH
+              
+              // 各項目に固有のテーマカラー
+              const itemColor = isFirst ? '#00ff41' : isHovered ? item.color : 'var(--color-text-slate)';
+              const descColor = isFirst ? '#33ff77' : isHovered ? 'var(--color-text-slate-light)' : 'var(--color-text-slate-dim)';
+              const btnBg = isFirst ? 'rgba(0, 255, 65, 0.05)' : isHovered ? `${item.color}08` : 'transparent';
+              const borderVal = isFirst ? '1px solid rgba(0, 255, 65, 0.45)' : isHovered ? `1px solid ${item.color}` : '1px solid rgba(70, 96, 120, 0.2)';
+              const badgeBg = isFirst ? 'rgba(0, 255, 65, 0.08)' : isHovered ? `${item.color}15` : 'transparent';
+
               return (
                 <button
                   key={item.id}
                   onClick={() => handleNav(item.id)}
                   onMouseEnter={() => setHoveredItem(item.id)}
                   onMouseLeave={() => setHoveredItem(null)}
+                  className="corner-container"
                   style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     padding: '12px 18px',
-                    background: isFirst ? 'rgba(0,255,65,0.06)' : isHovered ? 'rgba(112, 144, 160, 0.04)' : 'transparent',
+                    background: btnBg,
                     border: 'none',
                     borderBottom: '1px solid var(--color-border)',
                     cursor: 'pointer',
                     textAlign: 'left',
-                    transition: 'all 0.1s',
+                    transition: 'all 0.15s ease',
                     width: '100%',
                     outline: 'none',
                   }}
                 >
+                  {isFirst && <Corners color="#00ff41" />}
+                  {isHovered && <Corners color={item.color} />}
+                  
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <span style={{
                       fontFamily: 'var(--font-mono)',
                       fontSize: 13,
                       fontWeight: 'bold',
-                      color: isFirst ? '#00ff41' : 'var(--color-text-slate)',
+                      color: itemColor,
                       letterSpacing: 2,
                       display: 'flex',
                       alignItems: 'center',
+                      transition: 'color 0.15s ease'
                     }}>
-                      {isFirst ? '> ONLINE MATCH' : `  ${item.label}`}
+                      {isFirst ? `> ${item.label}` : `  ${item.label}`}
                     </span>
-                    <span style={{ fontSize: 10, color: isFirst ? '#33ff77' : 'var(--color-text-slate-dim)', marginTop: 2, paddingLeft: 14 }}>
+                    <span style={{ fontSize: 10, color: descColor, marginTop: 2, paddingLeft: 14, transition: 'color 0.15s ease' }}>
                       {item.desc}
                     </span>
                   </div>
                   <div style={{
                     fontFamily: 'var(--font-mono)', fontSize: 10,
-                    color: isFirst ? '#00ff41' : 'var(--color-text-slate-dim)',
-                    border: `1px solid ${isFirst ? 'rgba(0,255,65,0.4)' : 'rgba(70,96,120,0.25)'}`,
+                    color: itemColor,
+                    border: borderVal,
                     padding: '2px 8px',
                     letterSpacing: 1,
-                    background: isFirst ? 'rgba(0,255,65,0.08)' : 'transparent',
+                    background: badgeBg,
+                    transition: 'all 0.15s ease',
                   }}>
                     {isFirst ? '[ ENTER ]' : '[ SELECT ]'}
                   </div>
@@ -379,13 +410,14 @@ Width = 0.3`}
           </div>
 
           {/* Quick Reference */}
-          <div style={{
+          <div className="corner-container" style={{
             border: '1px solid var(--color-border)',
             background: 'rgba(10, 15, 30, 0.4)',
             padding: '10px 16px',
             width: '100%',
             position: 'relative',
           }}>
+            <Corners color="rgba(112, 144, 160, 0.2)" />
             <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ QUICK REFERENCE</div>
             <div style={{
               display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 20px',
@@ -427,11 +459,12 @@ Width = 0.3`}
         <div style={{
           display: 'flex', flexDirection: 'column',
           overflow: 'hidden',
-          background: 'rgba(10, 15, 30, 0.4)',
+          background: 'rgba(10, 15, 30, 0.45)',
           justifyContent: 'space-between',
         }}>
           {/* Player Profile */}
-          <div style={{ borderBottom: '1px solid var(--color-border)', padding: '10px 14px' }}>
+          <div className="corner-container" style={{ borderBottom: '1px solid var(--color-border)', padding: '10px 14px' }}>
+            <Corners color="rgba(112, 144, 160, 0.15)" />
             <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 8, fontFamily: 'var(--font-mono)' }}>▷ PLAYER PROFILE</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 8 }}>
               <div>
@@ -456,7 +489,8 @@ Width = 0.3`}
           </div>
 
           {/* System Status */}
-          <div style={{ borderBottom: '1px solid var(--color-border)', padding: '10px 14px' }}>
+          <div className="corner-container" style={{ borderBottom: '1px solid var(--color-border)', padding: '10px 14px' }}>
+            <Corners color="rgba(112, 144, 160, 0.15)" />
             <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ SYSTEM STATUS</div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontFamily: 'var(--font-mono)', lineHeight: 1.8 }}>
               <span style={{ color: 'var(--color-text-slate-dim)' }}>NODE</span>
@@ -471,7 +505,8 @@ Width = 0.3`}
           </div>
 
           {/* Battle Log */}
-          <div style={{ padding: '10px 14px', flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div className="corner-container" style={{ padding: '10px 14px', flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <Corners color="rgba(112, 144, 160, 0.15)" />
             <div>
               <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ BATTLE LOG</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -495,7 +530,7 @@ Width = 0.3`}
           </div>
 
           {/* Tips Section (Bottom Right) */}
-          <div style={{
+          <div className="corner-container" style={{
             borderTop: '1px solid var(--color-border)',
             padding: '10px 14px',
             background: 'rgba(10, 15, 30, 0.6)',
@@ -504,6 +539,8 @@ Width = 0.3`}
             gap: 12,
             flexShrink: 0,
           }}>
+            <Corners color="rgba(226, 0, 168, 0.2)" />
+            
             {/* Custom Pixel avatar SVG */}
             <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
               <svg width="34" height="34" viewBox="0 0 16 16" style={{ fill: 'currentColor', color: '#e200a8', filter: 'drop-shadow(0 0 2px rgba(226,0,168,0.3))' }}>

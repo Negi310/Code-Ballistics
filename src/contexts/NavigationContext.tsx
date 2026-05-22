@@ -26,7 +26,7 @@ export interface ScreenParams {
     characterId: string;
     bulletCode: string;
   };
-  view?: 'SCRIPT' | 'PAINT';
+  view?: 'SCRIPT' | 'PAINT' | 'DASHBOARD';
 }
 
 interface NavigationState {
