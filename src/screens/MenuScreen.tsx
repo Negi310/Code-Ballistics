@@ -107,7 +107,7 @@ const MenuScreen = () => {
             fontFamily: 'var(--font-mono)',
           }}>
             <span>▷ LOADOUT / CODE SLOTS</span>
-            <span style={{ color: '#00ff41' }}>3/3</span>
+            <span style={{ color: 'var(--color-text-slate)' }}>3/3</span>
           </div>
 
           {/* Slots List */}
@@ -359,7 +359,7 @@ Width = 0.3`}
                     }}>
                       {isFirst ? '> ONLINE MATCH' : `  ${item.label}`}
                     </span>
-                    <span style={{ fontSize: 10, color: isFirst ? '#005015' : 'var(--color-text-slate-dim)', marginTop: 2, paddingLeft: 14 }}>
+                    <span style={{ fontSize: 10, color: isFirst ? '#33ff77' : 'var(--color-text-slate-dim)', marginTop: 2, paddingLeft: 14 }}>
                       {item.desc}
                     </span>
                   </div>
@@ -506,7 +506,7 @@ Width = 0.3`}
           }}>
             {/* Custom Pixel avatar SVG */}
             <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-              <svg width="34" height="34" viewBox="0 0 16 16" style={{ fill: 'currentColor', color: '#00ff41', filter: 'drop-shadow(0 0 2px rgba(0,255,65,0.3))' }}>
+              <svg width="34" height="34" viewBox="0 0 16 16" style={{ fill: 'currentColor', color: '#e200a8', filter: 'drop-shadow(0 0 2px rgba(226,0,168,0.3))' }}>
                 <rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1" />
                 <rect x="2" y="5" width="1" height="6" fill="currentColor" />
                 <rect x="13" y="5" width="1" height="6" fill="currentColor" />
