@@ -125,28 +125,25 @@ body::after {
   z-index: 10000;
   pointer-events: none;
   background: 
-    /* 物理ベゼル枠の立体感を強調しつつ、画面端の文字視認性を両立するグラデーション */
+    /* 物理ベゼル枠境界のごく薄い影（見やすさ最優先のため暗化グラデーションをほぼ完全廃止） */
     radial-gradient(
       circle at center, 
-      transparent 62%, 
-      rgba(3, 5, 10, 0.1) 75%, 
-      rgba(3, 5, 10, 0.45) 90%, 
-      rgba(3, 5, 10, 0.7) 98%,
+      transparent 90%, 
+      rgba(3, 5, 10, 0.35) 97%, 
       #03050a 100%
     ),
-    /* ブラウン管ガラスの奥深い球面反射光・グレア（球面に沿うように微調整） */
+    /* ブラウン管ガラスの奥深い球面反射光・グレア（球面に沿う質感は維持） */
     radial-gradient(
       circle at 50% 12%, 
       rgba(255, 255, 255, 0.05) 0%, 
-      rgba(255, 255, 255, 0) 55%
+      rgba(255, 255, 255, 0) 50%
     );
-  /* インセットシャドウを調整 */
+  /* インセットシャドウを極限まで薄くし、周辺の文字の明るさと可読性を最大化 */
   box-shadow: 
-    inset 0 0 40px rgba(0, 0, 0, 0.5),
-    inset 0 0 100px rgba(0, 0, 0, 0.3),
-    inset 0 0 180px rgba(0, 255, 65, 0.01);
-  /* 蛍光体が発光しているようなにじみ（ブルーム）とごく僅かなアナログぼかしを表現 */
-  backdrop-filter: contrast(1.04) brightness(1.07) saturate(1.01) blur(0.28px);
+    inset 0 0 15px rgba(0, 0, 0, 0.4),
+    inset 0 0 30px rgba(0, 0, 0, 0.2);
+  /* 蛍光体にじみ表現（ブルーム）とごく僅かなアナログぼかしを表現 */
+  backdrop-filter: contrast(1.02) brightness(1.05) saturate(1.01) blur(0.2px);
 }
 
 @keyframes crt-flicker {
@@ -169,12 +166,12 @@ body::after {
 }
 
 @keyframes crt-jitter {
-  0% { transform: perspective(1200px) rotateX(1.5deg) rotateY(-0.1deg) translate3d(0.3px, 0.1px, 0) scale3d(0.985, 0.985, 1); }
-  20% { transform: perspective(1200px) rotateX(1.5deg) rotateY(0.1deg) translate3d(-0.3px, -0.1px, 0) scale3d(0.986, 0.986, 1); }
-  40% { transform: perspective(1200px) rotateX(1.5deg) rotateY(-0.15deg) translate3d(0.4px, -0.3px, 0) scale3d(0.984, 0.984, 1); }
-  60% { transform: perspective(1200px) rotateX(1.5deg) rotateY(0.15deg) translate3d(-0.4px, 0.3px, 0) scale3d(0.985, 0.985, 1); }
-  80% { transform: perspective(1200px) rotateX(1.5deg) rotateY(-0.05deg) translate3d(0.2px, 0.4px, 0) scale3d(0.986, 0.986, 1); }
-  100% { transform: perspective(1200px) rotateX(1.5deg) rotateY(0.05deg) translate3d(-0.2px, -0.2px, 0) scale3d(0.985, 0.985, 1); }
+  0% { transform: perspective(800px) rotateX(3.8deg) rotateY(-0.4deg) translate3d(0.5px, 0.2px, 0) scale3d(0.985, 0.985, 1); }
+  20% { transform: perspective(800px) rotateX(3.8deg) rotateY(0.4deg) translate3d(-0.5px, -0.2px, 0) scale3d(0.987, 0.987, 1); }
+  40% { transform: perspective(800px) rotateX(3.8deg) rotateY(-0.6deg) translate3d(0.7px, -0.4px, 0) scale3d(0.983, 0.983, 1); }
+  60% { transform: perspective(800px) rotateX(3.8deg) rotateY(0.6deg) translate3d(-0.7px, 0.4px, 0) scale3d(0.985, 0.985, 1); }
+  80% { transform: perspective(800px) rotateX(3.8deg) rotateY(-0.2deg) translate3d(0.3px, 0.5px, 0) scale3d(0.987, 0.987, 1); }
+  100% { transform: perspective(800px) rotateX(3.8deg) rotateY(0.2deg) translate3d(-0.3px, -0.3px, 0) scale3d(0.985, 0.985, 1); }
 }
 
 /* ============================================================
@@ -196,48 +193,27 @@ body::after {
   
   /* 3D レンダリングコンテキストの構築 */
   transform-style: preserve-3d;
-  perspective: 1200px;
+  perspective: 800px;
   
   /* 電気的ジッターアニメーション crt-jitter を screenFadeIn と並行して適用 */
   animation: screenFadeIn 0.3s ease forwards, crt-jitter 0.09s infinite;
   font-family: var(--font-mono);
   
-  /* 立体的なベゼルの落とし込み影とインセット影を適度に和らげる */
+  /* 立体的なベゼルの落とし込み影を強化し、画面の「樽型クリップ形状」を極めてシャープに際立たせる */
   box-shadow: 
-    0 15px 35px rgba(0, 0, 0, 0.95), /* 外枠への落とし込み影 */
-    inset 0 0 50px rgba(0, 0, 0, 0.8), /* 画面内側の湾曲シャドウ */
-    inset 0 0 100px rgba(0, 255, 65, 0.015); /* 蛍光体のほのかなグロー */
+    0 15px 45px rgba(0, 0, 0, 0.98), /* 外枠への強力な落とし込み影 */
+    0 0 0 2px rgba(112, 144, 160, 0.12), /* 物理ベゼルの内側エッジハイライト */
+    inset 0 0 20px rgba(0, 0, 0, 0.6), /* 画面内側の極薄エッジ影（見やすさ最優先で大幅縮小） */
+    inset 0 0 60px rgba(0, 255, 65, 0.005); /* 蛍光体のほのかな微細グロー */
   
   /* borderはclip-pathで削られるため不要。body::afterのベゼルグラデーションがシームレスな枠線を形成 */
   border: none;
   transition: transform var(--transition-slow);
 }
 
-/* 脳に「球体」と錯覚させる極上のインセットシャドウと球状ビネット */
+/* 脳に「球体」と錯覚させる極上のインセットシャドウと球状ビネット（見やすさ最優先のため一旦完全に無効化） */
 .screen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none; /* UI判定（クリック等）を決して邪魔しない */
-  z-index: 9999;
-  
-  /* 画面中央は明るく透明に保ちつつ、四隅に向かって急勾配で暗くなる球状グラデーション */
-  background: radial-gradient(
-    circle at center,
-    rgba(13, 19, 38, 0) 45%,
-    rgba(3, 5, 10, 0.12) 65%,
-    rgba(3, 5, 10, 0.42) 85%,
-    rgba(3, 5, 10, 0.78) 96%,
-    rgba(3, 5, 10, 0.95) 100%
-  );
-  
-  /* 球面ガラスの奥行き感を与える多重インセットシャドウ */
-  box-shadow: 
-    inset 0 0 80px rgba(0, 0, 0, 0.75),
-    inset 0 0 160px rgba(0, 0, 0, 0.5),
-    inset 0 0 320px rgba(0, 0, 0, 0.3);
-    
-  mix-blend-mode: multiply; /* 画面描画コンテンツと美しく乗算合成 */
+  display: none;
 }
 
 .screen--scrollable {
