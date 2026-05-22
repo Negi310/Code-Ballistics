@@ -7,6 +7,19 @@
     <title>code-ballistics</title>
   </head>
   <body>
+    <!-- CRT ブラウン管樽型歪み用のSVG物理クリッピングパスの定義 -->
+    <svg width="0" height="0" style="position: absolute; pointer-events: none;">
+      <defs>
+        <clipPath id="crt-curve" clipPathUnits="objectBoundingBox">
+          <!-- 四辺が滑らかに外側へ膨らみ、四隅が丸みを帯びて引き締まる樽型形状 -->
+          <path d="M 0.02,0.02 
+                   Q 0.5,-0.01 0.98,0.02 
+                   Q 1.01,0.5 0.98,0.98 
+                   Q 0.5,1.01 0.02,0.98 
+                   Q -0.01,0.5 0.02,0.02 Z" />
+        </clipPath>
+      </defs>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
