@@ -27,7 +27,7 @@ const battleLog = [
 const quickRef = [
   { name: 'Enemy.X',  desc: '敵のX座標（0-1）' },
   { name: 'Enemy.Y',  desc: '敵のY座標（0-1）' },
-  { name: 'Enemy.HP', desc: '敵のHP（推論）' },
+  { name: 'Enemy.HP', desc: '敵のHP（数値）' },
   { name: 'Self.X',   desc: '自機のX座標（0-1）' },
   { name: 'Self.Y',   desc: '自機のY座標（0-1）' },
   { name: 'Box.X',    desc: 'ボックスのX座標' },
@@ -44,12 +44,12 @@ const MenuScreen = () => {
   const playerName = '_Code_User';
 
   useEffect(() => {
-    const t = setInterval(() => setPing(Math.floor(Math.random() * 20) + 8), 3000);
+    const t = setInterval(() => setPing(Math.floor(Math.random() * 8) + 9), 3000);
     return () => clearInterval(t);
   }, []);
 
   const handleNav = (id: string) => {
-    if (id === 'online')   navigate('charSelect', { mode: 'online' });
+    if (id === 'online')        navigate('charSelect', { mode: 'online' });
     else if (id === 'offline')  navigate('charSelect', { mode: 'offline' });
     else if (id === 'editor')   navigate('editor');
     else if (id === 'settings') navigate('settings');
@@ -57,7 +57,7 @@ const MenuScreen = () => {
   };
 
   return (
-    <div className="screen" style={{ justifyContent: 'flex-start', overflowY: 'auto' }}>
+    <div className="screen" style={{ justifyContent: 'flex-start', overflow: 'hidden', height: '100vh', width: '100vw', background: '#000700' }}>
       <div className="bg-grid" />
       <div className="bg-vignette" />
 
@@ -65,16 +65,17 @@ const MenuScreen = () => {
       <div style={{
         width: '100%', zIndex: 2,
         borderBottom: '1px solid rgba(0,255,65,0.15)',
-        background: '#000d00',
-        padding: '5px 16px',
+        background: '#000700',
+        padding: '6px 16px',
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        fontFamily: 'var(--font-mono)', fontSize: 10, color: '#005015',
+        fontFamily: 'var(--font-mono)', fontSize: 11, color: '#005015',
         flexShrink: 0,
       }}>
         <span>user@terminal:~//</span>
-        <span style={{ color: '#00a827' }}>v0.3.7_alpha</span>
-        <div style={{ display: 'flex', gap: 16 }}>
-          <span>⊞</span><span>⚙</span><span>⏻</span>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button className="header-btn" title="terminal">&gt;_</button>
+          <button className="header-btn" title="settings">⚙</button>
+          <button className="header-btn" title="shutdown">⏻</button>
         </div>
       </div>
 
@@ -84,107 +85,247 @@ const MenuScreen = () => {
         width: '100%',
         flex: 1,
         display: 'grid',
-        gridTemplateColumns: '220px 1fr 240px',
-        gridTemplateRows: '1fr auto',
+        gridTemplateColumns: '260px 1fr 280px',
+        gridTemplateRows: '1fr',
         minHeight: 0,
+        overflow: 'hidden',
       }}>
 
-        {/* ─── LEFT: Code Slots ─── */}
+        {/* ─── LEFT COLUMN ─── */}
         <div style={{
           borderRight: '1px solid rgba(0,255,65,0.12)',
           display: 'flex', flexDirection: 'column',
           overflow: 'hidden',
+          background: 'rgba(0,5,0,0.4)',
         }}>
+          {/* Header */}
           <div style={{
-            padding: '8px 12px',
+            padding: '10px 12px',
             borderBottom: '1px solid rgba(0,255,65,0.1)',
             fontSize: 10, color: '#00a827', letterSpacing: 2,
             display: 'flex', justifyContent: 'space-between',
+            fontFamily: 'var(--font-mono)',
           }}>
             <span>▷ LOADOUT / CODE SLOTS</span>
             <span style={{ color: '#00ff41' }}>3/3</span>
           </div>
+
+          {/* Slots List */}
           <div style={{ flex: 1, overflowY: 'auto', padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {[1, 2, 3].map(n => {
-              const configs = [
-                { name: 'LIGHT SHOT', cost: '0.3', lines: 20, code: 'if (Enemy.X < 0.3) {\n  Dir = 1\n} else {\n  Dir = -1\n}\nSpd = 8\nDmg = 20' },
-                { name: 'HOMING SHOT', cost: '1.2', lines: 67, code: 'Dx = Enemy.X - Self.X\nDy = Enemy.Y - Self.Y\nif (abs(Dx) > 0.2) {\n  Dir = sign(Dx)\n} else {\n  Dir = sign(Dx)\n}\nSpd = 4\nDmg = 80' },
-                { name: 'PIERCING LASER', cost: '2.1', lines: 89, code: 'if (Box.HP < 50) {\n  Power = 120\n} else {\n  Power = 60\n}\nPierce = 3\nWidth = 0.3' },
-              ][n - 1];
-              return (
-                <div key={n} style={{
-                  border: '1px solid rgba(0,255,65,0.15)',
-                  background: '#010901',
-                  padding: '8px 10px',
-                  fontSize: 10, fontFamily: 'var(--font-mono)',
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <span style={{ color: '#00ff41' }}>0{n} {configs.name}</span>
-                    <span style={{ color: '#ffb700' }}>COST {configs.cost}</span>
-                  </div>
-                  <pre style={{
-                    margin: 0, fontSize: 9, lineHeight: 1.6,
-                    color: '#00a827', overflow: 'hidden',
-                    maxHeight: 80, fontFamily: 'var(--font-mono)',
-                  }}>{configs.code}</pre>
-                  <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', color: '#005015' }}>
-                    <span>// {configs.lines} lines</span>
-                    <span style={{ fontSize: 8 }}>{'█'.repeat(Math.floor(parseFloat(configs.cost) * 6))}{'░'.repeat(12 - Math.floor(parseFloat(configs.cost) * 6))}</span>
-                    <span style={{ border: '1px solid rgba(0,255,65,0.2)', padding: '0 4px', color: '#00a827' }}>✎</span>
-                  </div>
-                </div>
-              );
-            })}
+            
+            {/* Slot 01: LIGHT SHOT */}
+            <div className="slot-container slot-green">
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
+                <span style={{ color: '#00ff41', fontWeight: 'bold' }}>01 LIGHT SHOT</span>
+                <span style={{ color: '#00ff41', fontSize: 9 }}>COST 0.3</span>
+              </div>
+              <pre style={{
+                margin: 0, fontSize: 9, lineHeight: 1.4,
+                color: '#00a827', overflow: 'hidden',
+                maxHeight: 120, fontFamily: 'var(--font-mono)',
+              }}>
+{`if (Enemy.X < 0.3) {
+  Dir = 1
+} else {
+  Dir = -1
+}
+Spd = 8
+Dmg = 20`}
+              </pre>
+              <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#005015' }}>
+                <span style={{ fontSize: 9 }}>// 28 lines</span>
+                <span style={{ fontSize: 8, color: '#00ff41', letterSpacing: '0px' }}>██████████░░░░░░░░░░</span>
+                <span style={{ color: '#00ff41', display: 'inline-flex', alignItems: 'center' }}>
+                  <svg width="10" height="10" viewBox="0 0 12 12" style={{ stroke: 'currentColor', fill: 'none' }}>
+                    <path d="M2 1H1v1 M1 10v1h1 M10 11h1v-1 M11 2V1h-1" strokeWidth="1.5" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            {/* Slot 02: HOMING SHOT */}
+            <div className="slot-container slot-cyan">
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
+                <span style={{ color: '#00e5c8', fontWeight: 'bold' }}>02 HOMING SHOT</span>
+                <span style={{ color: '#00e5c8', fontSize: 9 }}>COST 1.2</span>
+              </div>
+              <pre style={{
+                margin: 0, fontSize: 9, lineHeight: 1.4,
+                color: '#00a8aa', overflow: 'hidden',
+                maxHeight: 120, fontFamily: 'var(--font-mono)',
+              }}>
+{`Dx = Enemy.X - Self.X
+Dy = Enemy.Y - Self.Y
+if (abs(Dx) < 0.2) {
+  Dir = sign(Dy)
+} else {
+  Dir = sign(Dx)
+}
+Spd = 4
+Dmg = 80`}
+              </pre>
+              <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#005015' }}>
+                <span style={{ fontSize: 9 }}>// 67 lines</span>
+                <span style={{ fontSize: 8, color: '#00e5c8', letterSpacing: '0px' }}>████████████████░░░░</span>
+                <span style={{ color: '#00e5c8', display: 'inline-flex', alignItems: 'center' }}>
+                  <svg width="10" height="10" viewBox="0 0 12 12" style={{ stroke: 'currentColor', fill: 'none' }}>
+                    <path d="M2 1H1v1 M1 10v1h1 M10 11h1v-1 M11 2V1h-1" strokeWidth="1.5" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            {/* Slot 03: PIERCING LASER */}
+            <div className="slot-container slot-purple">
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
+                <span style={{ color: '#e200a8', fontWeight: 'bold' }}>03 PIERCING LASER</span>
+                <span style={{ color: '#e200a8', fontSize: 9 }}>COST 2.1</span>
+              </div>
+              <pre style={{
+                margin: 0, fontSize: 9, lineHeight: 1.4,
+                color: '#aa0088', overflow: 'hidden',
+                maxHeight: 120, fontFamily: 'var(--font-mono)',
+              }}>
+{`if (Box.HP < 50) {
+  Power = 120
+} else {
+  Power = 60
+}
+Pierce = 3
+Width = 0.3`}
+              </pre>
+              <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#005015' }}>
+                <span style={{ fontSize: 9 }}>// 89 lines</span>
+                <span style={{ fontSize: 8, color: '#e200a8', letterSpacing: '0px' }}>██████████████████░░</span>
+                <span style={{ color: '#e200a8', display: 'inline-flex', alignItems: 'center' }}>
+                  <svg width="10" height="10" viewBox="0 0 12 12" style={{ stroke: 'currentColor', fill: 'none' }}>
+                    <path d="M2 1H1v1 M1 10v1h1 M10 11h1v-1 M11 2V1h-1" strokeWidth="1.5" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            {/* Code Editor Button */}
             <button
               className="neon-btn"
-              style={{ width: '100%', fontSize: 10, marginTop: 4 }}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                width: '100%',
+                padding: '10px 14px',
+                fontSize: 11,
+                marginTop: 4,
+              }}
               onClick={() => navigate('editor')}
             >
-              CODE EDITOR
+              <span>CODE EDITOR</span>
+              <span style={{ fontSize: 10, color: 'rgba(0,255,65,0.4)' }}>[ ⋮ ]</span>
             </button>
           </div>
 
           {/* Terminal Feed */}
           <div style={{
-            borderTop: '1px solid rgba(0,255,65,0.1)',
-            padding: 8,
+            borderTop: '1px solid rgba(0,255,65,0.12)',
+            padding: '10px 12px',
+            background: 'rgba(0,3,0,0.6)',
+            flexShrink: 0,
           }}>
-            <div style={{ fontSize: 9, color: '#005015', marginBottom: 4, letterSpacing: 1 }}>▷ TERMINAL FEED</div>
-            <div style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: '#00a827', lineHeight: 1.8 }}>
+            <div style={{ fontSize: 9, color: '#005015', marginBottom: 6, letterSpacing: 2, fontFamily: 'var(--font-mono)' }}>▷ TERMINAL FEED</div>
+            <div style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: '#00a827', lineHeight: 1.7 }}>
               <div><span style={{ color: '#00ff41' }}>[INFO]</span> Secure connection established.</div>
-              <div><span style={{ color: '#00ff41' }}>[INFO]</span> Welcome to CODE: Ballistics</div>
+              <div><span style={{ color: '#00ff41' }}>[INFO]</span> Welcome to CODE: Ballistics.</div>
               <div><span style={{ color: '#00e5c8' }}>[HINT]</span> Use the editor to write your bullet logic.</div>
-              <div style={{ color: '#00ff41' }}>...▌</div>
+              <div style={{ display: 'flex', alignItems: 'center', color: '#00ff41' }}>...<span className="blink-caret" /></div>
             </div>
           </div>
         </div>
 
-        {/* ─── CENTER: Title + Menu ─── */}
+        {/* ─── CENTER COLUMN ─── */}
         <div style={{
           display: 'flex', flexDirection: 'column',
           borderRight: '1px solid rgba(0,255,65,0.12)',
+          padding: '16px 24px 12px',
+          overflow: 'hidden',
+          justifyContent: 'space-between',
         }}>
-          {/* Big title */}
-          <div style={{ padding: '32px 40px 16px', textAlign: 'center' }}>
-            <pre style={{
-              fontFamily: 'var(--font-title)',
-              fontSize: 'clamp(48px, 6vw, 80px)',
-              lineHeight: 1.0,
-              color: '#00ff41',
-              textShadow: '0 0 20px rgba(0,255,65,0.4)',
-              margin: 0,
-              letterSpacing: 4,
-            }}>{`CODE:\nBALLISTICS`}</pre>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#00a827', marginTop: 6, letterSpacing: 3 }}>
-              // プログラムで戦え。
+          {/* Top header spacing and version */}
+          <div style={{ display: 'flex', justifyContent: 'flex-start', color: '#00ff41', fontSize: 11, fontFamily: 'var(--font-mono)', opacity: 0.8 }}>
+            v0.3.7_alpha
+          </div>
+
+          {/* Main Title and Vectors Block */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '12px 0' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
+                <pre style={{
+                  fontFamily: 'var(--font-title)',
+                  fontSize: 'clamp(44px, 5.5vw, 68px)',
+                  lineHeight: '0.9',
+                  color: '#00ff41',
+                  textShadow: '0 0 16px rgba(0,255,65,0.3)',
+                  margin: 0,
+                  letterSpacing: 2,
+                }}>{`CODE:`}</pre>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#00a827' }}>// プログラムで戦え。</span>
+              </div>
+              <pre style={{
+                fontFamily: 'var(--font-title)',
+                fontSize: 'clamp(44px, 5.5vw, 68px)',
+                lineHeight: '0.9',
+                color: '#00ff41',
+                textShadow: '0 0 16px rgba(0,255,65,0.3)',
+                margin: 0,
+                letterSpacing: 2,
+              }}>{`BALLISTICS`}</pre>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#00a827', marginTop: 4, letterSpacing: 2 }}>
+                // 書け。試せ。撃て。
+              </div>
+            </div>
+
+            {/* Graphic Vectors (Purple spacecraft & torus topology) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              {/* Retro Purple Spacecraft SVG */}
+              <svg width="68" height="68" viewBox="0 0 64 64" style={{ filter: 'drop-shadow(0 0 4px rgba(226,0,168,0.4))' }}>
+                <path d="M32 6 L44 38 L32 30 L20 38 Z" stroke="#e200a8" strokeWidth="1.5" fill="rgba(226,0,168,0.05)" />
+                <path d="M32 30 L32 58" stroke="#e200a8" strokeWidth="1" strokeDasharray="2,2" />
+                <path d="M12 44 L20 38 M52 44 L44 38" stroke="#e200a8" strokeWidth="1.5" />
+                <path d="M32 6 L32 30" stroke="#e200a8" strokeWidth="1" />
+                <circle cx="32" cy="30" r="2.5" fill="#e200a8" />
+                <path d="M32 16 A 14 14 0 0 1 42 26" stroke="#e200a8" strokeWidth="0.8" strokeDasharray="1,2" fill="none" />
+                <path d="M32 16 A 14 14 0 0 0 22 26" stroke="#e200a8" strokeWidth="0.8" strokeDasharray="1,2" fill="none" />
+              </svg>
+
+              {/* Torus Topology SVG */}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                <span style={{ fontSize: 8, color: '#e200a8', fontFamily: 'var(--font-mono)', opacity: 0.8 }}>/* topology: torus */</span>
+                <svg width="50" height="50" viewBox="0 0 50 50" style={{ stroke: '#e200a8', strokeWidth: 1, fill: 'none' }}>
+                  <rect x="5" y="5" width="40" height="40" stroke="rgba(226,0,168,0.4)" strokeWidth="1" />
+                  <path d="M20 5 L30 5 M27 2 L30 5 L27 8" />
+                  <path d="M20 45 L30 45 M27 42 L30 45 L27 48" />
+                  <path d="M5 20 L5 30 M2 23 L5 20 L8 23" />
+                  <path d="M5 23 L5 33 M2 26 L5 23 L8 26" />
+                  <path d="M45 20 L45 30 M42 23 L45 20 L48 23" />
+                  <path d="M45 23 L45 33 M42 26 L45 23 L48 26" />
+                  <path d="M15 25 L35 25 M32 22 L35 25 L32 28 M18 22 L15 25 L18 28" stroke="rgba(226,0,168,0.4)" />
+                  <path d="M25 15 L25 35 M22 32 L25 35 L28 32 M22 18 L25 15 L28 18" stroke="rgba(226,0,168,0.4)" />
+                </svg>
+              </div>
             </div>
           </div>
 
           {/* Menu items */}
-          <div style={{ padding: '0 24px', display: 'flex', flexDirection: 'column', gap: 1, flex: 1 }}>
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            border: '1px solid rgba(0, 255, 65, 0.15)',
+            background: 'rgba(0, 4, 0, 0.6)',
+            width: '100%',
+            overflow: 'hidden',
+          }}>
             {menuItems.map(item => {
               const isHovered = hoveredItem === item.id;
-              const isFirst = item.id === 'online';
+              const isFirst = item.id === 'online'; // Mockup selected state is ONLINE MATCH
               return (
                 <button
                   key={item.id}
@@ -193,33 +334,40 @@ const MenuScreen = () => {
                   onMouseLeave={() => setHoveredItem(null)}
                   style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '14px 20px',
-                    background: isHovered ? 'rgba(0,255,65,0.06)' : isFirst ? 'rgba(0,229,200,0.04)' : 'transparent',
-                    border: `1px solid ${isHovered ? (isFirst ? '#00e5c8' : '#00ff41') : 'rgba(0,255,65,0.12)'}`,
+                    padding: '12px 18px',
+                    background: isFirst ? 'rgba(0,255,65,0.06)' : isHovered ? 'rgba(0,255,65,0.04)' : 'transparent',
+                    border: 'none',
+                    borderBottom: '1px solid rgba(0,255,65,0.1)',
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition: 'all 0.1s',
+                    width: '100%',
+                    outline: 'none',
                   }}
                 >
-                  <div>
-                    <div style={{
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span style={{
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 14,
-                      color: isFirst ? '#00e5c8' : '#00ff41',
+                      fontSize: 13,
+                      fontWeight: 'bold',
+                      color: isFirst ? '#00ff41' : '#00a827',
                       letterSpacing: 2,
+                      display: 'flex',
+                      alignItems: 'center',
                     }}>
-                      {isHovered ? '> ' : '  '}{item.label}
-                    </div>
-                    <div style={{ fontSize: 11, color: '#00a827', marginTop: 2 }}>
+                      {isFirst ? '> ONLINE MATCH' : `  ${item.label}`}
+                    </span>
+                    <span style={{ fontSize: 10, color: '#005015', marginTop: 2, paddingLeft: isFirst ? 14 : 14 }}>
                       {item.desc}
-                    </div>
+                    </span>
                   </div>
                   <div style={{
-                    fontFamily: 'var(--font-mono)', fontSize: 11,
-                    color: isFirst ? '#00e5c8' : '#005015',
-                    border: `1px solid ${isFirst ? 'rgba(0,229,200,0.3)' : 'rgba(0,255,65,0.15)'}`,
-                    padding: '3px 10px',
+                    fontFamily: 'var(--font-mono)', fontSize: 10,
+                    color: isFirst ? '#00ff41' : '#005015',
+                    border: `1px solid ${isFirst ? 'rgba(0,255,65,0.4)' : 'rgba(0,255,65,0.12)'}`,
+                    padding: '2px 8px',
                     letterSpacing: 1,
+                    background: isFirst ? 'rgba(0,255,65,0.08)' : 'transparent',
                   }}>
                     {isFirst ? '[ ENTER ]' : '[ SELECT ]'}
                   </div>
@@ -230,54 +378,90 @@ const MenuScreen = () => {
 
           {/* Quick Reference */}
           <div style={{
-            borderTop: '1px solid rgba(0,255,65,0.1)',
-            padding: '10px 24px',
+            border: '1px solid rgba(0,255,65,0.15)',
+            background: 'rgba(0, 4, 0, 0.4)',
+            padding: '10px 16px',
+            width: '100%',
+            position: 'relative',
           }}>
-            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 6 }}>▷ QUICK REFERENCE</div>
+            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ QUICK REFERENCE</div>
             <div style={{
-              display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0 24px',
+              display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 20px',
               fontSize: 9, fontFamily: 'var(--font-mono)',
             }}>
-              {quickRef.map(r => (
-                <div key={r.name} style={{ display: 'flex', justifyContent: 'space-between', lineHeight: 1.8 }}>
-                  <span style={{ color: '#00a827' }}>{r.name}</span>
-                  <span style={{ color: '#005015' }}>{r.desc}</span>
-                </div>
-              ))}
-              <div style={{ color: '#004010', gridColumn: '1/-1' }}>... and more</div>
+              {/* Column 1 */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {quickRef.slice(0, 5).map(r => (
+                  <div key={r.name} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: '#00a827' }}>{r.name}</span>
+                    <span style={{ color: '#005015' }}>{r.desc}</span>
+                  </div>
+                ))}
+              </div>
+              {/* Column 2 */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {quickRef.slice(5, 10).map(r => (
+                  <div key={r.name} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: '#00a827' }}>{r.name}</span>
+                    <span style={{ color: '#005015' }}>{r.desc}</span>
+                  </div>
+                ))}
+              </div>
             </div>
+            <span style={{
+              position: 'absolute',
+              bottom: 6,
+              right: 12,
+              fontSize: 9,
+              color: '#005015',
+              fontFamily: 'var(--font-mono)',
+            }}>
+              ...and more
+            </span>
           </div>
         </div>
 
-        {/* ─── RIGHT: Profile + Status + Battle Log ─── */}
-        <div style={{ display: 'flex', flexDirection: 'column', fontSize: 11 }}>
+        {/* ─── RIGHT COLUMN ─── */}
+        <div style={{
+          display: 'flex', flexDirection: 'column',
+          overflow: 'hidden',
+          background: 'rgba(0,5,0,0.4)',
+          justifyContent: 'space-between',
+        }}>
           {/* Player Profile */}
-          <div style={{ borderBottom: '1px solid rgba(0,255,65,0.1)', padding: 12 }}>
-            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 8 }}>▷ PLAYER PROFILE</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, marginBottom: 8 }}>
+          <div style={{ borderBottom: '1px solid rgba(0,255,65,0.12)', padding: '10px 14px' }}>
+            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 8, fontFamily: 'var(--font-mono)' }}>▷ PLAYER PROFILE</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 8 }}>
               <div>
-                <div style={{ fontSize: 8, color: '#005015' }}>HANDLE</div>
-                <div style={{ color: '#00ff41', fontSize: 13 }}>{playerName}</div>
+                <div style={{ fontSize: 8, color: '#005015', fontFamily: 'var(--font-mono)' }}>HANDLE</div>
+                <div style={{ color: '#00ff41', fontSize: 13, fontFamily: 'var(--font-mono)', fontWeight: 'bold' }}>{playerName}</div>
               </div>
               <div>
-                <div style={{ fontSize: 8, color: '#005015' }}>RANK</div>
-                <div style={{ color: '#00a827', fontSize: 12 }}>UNRANKED</div>
+                <div style={{ fontSize: 8, color: '#005015', fontFamily: 'var(--font-mono)' }}>RANK</div>
+                <div style={{ color: '#00a827', fontSize: 12, fontFamily: 'var(--font-mono)' }}>UNRANKED</div>
               </div>
             </div>
-            <div style={{ fontSize: 8, color: '#005015', marginBottom: 4 }}>RATING</div>
-            <div style={{ color: '#00ff41', fontSize: 18, marginBottom: 4 }}>1000</div>
-            <div style={{ position: 'relative', height: 4, background: 'rgba(0,255,65,0.1)', marginBottom: 2 }}>
-              <div style={{ position: 'absolute', left: 0, top: 0, height: '100%', width: '50%', background: '#00ff41' }} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8, color: '#005015' }}>
-              <span>0</span><span>1000</span><span>2000</span>
+            <div style={{ fontSize: 8, color: '#005015', fontFamily: 'var(--font-mono)', marginBottom: 2 }}>RATING</div>
+            <div style={{ color: '#00ff41', fontSize: 18, fontFamily: 'var(--font-mono)', fontWeight: 'bold', lineHeight: 1 }}>1000</div>
+            
+            {/* Dotted scale rating bar */}
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#005015', marginTop: 6 }}>
+              <div style={{ letterSpacing: '1px', textAlign: 'center', marginBottom: 2 }}>|···|···|···|···|···|</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 4px', fontSize: 8 }}>
+                <span>0</span><span>1000</span><span>2000</span>
+              </div>
             </div>
           </div>
 
           {/* System Status */}
-          <div style={{ borderBottom: '1px solid rgba(0,255,65,0.1)', padding: 12 }}>
-            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 8 }}>▷ SYSTEM STATUS</div>
-            <TermRow label="NODE"     value="ONLINE ●" color="#00ff41" />
+          <div style={{ borderBottom: '1px solid rgba(0,255,65,0.12)', padding: '10px 14px' }}>
+            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ SYSTEM STATUS</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontFamily: 'var(--font-mono)', lineHeight: 1.8 }}>
+              <span style={{ color: '#005015' }}>NODE</span>
+              <span style={{ color: '#00ff41', display: 'flex', alignItems: 'center', gap: 6 }}>
+                ONLINE <span className="pulse-dot" />
+              </span>
+            </div>
             <TermRow label="PING"     value={`${ping}ms`} />
             <TermRow label="REGION"   value="ASIA (TOKYO)" />
             <TermRow label="PROTOCOL" value="STABLE" />
@@ -285,38 +469,65 @@ const MenuScreen = () => {
           </div>
 
           {/* Battle Log */}
-          <div style={{ padding: 12, flex: 1, overflow: 'hidden' }}>
-            <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 8 }}>▷ BATTLE LOG</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-              {battleLog.map((log, i) => (
-                <div key={i} style={{
-                  display: 'flex', justifyContent: 'space-between',
-                  fontSize: 10, fontFamily: 'var(--font-mono)',
-                  lineHeight: 1.9,
-                  borderBottom: '1px solid rgba(0,255,65,0.05)',
-                }}>
-                  <span style={{ color: '#005015' }}>[{log.time}]</span>
-                  <span style={{ color: '#00a827' }}>{log.opponent}</span>
-                  <span style={{ color: log.result === 'WIN' ? '#00ff41' : '#ff3131' }}>{log.result}</span>
-                </div>
-              ))}
+          <div style={{ padding: '10px 14px', flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ BATTLE LOG</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {battleLog.map((log, i) => (
+                  <div key={i} style={{
+                    display: 'flex', justifyContent: 'space-between',
+                    fontSize: 10, fontFamily: 'var(--font-mono)',
+                    lineHeight: 1.8,
+                    borderBottom: '1px solid rgba(0,255,65,0.04)',
+                  }}>
+                    <span style={{ color: '#005015' }}>[{log.time}]</span>
+                    <span style={{ color: '#00a827' }}>{log.opponent}</span>
+                    <span style={{ color: log.result === 'WIN' ? '#00ff41' : '#ff3131', fontWeight: 'bold' }}>{log.result}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div style={{ marginTop: 8, fontSize: 9, color: '#005015', textAlign: 'right' }}>[ MORE ] ↓</div>
+            <div style={{ fontSize: 9, color: '#005015', textAlign: 'right', fontFamily: 'var(--font-mono)', cursor: 'pointer', padding: '4px 0' }}>
+              [ MORE ] 🠗
+            </div>
           </div>
+
+          {/* Tips Section (Bottom Right) */}
+          <div style={{
+            borderTop: '1px solid rgba(0,255,65,0.12)',
+            padding: '10px 14px',
+            background: 'rgba(0,3,0,0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            flexShrink: 0,
+          }}>
+            {/* Custom Pixel avatar SVG */}
+            <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+              <svg width="34" height="34" viewBox="0 0 16 16" style={{ fill: 'currentColor', color: '#00ff41', filter: 'drop-shadow(0 0 2px rgba(0,255,65,0.3))' }}>
+                <rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1" />
+                <rect x="2" y="5" width="1" height="6" fill="currentColor" />
+                <rect x="13" y="5" width="1" height="6" fill="currentColor" />
+                <rect x="5" y="6" width="2" height="2" fill="currentColor" />
+                <rect x="9" y="6" width="2" height="2" fill="currentColor" />
+                <rect x="5" y="10" width="6" height="1" fill="currentColor" />
+                <rect x="7" y="1" width="2" height="2" fill="currentColor" />
+                <rect x="8" y="3" width="1" height="1" fill="currentColor" />
+              </svg>
+            </div>
+            {/* Tip Description */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontSize: 8, color: '#005015', fontFamily: 'var(--font-mono)', letterSpacing: 1.5, marginBottom: 2 }}>▷ TIPS</span>
+              <span style={{ fontSize: 9, color: '#00a827', fontFamily: 'var(--font-mono)', lineHeight: 1.4 }}>
+                左右の端は繋がっている。
+                <br />
+                敵の裏をかいて攻撃しよう。
+              </span>
+            </div>
+          </div>
+
         </div>
 
-        {/* ─── BOTTOM: Tips (spans last 2 cols) ─── */}
-        <div style={{
-          gridColumn: '2 / 4',
-          borderTop: '1px solid rgba(0,255,65,0.1)',
-          padding: '8px 24px',
-          display: 'flex', alignItems: 'center', gap: 16,
-        }}>
-          <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, flexShrink: 0 }}>▷ TIPS</div>
-          <div style={{ fontSize: 10, color: '#00a827', fontFamily: 'var(--font-mono)' }}>
-            左右の端は繋がっている。　弾の裏をかいて攻撃しよう。
-          </div>
-        </div>
       </div>
     </div>
   );
