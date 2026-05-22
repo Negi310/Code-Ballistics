@@ -541,3 +541,92 @@ body::before {
    HOVER-GLOW (legacy compat)
    ============================================================ */
 .hover-glow:hover { color: var(--color-green); }
+
+/* ============================================================
+   MENU SCREEN REDESIGN STYLES (#93)
+   ============================================================ */
+
+.header-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(0, 255, 65, 0.25);
+  background: transparent;
+  color: var(--color-green-dim);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: bold;
+  transition: all var(--transition-fast);
+}
+
+.header-btn:hover {
+  border-color: var(--color-green);
+  color: var(--color-green);
+  box-shadow: 0 0 8px rgba(0, 255, 65, 0.4);
+}
+
+.pulse-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-green);
+  box-shadow: 0 0 8px var(--color-green);
+  animation: pulse-dot 1.5s infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.blink-caret {
+  display: inline-block;
+  width: 7px;
+  height: 12px;
+  background-color: var(--color-green);
+  animation: blink-caret 1s step-end infinite;
+  vertical-align: middle;
+  margin-left: 2px;
+}
+
+@keyframes blink-caret {
+  50% { opacity: 0; }
+}
+
+/* Custom Multi-themed Slots */
+.slot-container {
+  border: 1px solid var(--slot-border);
+  background: #010901;
+  padding: 8px 10px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  transition: all var(--transition-fast);
+}
+
+.slot-container:hover {
+  border-color: var(--slot-border-hover);
+  box-shadow: 0 0 6px var(--slot-glow);
+}
+
+.slot-green {
+  --slot-border: rgba(0, 255, 65, 0.18);
+  --slot-border-hover: rgba(0, 255, 65, 0.4);
+  --slot-glow: rgba(0, 255, 65, 0.15);
+}
+
+.slot-cyan {
+  --slot-border: rgba(0, 229, 200, 0.18);
+  --slot-border-hover: rgba(0, 229, 200, 0.4);
+  --slot-glow: rgba(0, 229, 200, 0.15);
+}
+
+.slot-purple {
+  --slot-border: rgba(226, 0, 168, 0.18);
+  --slot-border-hover: rgba(226, 0, 168, 0.4);
+  --slot-glow: rgba(226, 0, 168, 0.15);
+}
+
