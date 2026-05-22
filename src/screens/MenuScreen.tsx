@@ -15,7 +15,7 @@ const Corners = ({ color }: { color?: string }) => (
 );
 
 const TermRow = ({ label, value, color }: { label: string; value: string; color?: string }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontFamily: 'var(--font-mono)', lineHeight: 1.8 }}>
+  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontFamily: 'var(--font-mono)', lineHeight: 1.8 }}>
     <span style={{ color: 'var(--color-text-slate-dim)' }}>{label}</span>
     <span style={{ color: color || 'var(--color-text-slate)' }}>{value}</span>
   </div>
@@ -24,8 +24,7 @@ const TermRow = ({ label, value, color }: { label: string; value: string; color?
 const menuItems = [
   { id: 'online',   label: 'ONLINE MATCH',     desc: '1vs1 リアルタイム対戦',   key: 'O', color: '#00ff41' },
   { id: 'offline',  label: 'OFFLINE PRACTICE', desc: 'CPUとの模擬戦',           key: 'P', color: '#00e5c8' },
-  { id: 'editor',   label: 'SANDBOX',          desc: '自由に弾を試す / テスト環境', key: 'S', color: '#ffb700' },
-  { id: 'database', label: 'DATABASE',         desc: 'API / 変数リファレンス',   key: 'D', color: '#b000ff' },
+  { id: 'editor',   label: 'EDITOR',           desc: 'コードの編集・カスタムペイント', key: 'E', color: '#ffb700' },
   { id: 'shop',     label: 'SHOP',             desc: '機体スキンやアイテムの購入', key: 'H', color: '#ff007f' },
 ];
 
@@ -35,19 +34,6 @@ const battleLog = [
   { time: '05/18 21:03', opponent: 'DEBUG_KING',   result: 'LOSE' },
   { time: '05/18 20:58', opponent: 'SYNAPSE_Z',    result: 'WIN' },
   { time: '05/18 20:45', opponent: 'PLAYER_7231',  result: 'WIN' },
-];
-
-const quickRef = [
-  { name: 'Enemy.X',  desc: '敵のX座標（0-1）' },
-  { name: 'Enemy.Y',  desc: '敵のY座標（0-1）' },
-  { name: 'Enemy.HP', desc: '敵のHP（数値）' },
-  { name: 'Self.X',   desc: '自機のX座標（0-1）' },
-  { name: 'Self.Y',   desc: '自機のY座標（0-1）' },
-  { name: 'Box.X',    desc: 'ボックスのX座標' },
-  { name: 'Box.HP',   desc: 'ボックスのHP' },
-  { name: 'Box.MaxHP',desc: 'ボックスの最大HP' },
-  { name: 'Time',     desc: '経過時間（秒）' },
-  { name: 'Phase',    desc: '試合のフェーズ（1-3）' },
 ];
 
 const MenuScreen = () => {
@@ -66,7 +52,6 @@ const MenuScreen = () => {
     if (id === 'online')        navigate('charSelect', { mode: 'online' });
     else if (id === 'offline')  navigate('charSelect', { mode: 'offline' });
     else if (id === 'editor')   navigate('editor');
-    else if (id === 'database') navigate('editor'); // reuse editor for now
     else if (id === 'shop')     navigate('shop');
   };
 
@@ -83,16 +68,16 @@ const MenuScreen = () => {
         width: '100%', zIndex: 2,
         borderBottom: '1px solid var(--color-border)',
         background: 'var(--color-bg-primary)',
-        padding: '6px 16px',
+        padding: '8px 20px',
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-text-slate-dim)',
+        fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-text-slate-dim)',
         flexShrink: 0,
       }}>
         <span>user@terminal:~//</span>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button className="header-btn" title="terminal" onClick={() => navigate('editor')}>&gt;_</button>
-          <button className="header-btn" title="settings" onClick={() => navigate('settings')}>⚙</button>
-          <button className="header-btn" title="shutdown" onClick={() => navigate('title')}>⏻</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="header-btn" style={{ fontSize: 13, padding: '4px 8px' }} title="terminal" onClick={() => navigate('editor')}>&gt;_</button>
+          <button className="header-btn" style={{ fontSize: 13, padding: '4px 8px' }} title="settings" onClick={() => navigate('settings')}>⚙</button>
+          <button className="header-btn" style={{ fontSize: 13, padding: '4px 8px' }} title="shutdown" onClick={() => navigate('title')}>⏻</button>
         </div>
       </div>
 
@@ -102,7 +87,7 @@ const MenuScreen = () => {
         width: '100%',
         flex: 1,
         display: 'grid',
-        gridTemplateColumns: '270px 1fr 290px',
+        gridTemplateColumns: '320px 1fr 340px',
         gridTemplateRows: '1fr',
         minHeight: 0,
         overflow: 'hidden',
@@ -119,9 +104,9 @@ const MenuScreen = () => {
           
           {/* Header */}
           <div style={{
-            padding: '10px 12px',
+            padding: '14px 16px',
             borderBottom: '1px solid var(--color-border)',
-            fontSize: 10, color: 'var(--color-text-slate-light)', letterSpacing: 2,
+            fontSize: 12, color: 'var(--color-text-slate-light)', letterSpacing: 2,
             display: 'flex', justifyContent: 'space-between',
             fontFamily: 'var(--font-mono)',
             background: 'rgba(10, 15, 30, 0.3)',
@@ -131,7 +116,7 @@ const MenuScreen = () => {
           </div>
 
           {/* Hangars List (シームレスにEditorへ移動可能) */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             {characters.map(char => {
               const customSkin = playerState.customSkins?.[char.id]?.pixelData as number[];
               const isAnomaly = char.id === 'anomaly';
@@ -152,7 +137,7 @@ const MenuScreen = () => {
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    padding: '10px 12px',
+                    padding: '14px 16px',
                     background: 'rgba(3, 6, 12, 0.8)',
                     border: '1px solid rgba(112, 144, 160, 0.15)',
                     cursor: 'pointer',
@@ -165,7 +150,6 @@ const MenuScreen = () => {
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = hColor;
                     e.currentTarget.style.boxShadow = `0 0 8px ${hColor}33`;
-                    // 子要素のコーナー色を変更するためにインラインで更新
                     const brackets = e.currentTarget.querySelectorAll('.corner-bracket');
                     brackets.forEach(b => (b as HTMLElement).style.borderColor = hColor);
                   }}
@@ -179,18 +163,18 @@ const MenuScreen = () => {
                   <Corners color="rgba(112, 144, 160, 0.15)" />
                   
                   {/* Top: Name & Designation */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginBottom: 6, alignItems: 'center' }}>
-                    <span style={{ color: hColor, fontWeight: 'bold', fontSize: 11, letterSpacing: 1, fontFamily: 'var(--font-mono)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginBottom: 8, alignItems: 'center' }}>
+                    <span style={{ color: hColor, fontWeight: 'bold', fontSize: 13, letterSpacing: 1, fontFamily: 'var(--font-mono)' }}>
                       &gt; {char.name.toUpperCase()}
                     </span>
-                    <span style={{ color: 'var(--color-text-slate-dim)', fontSize: 8, border: '1px solid rgba(112, 144, 160, 0.2)', padding: '0 4px', scale: '0.9' }}>HANGAR</span>
+                    <span style={{ color: 'var(--color-text-slate-dim)', fontSize: 10, border: '1px solid rgba(112, 144, 160, 0.2)', padding: '1px 6px', scale: '0.9' }}>HANGAR</span>
                   </div>
 
                   {/* Body: Preview + Description & stats */}
-                  <div style={{ display: 'flex', gap: 10, width: '100%', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', gap: 14, width: '100%', alignItems: 'center' }}>
                     <div style={{
                       border: `1px solid rgba(112, 144, 160, 0.25)`,
-                      padding: 6,
+                      padding: 8,
                       background: 'rgba(3, 6, 12, 0.9)',
                       flexShrink: 0,
                       display: 'flex', alignItems: 'center', justifyContent: 'center'
@@ -199,28 +183,28 @@ const MenuScreen = () => {
                         shape={char.shape}
                         color={char.color}
                         pixelData={customSkin}
-                        size={32}
+                        size={48}
                       />
                     </div>
                     
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{
-                        margin: 0, fontSize: 9, color: 'var(--color-text-slate)',
+                        margin: 0, fontSize: 11, color: 'var(--color-text-slate)',
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                        marginBottom: 6, fontFamily: 'var(--font-mono)'
+                        marginBottom: 8, fontFamily: 'var(--font-mono)'
                       }}>
                         {char.description}
                       </p>
                       
                       {/* Stat mini bar gauge */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)', scale: '0.95', transformOrigin: 'left center' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)' }}>
                           <span>HP {hp}</span>
                           <span>SPD {spd}</span>
                           <span>ATK {pwr}</span>
                         </div>
                         <div style={{
-                          fontSize: 8, letterSpacing: '0.5px', color: hColor, opacity: 0.85,
+                          fontSize: 10, letterSpacing: '0.5px', color: hColor, opacity: 0.85,
                           fontFamily: 'var(--font-mono)', lineHeight: 1
                         }}>
                           {char.id === 'sentinel' && '████████████░░░░░░░░'}
@@ -240,13 +224,13 @@ const MenuScreen = () => {
           {/* Terminal Feed (Bottom Left) */}
           <div className="corner-container" style={{
             borderTop: '1px solid var(--color-border)',
-            padding: '10px 12px',
+            padding: '14px 16px',
             background: 'rgba(10, 15, 30, 0.55)',
             flexShrink: 0,
           }}>
             <Corners color="rgba(112, 144, 160, 0.15)" />
-            <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', marginBottom: 6, letterSpacing: 2, fontFamily: 'var(--font-mono)' }}>▷ TERMINAL FEED</div>
-            <div style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--color-text-slate)', lineHeight: 1.7 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-slate-dim)', marginBottom: 8, letterSpacing: 2, fontFamily: 'var(--font-mono)' }}>▷ TERMINAL FEED</div>
+            <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--color-text-slate)', lineHeight: 1.7 }}>
               <div><span style={{ color: '#00ff41' }}>[INFO]</span> Secure connection established.</div>
               <div><span style={{ color: '#00ff41' }}>[INFO]</span> Welcome to CODE: Ballistics.</div>
               <div><span style={{ color: '#00e5c8' }}>[HINT]</span> Use the editor to write your bullet logic.</div>
@@ -259,12 +243,13 @@ const MenuScreen = () => {
         <div style={{
           display: 'flex', flexDirection: 'column',
           borderRight: '1px solid var(--color-border)',
-          padding: '16px 20px 12px',
+          padding: '24px 30px 20px',
           overflow: 'hidden',
-          justifyContent: 'space-between',
+          justifyContent: 'center',
+          gap: 36,
         }}>
           {/* Top header spacing and version */}
-          <div style={{ display: 'flex', justifyContent: 'flex-start', color: 'var(--color-text-slate-dim)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-start', color: 'var(--color-text-slate-dim)', fontSize: 13, fontFamily: 'var(--font-mono)' }}>
             v0.3.7_alpha
           </div>
 
@@ -274,33 +259,33 @@ const MenuScreen = () => {
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
                 <pre style={{
                   fontFamily: 'var(--font-title)',
-                  fontSize: 'clamp(44px, 5.5vw, 68px)',
+                  fontSize: 'clamp(52px, 6.5vw, 80px)',
                   lineHeight: '0.9',
                   color: '#d2e5f0',
                   textShadow: '0 0 16px rgba(112, 176, 224, 0.2)',
                   margin: 0,
                   letterSpacing: 2,
                 }}>{`CODE:`}</pre>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#33ff77', fontWeight: 'bold' }}>// プログラムで戦え。</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: '#33ff77', fontWeight: 'bold' }}>// プログラムで戦え。</span>
               </div>
               <pre style={{
                 fontFamily: 'var(--font-title)',
-                fontSize: 'clamp(44px, 5.5vw, 68px)',
+                fontSize: 'clamp(52px, 6.5vw, 80px)',
                 lineHeight: '0.9',
                 color: '#d2e5f0',
                 textShadow: '0 0 16px rgba(112, 176, 224, 0.2)',
                 margin: 0,
                 letterSpacing: 2,
               }}>{`BALLISTICS`}</pre>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#33ff77', marginTop: 4, letterSpacing: 2, fontWeight: 'bold' }}>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: '#33ff77', marginTop: 6, letterSpacing: 2, fontWeight: 'bold' }}>
                 // 書け。試せ。撃て。
               </div>
             </div>
 
             {/* Graphic Vectors (Purple spacecraft & torus topology) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
               {/* Retro Purple Spacecraft SVG */}
-              <svg width="68" height="68" viewBox="0 0 64 64" style={{ filter: 'drop-shadow(0 0 4px rgba(226,0,168,0.4))' }}>
+              <svg width="82" height="82" viewBox="0 0 64 64" style={{ filter: 'drop-shadow(0 0 4px rgba(226,0,168,0.4))' }}>
                 <path d="M32 6 L44 38 L32 30 L20 38 Z" stroke="#e200a8" strokeWidth="1.5" fill="rgba(226,0,168,0.05)" />
                 <path d="M32 30 L32 58" stroke="#e200a8" strokeWidth="1" strokeDasharray="2,2" />
                 <path d="M12 44 L20 38 M52 44 L44 38" stroke="#e200a8" strokeWidth="1.5" />
@@ -311,9 +296,9 @@ const MenuScreen = () => {
               </svg>
 
               {/* Torus Topology SVG */}
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                <span style={{ fontSize: 8, color: '#e200a8', fontFamily: 'var(--font-mono)', opacity: 0.8 }}>/* topology: torus */</span>
-                <svg width="50" height="50" viewBox="0 0 50 50" style={{ stroke: '#e200a8', strokeWidth: 1, fill: 'none' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                <span style={{ fontSize: 10, color: '#e200a8', fontFamily: 'var(--font-mono)', opacity: 0.8 }}>/* topology: torus */</span>
+                <svg width="64" height="64" viewBox="0 0 50 50" style={{ stroke: '#e200a8', strokeWidth: 1, fill: 'none' }}>
                   <rect x="5" y="5" width="40" height="40" stroke="rgba(226,0,168,0.4)" strokeWidth="1" />
                   <path d="M20 5 L30 5 M27 2 L30 5 L27 8" />
                   <path d="M20 45 L30 45 M27 42 L30 45 L27 48" />
@@ -328,30 +313,29 @@ const MenuScreen = () => {
             </div>
           </div>
 
-          {/* Menu items (適正な幅に引き締め) */}
+          {/* Menu items (集約され大きくなった大判メニュー) */}
           <div className="corner-container" style={{
             display: 'flex',
             flexDirection: 'column',
             border: '1px solid var(--color-border)',
             background: 'rgba(10, 15, 30, 0.65)',
             width: '100%',
-            maxWidth: '430px',
+            maxWidth: '520px',
             alignSelf: 'center',
             overflow: 'hidden',
-            margin: '0 auto',
+            margin: '20px auto 0',
           }}>
             <Corners color="rgba(112, 144, 160, 0.25)" />
             
             {menuItems.map(item => {
               const isHovered = hoveredItem === item.id;
-              const isFirst = item.id === 'online'; // Mockup selected state is ONLINE MATCH
               
-              // 各項目に固有のテーマカラー
-              const itemColor = isFirst ? '#00ff41' : isHovered ? item.color : 'var(--color-text-slate)';
-              const descColor = isFirst ? '#33ff77' : isHovered ? 'var(--color-text-slate-light)' : 'var(--color-text-slate-dim)';
-              const btnBg = isFirst ? 'rgba(0, 255, 65, 0.05)' : isHovered ? `${item.color}08` : 'transparent';
-              const borderVal = isFirst ? '1px solid rgba(0, 255, 65, 0.45)' : isHovered ? `1px solid ${item.color}` : '1px solid rgba(70, 96, 120, 0.2)';
-              const badgeBg = isFirst ? 'rgba(0, 255, 65, 0.08)' : isHovered ? `${item.color}15` : 'transparent';
+              // ホバー時に固有のカラーを発光、それ以外はデフォルトスレート色
+              const itemColor = isHovered ? item.color : 'var(--color-text-slate)';
+              const descColor = isHovered ? 'var(--color-text-slate-light)' : 'var(--color-text-slate-dim)';
+              const btnBg = isHovered ? `${item.color}08` : 'transparent';
+              const borderVal = isHovered ? `1px solid ${item.color}` : '1px solid rgba(70, 96, 120, 0.2)';
+              const badgeBg = isHovered ? `${item.color}15` : 'transparent';
 
               return (
                 <button
@@ -362,7 +346,7 @@ const MenuScreen = () => {
                   className="corner-container"
                   style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '12px 18px',
+                    padding: '18px 24px',
                     background: btnBg,
                     border: 'none',
                     borderBottom: '1px solid var(--color-border)',
@@ -373,13 +357,12 @@ const MenuScreen = () => {
                     outline: 'none',
                   }}
                 >
-                  {isFirst && <Corners color="#00ff41" />}
                   {isHovered && <Corners color={item.color} />}
                   
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <span style={{
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 13,
+                      fontSize: 17,
                       fontWeight: 'bold',
                       color: itemColor,
                       letterSpacing: 2,
@@ -387,71 +370,26 @@ const MenuScreen = () => {
                       alignItems: 'center',
                       transition: 'color 0.15s ease'
                     }}>
-                      {isFirst ? `> ${item.label}` : `  ${item.label}`}
+                      {isHovered ? `> ${item.label}` : `  ${item.label}`}
                     </span>
-                    <span style={{ fontSize: 10, color: descColor, marginTop: 2, paddingLeft: 14, transition: 'color 0.15s ease' }}>
+                    <span style={{ fontSize: 12, color: descColor, marginTop: 4, paddingLeft: 16, transition: 'color 0.15s ease' }}>
                       {item.desc}
                     </span>
                   </div>
                   <div style={{
-                    fontFamily: 'var(--font-mono)', fontSize: 10,
+                    fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: itemColor,
                     border: borderVal,
-                    padding: '2px 8px',
+                    padding: '4px 12px',
                     letterSpacing: 1,
                     background: badgeBg,
                     transition: 'all 0.15s ease',
                   }}>
-                    {isFirst ? '[ ENTER ]' : '[ SELECT ]'}
+                    {isHovered ? '[ ENTER ]' : '[ SELECT ]'}
                   </div>
                 </button>
               );
             })}
-          </div>
-
-          {/* Quick Reference */}
-          <div className="corner-container" style={{
-            border: '1px solid var(--color-border)',
-            background: 'rgba(10, 15, 30, 0.4)',
-            padding: '10px 16px',
-            width: '100%',
-            position: 'relative',
-          }}>
-            <Corners color="rgba(112, 144, 160, 0.2)" />
-            <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ QUICK REFERENCE</div>
-            <div style={{
-              display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 20px',
-              fontSize: 9, fontFamily: 'var(--font-mono)',
-            }}>
-              {/* Column 1 */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {quickRef.slice(0, 5).map(r => (
-                  <div key={r.name} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--color-text-slate)' }}>{r.name}</span>
-                    <span style={{ color: 'var(--color-text-slate-dim)' }}>{r.desc}</span>
-                  </div>
-                ))}
-              </div>
-              {/* Column 2 */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {quickRef.slice(5, 10).map(r => (
-                  <div key={r.name} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--color-text-slate)' }}>{r.name}</span>
-                    <span style={{ color: 'var(--color-text-slate-dim)' }}>{r.desc}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <span style={{
-              position: 'absolute',
-              bottom: 6,
-              right: 12,
-              fontSize: 9,
-              color: 'var(--color-text-slate-dim)',
-              fontFamily: 'var(--font-mono)',
-            }}>
-              ...and more
-            </span>
           </div>
         </div>
 
@@ -463,36 +401,36 @@ const MenuScreen = () => {
           justifyContent: 'space-between',
         }}>
           {/* Player Profile */}
-          <div className="corner-container" style={{ borderBottom: '1px solid var(--color-border)', padding: '10px 14px' }}>
+          <div className="corner-container" style={{ borderBottom: '1px solid var(--color-border)', padding: '14px 18px' }}>
             <Corners color="rgba(112, 144, 160, 0.15)" />
-            <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 8, fontFamily: 'var(--font-mono)' }}>▷ PLAYER PROFILE</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 8 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 10, fontFamily: 'var(--font-mono)' }}>▷ PLAYER PROFILE</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 10 }}>
               <div>
-                <div style={{ fontSize: 8, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)' }}>HANDLE</div>
-                <div style={{ color: 'var(--color-text-slate)', fontSize: 13, fontFamily: 'var(--font-mono)', fontWeight: 'bold' }}>{playerName}</div>
+                <div style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)' }}>HANDLE</div>
+                <div style={{ color: 'var(--color-text-slate)', fontSize: 16, fontFamily: 'var(--font-mono)', fontWeight: 'bold' }}>{playerName}</div>
               </div>
               <div>
-                <div style={{ fontSize: 8, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)' }}>RANK</div>
-                <div style={{ color: 'var(--color-text-slate)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>UNRANKED</div>
+                <div style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)' }}>RANK</div>
+                <div style={{ color: 'var(--color-text-slate)', fontSize: 14, fontFamily: 'var(--font-mono)' }}>UNRANKED</div>
               </div>
             </div>
-            <div style={{ fontSize: 8, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)', marginBottom: 2 }}>RATING</div>
-            <div style={{ color: 'var(--color-text-slate-light)', fontSize: 18, fontFamily: 'var(--font-mono)', fontWeight: 'bold', lineHeight: 1 }}>1000</div>
+            <div style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)', marginBottom: 4 }}>RATING</div>
+            <div style={{ color: 'var(--color-text-slate-light)', fontSize: 22, fontFamily: 'var(--font-mono)', fontWeight: 'bold', lineHeight: 1 }}>1000</div>
             
             {/* Dotted scale rating bar */}
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--color-text-slate-dim)', marginTop: 6 }}>
-              <div style={{ letterSpacing: '1px', textAlign: 'center', marginBottom: 2 }}>|···|···|···|···|···|</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 4px', fontSize: 8 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--color-text-slate-dim)', marginTop: 8 }}>
+              <div style={{ letterSpacing: '1px', textAlign: 'center', marginBottom: 4 }}>|···|···|···|···|···|</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 4px', fontSize: 10 }}>
                 <span>0</span><span>1000</span><span>2000</span>
               </div>
             </div>
           </div>
 
           {/* System Status */}
-          <div className="corner-container" style={{ borderBottom: '1px solid var(--color-border)', padding: '10px 14px' }}>
+          <div className="corner-container" style={{ borderBottom: '1px solid var(--color-border)', padding: '14px 18px' }}>
             <Corners color="rgba(112, 144, 160, 0.15)" />
-            <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ SYSTEM STATUS</div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontFamily: 'var(--font-mono)', lineHeight: 1.8 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 8, fontFamily: 'var(--font-mono)' }}>▷ SYSTEM STATUS</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontFamily: 'var(--font-mono)', lineHeight: 1.8 }}>
               <span style={{ color: 'var(--color-text-slate-dim)' }}>NODE</span>
               <span style={{ color: '#00ff41', display: 'flex', alignItems: 'center', gap: 6 }}>
                 ONLINE <span className="pulse-dot" />
@@ -505,15 +443,15 @@ const MenuScreen = () => {
           </div>
 
           {/* Battle Log */}
-          <div className="corner-container" style={{ padding: '10px 14px', flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div className="corner-container" style={{ padding: '14px 18px', flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <Corners color="rgba(112, 144, 160, 0.15)" />
             <div>
-              <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ BATTLE LOG</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <div style={{ fontSize: 11, color: 'var(--color-text-slate-dim)', letterSpacing: 2, marginBottom: 8, fontFamily: 'var(--font-mono)' }}>▷ BATTLE LOG</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {battleLog.map((log, i) => (
                   <div key={i} style={{
                     display: 'flex', justifyContent: 'space-between',
-                    fontSize: 10, fontFamily: 'var(--font-mono)',
+                    fontSize: 12, fontFamily: 'var(--font-mono)',
                     lineHeight: 1.8,
                     borderBottom: '1px solid rgba(70, 96, 120, 0.1)',
                   }}>
@@ -524,7 +462,7 @@ const MenuScreen = () => {
                 ))}
               </div>
             </div>
-            <div style={{ fontSize: 9, color: 'var(--color-text-slate-dim)', textAlign: 'right', fontFamily: 'var(--font-mono)', cursor: 'pointer', padding: '4px 0' }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-slate-dim)', textAlign: 'right', fontFamily: 'var(--font-mono)', cursor: 'pointer', padding: '6px 0' }}>
               [ MORE ] 🠗
             </div>
           </div>
@@ -532,18 +470,18 @@ const MenuScreen = () => {
           {/* Tips Section (Bottom Right) */}
           <div className="corner-container" style={{
             borderTop: '1px solid var(--color-border)',
-            padding: '10px 14px',
+            padding: '14px 18px',
             background: 'rgba(10, 15, 30, 0.6)',
             display: 'flex',
             alignItems: 'center',
-            gap: 12,
+            gap: 16,
             flexShrink: 0,
           }}>
             <Corners color="rgba(226, 0, 168, 0.2)" />
             
             {/* Custom Pixel avatar SVG */}
             <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-              <svg width="34" height="34" viewBox="0 0 16 16" style={{ fill: 'currentColor', color: '#e200a8', filter: 'drop-shadow(0 0 2px rgba(226,0,168,0.3))' }}>
+              <svg width="44" height="44" viewBox="0 0 16 16" style={{ fill: 'currentColor', color: '#e200a8', filter: 'drop-shadow(0 0 2px rgba(226,0,168,0.3))' }}>
                 <rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1" />
                 <rect x="2" y="5" width="1" height="6" fill="currentColor" />
                 <rect x="13" y="5" width="1" height="6" fill="currentColor" />
@@ -556,8 +494,8 @@ const MenuScreen = () => {
             </div>
             {/* Tip Description */}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 8, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)', letterSpacing: 1.5, marginBottom: 2 }}>▷ TIPS</span>
-              <span style={{ fontSize: 9, color: 'var(--color-text-slate)', fontFamily: 'var(--font-mono)', lineHeight: 1.4 }}>
+              <span style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)', letterSpacing: 1.5, marginBottom: 2 }}>▷ TIPS</span>
+              <span style={{ fontSize: 11, color: 'var(--color-text-slate)', fontFamily: 'var(--font-mono)', lineHeight: 1.4 }}>
                 左右の端は繋がっている。
                 <br />
                 敵の裏をかいて攻撃しよう。
