@@ -79,9 +79,10 @@ body {
 
 
 /* 2. 蠢くアナログホワイトノイズ（砂嵐） - CRTアクティブ時のみ適用 */
-body.crt-active::before {
+/* body::before から .crt-transform-wrap::before に移行することで、ノイズも画面と同じ3D空間に収まります */
+body.crt-active .crt-transform-wrap::before {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 9998;
   pointer-events: none;
@@ -94,9 +95,10 @@ body.crt-active::before {
 }
 
 /* 3. 最前面エフェクトレイヤー：ベゼル ＋ ビネット ＋ 反射 ＋ 最前面走査線ビーム - CRTアクティブ時のみ適用 */
-body.crt-active::after {
+/* body::after から .crt-transform-wrap::after に移行し position: absolute にすることで、ベゼルやグレアも画面と同じ3Dパースで一緒に傾き、完璧に収まります */
+body.crt-active .crt-transform-wrap::after {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 10000;
   pointer-events: none;
@@ -122,7 +124,7 @@ body.crt-active::after {
       rgba(3, 5, 10, 0.35) 97%, 
       #03050a 100%
     ),
-    /* 4. ブラウン管ガラスの奥深い球面反射光・グレア（球面に沿う質感は維持） */
+    /* 4. ブラウン管ガラス of Spherical reflection / glare */
     radial-gradient(
       circle at 50% 12%, 
       rgba(255, 255, 255, 0.05) 0%, 
