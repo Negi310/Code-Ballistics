@@ -5,12 +5,12 @@
 /* --- Design Tokens --- */
 :root {
   /* Backgrounds — Elegant Dark Navy Space Terminal (#97) */
-  --color-bg-primary:   #060913;
-  --color-bg-secondary: #0a0f1d;
-  --color-bg-panel:     #080c18;
-  --color-bg-card:      #0b1020;
-  --color-bg-hover:     #121a2d;
-  --color-bg-glass:     rgba(6, 9, 19, 0.85);
+  --color-bg-primary:   #0d1326;
+  --color-bg-secondary: #131a32;
+  --color-bg-panel:     #10172e;
+  --color-bg-card:      #16203d;
+  --color-bg-hover:     #222e54;
+  --color-bg-glass:     rgba(13, 19, 38, 0.85);
 
   /* Terminal slate & navy blue-grey */
   --color-text-slate:       #8faab8;
@@ -43,7 +43,7 @@
   --color-accent-rose:    #ff3131;
   --color-accent-amber:   #ffb700;
   --color-accent-pink:    #ff3131;
-  --color-border:         rgba(70, 96, 120, 0.22);
+  --color-border:         rgba(112, 144, 160, 0.35);
   --color-border-active:  rgba(0, 255, 65, 0.45);
   --color-glow-cyan:      rgba(0, 229, 200, 0.3);
   --color-glow-emerald:   rgba(0, 255, 65, 0.3);
