@@ -125,28 +125,28 @@ body::after {
   z-index: 10000;
   pointer-events: none;
   background: 
-    /* 画面端のブラウン管ベゼル風シャドウ（外側の視認性を確保するため暗度を適度に和らげる） */
+    /* 物理ベゼル枠の立体感を確保しつつ、画面端の文字の明るさを確保するためにビネット暗度をさらに大幅に和らげる */
     radial-gradient(
       circle at center, 
-      transparent 58%, 
-      rgba(3, 5, 10, 0.15) 72%, 
-      rgba(3, 5, 10, 0.55) 90%, 
-      rgba(3, 5, 10, 0.78) 97%,
+      transparent 60%, 
+      rgba(3, 5, 10, 0.08) 74%, 
+      rgba(3, 5, 10, 0.35) 90%, 
+      rgba(3, 5, 10, 0.55) 98%,
       #03050a 100%
     ),
     /* ブラウン管ガラスの奥深い反射光・グレア */
     radial-gradient(
       circle at 50% 12%, 
-      rgba(255, 255, 255, 0.05) 0%, 
+      rgba(255, 255, 255, 0.04) 0%, 
       rgba(255, 255, 255, 0) 50%
     );
-  /* インセットシャドウを和らげることで、外側のテキストやUI要素の視認性を劇的に向上 */
+  /* インセットシャドウを極限まで和らげることで、外側の可読性を最大化 */
   box-shadow: 
-    inset 0 0 50px rgba(0, 0, 0, 0.6),
-    inset 0 0 120px rgba(0, 0, 0, 0.4),
-    inset 0 0 200px rgba(0, 255, 65, 0.015);
+    inset 0 0 30px rgba(0, 0, 0, 0.4),
+    inset 0 0 80px rgba(0, 0, 0, 0.25),
+    inset 0 0 150px rgba(0, 255, 65, 0.008);
   /* 蛍光体が発光しているようなにじみ（ブルーム）とごく僅かなアナログぼかしを表現 */
-  backdrop-filter: contrast(1.06) brightness(1.08) saturate(1.02) blur(0.3px);
+  backdrop-filter: contrast(1.04) brightness(1.07) saturate(1.01) blur(0.28px);
 }
 
 @keyframes crt-flicker {
@@ -191,8 +191,9 @@ body::after {
   background: var(--color-bg-primary);
   overflow: hidden;
   
-  /* 物理的な樽型トリミングを適用し、画面そのものを実際に湾曲させる！ */
+  /* 物理的な樽型トリミング ＋ 実際に中身が魚眼レンズのようにぐにゃりと歪む本格フィルタを適用！ */
   clip-path: url(#crt-curve);
+  filter: url(#crt-distortion);
   
   /* 電気的ジッターアニメーション crt-jitter を screenFadeIn と並行して適用 */
   animation: screenFadeIn 0.3s ease forwards, crt-jitter 0.09s infinite;
@@ -201,8 +202,8 @@ body::after {
   /* 立体的なベゼルの落とし込み影とインセット影を適度に和らげる */
   box-shadow: 
     0 15px 35px rgba(0, 0, 0, 0.95), /* 外枠への落とし込み影 */
-    inset 0 0 35px rgba(0, 0, 0, 0.6), /* 画面内側の湾曲シャドウ */
-    inset 0 0 80px rgba(0, 255, 65, 0.015); /* 蛍光体のほのかなグロー */
+    inset 0 0 35px rgba(0, 0, 0, 0.5), /* 画面内側の湾曲シャドウ */
+    inset 0 0 80px rgba(0, 255, 65, 0.01); /* 蛍光体のほのかなグロー */
   
   /* borderはclip-pathで削られるため不要。body::afterのベゼルグラデーションがシームレスな枠線を形成 */
   border: none;
