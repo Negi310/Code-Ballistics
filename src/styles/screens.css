@@ -165,14 +165,6 @@ body::after {
   100% { background-position: -20px 30px; }
 }
 
-@keyframes crt-jitter {
-  0% { transform: perspective(800px) rotateX(3.8deg) rotateY(-0.4deg) translate3d(0.5px, 0.2px, 0) scale3d(0.985, 0.985, 1); }
-  20% { transform: perspective(800px) rotateX(3.8deg) rotateY(0.4deg) translate3d(-0.5px, -0.2px, 0) scale3d(0.987, 0.987, 1); }
-  40% { transform: perspective(800px) rotateX(3.8deg) rotateY(-0.6deg) translate3d(0.7px, -0.4px, 0) scale3d(0.983, 0.983, 1); }
-  60% { transform: perspective(800px) rotateX(3.8deg) rotateY(0.6deg) translate3d(-0.7px, 0.4px, 0) scale3d(0.985, 0.985, 1); }
-  80% { transform: perspective(800px) rotateX(3.8deg) rotateY(-0.2deg) translate3d(0.3px, 0.5px, 0) scale3d(0.987, 0.987, 1); }
-  100% { transform: perspective(800px) rotateX(3.8deg) rotateY(0.2deg) translate3d(-0.3px, -0.3px, 0) scale3d(0.985, 0.985, 1); }
-}
 
 /* ============================================================
    SCREEN
@@ -195,8 +187,11 @@ body::after {
   transform-style: preserve-3d;
   perspective: 800px;
   
-  /* 電気的ジッターアニメーション crt-jitter を screenFadeIn と並行して適用 */
-  animation: screenFadeIn 0.3s ease forwards, crt-jitter 0.09s infinite;
+  /* 静的な3D歪み/傾きを与えて、樽型クリップ（clip-path）と合わせて3Dブラウン管のパースを表現（揺れ・UI判定ズレなし） */
+  transform: perspective(800px) rotateX(3.5deg) scale3d(0.985, 0.985, 1);
+  
+  /* screenFadeInアニメーションのみを適用（不快な画面全体の物理揺れ crt-jitter は完全廃止） */
+  animation: screenFadeIn 0.3s ease forwards;
   font-family: var(--font-mono);
   
   /* 立体的なベゼルの落とし込み影を強化し、画面の「樽型クリップ形状」を極めてシャープに際立たせる */
