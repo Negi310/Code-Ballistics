@@ -182,7 +182,7 @@ body::after {
   perspective: 800px;
   
   /* 静的な3D歪み/傾きを与えて、樽型クリップ（clip-path）と合わせて3Dブラウン管のパースを表現（揺れ・UI判定ズレなし） */
-  transform: perspective(800px) rotateX(3.5deg) scale3d(0.985, 0.985, 1);
+  transform: perspective(800px) rotateX(0deg) scale3d(0.982, 0.982, 1);
   
   /* screenFadeInアニメーションのみを適用（不快な画面全体の物理揺れ crt-jitter は完全廃止） */
   animation: screenFadeIn 0.3s ease forwards;
