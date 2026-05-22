@@ -125,28 +125,28 @@ body::after {
   z-index: 10000;
   pointer-events: none;
   background: 
-    /* 画面端のブラウン管ベゼル風シャドウ（ビネット比率とグラデーションを強化し湾曲を強調） */
+    /* 画面端のブラウン管ベゼル風シャドウ（外側の視認性を確保するため暗度を適度に和らげる） */
     radial-gradient(
       circle at center, 
-      transparent 55%, 
-      rgba(3, 5, 10, 0.2) 68%, 
-      rgba(3, 5, 10, 0.85) 88%, 
-      rgba(3, 5, 10, 0.98) 96%,
+      transparent 58%, 
+      rgba(3, 5, 10, 0.15) 72%, 
+      rgba(3, 5, 10, 0.55) 90%, 
+      rgba(3, 5, 10, 0.78) 97%,
       #03050a 100%
     ),
     /* ブラウン管ガラスの奥深い反射光・グレア */
     radial-gradient(
       circle at 50% 12%, 
-      rgba(255, 255, 255, 0.07) 0%, 
-      rgba(255, 255, 255, 0) 55%
+      rgba(255, 255, 255, 0.05) 0%, 
+      rgba(255, 255, 255, 0) 50%
     );
-  /* インセットシャドウによりブラウン管特有の球体湾曲ベゼル枠を完璧に模倣 */
+  /* インセットシャドウを和らげることで、外側のテキストやUI要素の視認性を劇的に向上 */
   box-shadow: 
-    inset 0 0 80px rgba(0, 0, 0, 0.98),
-    inset 0 0 200px rgba(0, 0, 0, 0.88),
-    inset 0 0 350px rgba(0, 255, 65, 0.05);
+    inset 0 0 50px rgba(0, 0, 0, 0.6),
+    inset 0 0 120px rgba(0, 0, 0, 0.4),
+    inset 0 0 200px rgba(0, 255, 65, 0.015);
   /* 蛍光体が発光しているようなにじみ（ブルーム）とごく僅かなアナログぼかしを表現 */
-  backdrop-filter: contrast(1.08) brightness(1.1) saturate(1.03) blur(0.35px);
+  backdrop-filter: contrast(1.06) brightness(1.08) saturate(1.02) blur(0.3px);
 }
 
 @keyframes crt-flicker {
@@ -184,24 +184,28 @@ body::after {
   position: absolute;
   /* 画面全体のサイズを物理ベゼルのなかに収める */
   inset: 18px;
-  border-radius: 36px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   background: var(--color-bg-primary);
   overflow: hidden;
+  
+  /* 物理的な樽型トリミングを適用し、画面そのものを実際に湾曲させる！ */
+  clip-path: url(#crt-curve);
+  
   /* 電気的ジッターアニメーション crt-jitter を screenFadeIn と並行して適用 */
   animation: screenFadeIn 0.3s ease forwards, crt-jitter 0.09s infinite;
   font-family: var(--font-mono);
   
-  /* 立体的なベゼルの影 */
+  /* 立体的なベゼルの落とし込み影とインセット影を適度に和らげる */
   box-shadow: 
     0 15px 35px rgba(0, 0, 0, 0.95), /* 外枠への落とし込み影 */
-    inset 0 0 50px rgba(0, 0, 0, 0.9), /* 画面内側の湾曲シャドウ */
-    inset 0 0 100px rgba(0, 255, 65, 0.03); /* 蛍光体のほのかなグロー */
+    inset 0 0 35px rgba(0, 0, 0, 0.6), /* 画面内側の湾曲シャドウ */
+    inset 0 0 80px rgba(0, 255, 65, 0.015); /* 蛍光体のほのかなグロー */
   
-  border: 4px solid #0a0f1d; /* ブラウン管のガラスエッジの境界線 */
+  /* borderはclip-pathで削られるため不要。body::afterのベゼルグラデーションがシームレスな枠線を形成 */
+  border: none;
   transition: transform var(--transition-slow);
 }
 
