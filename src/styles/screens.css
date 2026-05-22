@@ -178,8 +178,8 @@ body.crt-active .crt-transform-wrap::after {
 
 /* CRTアクティブ時のみ3D傾斜歪み（パース）を適用 */
 body.crt-active .crt-transform-wrap {
-  /* マイルドな3D傾斜（rotateX）を復活させて、樽型クリップと共存しつつブラウン管のリアルな3Dパースを確実に表現 */
-  transform: perspective(800px) rotateX(2.5deg) scale3d(0.985, 0.985, 1);
+  /* 物理ベゼル枠と並行（正面）にすっぽりと収めるため、不自然な3D傾斜（rotateX）を廃止し、完璧な樽型湾曲と魚眼ディストーションの美しさを正面から際立たせる */
+  transform: scale3d(1, 1, 1);
 }
 
 /* ============================================================
@@ -208,8 +208,8 @@ body.crt-active .crt-transform-wrap {
    CRT-ACTIVE SCREEN — 物理的な樽型トリミング
    ============================================================ */
 body.crt-active .screen {
-  /* 画面全体のサイズを物理ベゼルのなかに収める */
-  inset: 18px;
+  /* 画面全体のサイズを物理ベゼルのなかに収める（トリミング強化により少し広げて外枠とシンクロ） */
+  inset: 10px;
 
   /* 物理的な樽型トリミングを適用 */
   clip-path: url(#crt-curve);
