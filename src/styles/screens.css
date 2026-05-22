@@ -65,7 +65,7 @@
 }
 
 /* ============================================================
-   GLOBAL — CRT scanline + noise overlay
+   GLOBAL — CRT scanline + curvature vignette + noise overlay
    ============================================================ */
 body::before {
   content: '';
@@ -73,20 +73,58 @@ body::before {
   inset: 0;
   z-index: 9999;
   pointer-events: none;
-  background:
+  background: 
+    /* 微細なスキャンライン（横縞） */
     repeating-linear-gradient(
       0deg,
-      transparent,
-      transparent 2px,
-      rgba(0, 0, 0, 0.07) 2px,
-      rgba(0, 0, 0, 0.07) 4px
+      rgba(13, 19, 38, 0) 0px,
+      rgba(13, 19, 38, 0) 1px,
+      rgba(0, 0, 0, 0.15) 1px,
+      rgba(0, 0, 0, 0.15) 3px
+    ),
+    /* 縦にゆっくり動く走査ビームの影 */
+    linear-gradient(
+      rgba(18, 16, 16, 0) 50%, 
+      rgba(0, 0, 0, 0.08) 50%
     );
-  animation: crt-flicker 0.15s infinite;
+  background-size: 100% 3px, 100% 240px;
+  animation: crt-flicker 0.15s infinite, crt-sweep 6s linear infinite;
+  opacity: 0.9;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  background: 
+    /* 画面端のブラウン管フレーム風シャドウ（ビネット） */
+    radial-gradient(
+      circle at center, 
+      transparent 55%, 
+      rgba(0, 0, 0, 0.35) 85%, 
+      rgba(0, 0, 0, 0.75) 100%
+    ),
+    /* ブラウン管ガラス of 反射光・光沢 */
+    radial-gradient(
+      circle at 50% 15%, 
+      rgba(255, 255, 255, 0.04) 0%, 
+      transparent 60%
+    );
+  /* 蛍光体が発光しているような僅かなブルーム（にじみ）とコントラストを表現 */
+  backdrop-filter: contrast(1.04) brightness(1.05) saturate(1.02);
 }
 
 @keyframes crt-flicker {
-  0%, 98%, 100% { opacity: 1; }
-  99%            { opacity: 0.97; }
+  0% { opacity: 0.97; }
+  50% { opacity: 1.0; }
+  100% { opacity: 0.96; }
+}
+
+@keyframes crt-sweep {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 0 0, 0 240px; }
 }
 
 /* ============================================================
