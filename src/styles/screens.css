@@ -75,32 +75,8 @@ body {
   background-color: #03050a;
 }
 
-/* 1. スクロールする微細スキャンライン ＋ 走査ビームの影 */
-html::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 9997;
-  pointer-events: none;
-  background: 
-    /* 微細なスキャンライン（横縞ノイズを大幅強化） */
-    repeating-linear-gradient(
-      0deg,
-      rgba(13, 19, 38, 0) 0px,
-      rgba(13, 19, 38, 0) 1px,
-      rgba(0, 0, 0, 0.38) 1px,
-      rgba(0, 0, 0, 0.38) 3px
-    ),
-    /* 縦にゆっくり動く走査ビームの影 */
-    linear-gradient(
-      rgba(18, 16, 16, 0) 40%, 
-      rgba(0, 0, 0, 0.18) 50%,
-      rgba(18, 16, 16, 0) 60%
-    );
-  background-size: 100% 3px, 100% 360px;
-  animation: crt-sweep 9s linear infinite;
-  opacity: 0.95;
-}
+/* html::before は body 背景色の陰に隠れてしまうため、最前面の body::after へ移行・統合しました */
+
 
 /* 2. 蠢くアナログホワイトノイズ（砂嵐） */
 body::before {
@@ -117,7 +93,7 @@ body::before {
   opacity: 0.055; /* うっすらと重ねることで、全体の可読性を保ちつつザラザラ感を大幅に強化 */
 }
 
-/* 3. ベゼル ＋ ビネット ＋ 反射 ＋ アナログにじみ */
+/* 3. 最前面エフェクトレイヤー：ベゼル ＋ ビネット ＋ 反射 ＋ 最前面走査線ビーム */
 body::after {
   content: '';
   position: fixed;
@@ -125,19 +101,37 @@ body::after {
   z-index: 10000;
   pointer-events: none;
   background: 
-    /* 物理ベゼル枠境界のごく薄い影（見やすさ最優先のため暗化グラデーションをほぼ完全廃止） */
+    /* 1. 微細なスキャンライン（最前面でくっきり復元） */
+    repeating-linear-gradient(
+      0deg,
+      rgba(13, 19, 38, 0) 0px,
+      rgba(13, 19, 38, 0) 1px,
+      rgba(0, 0, 0, 0.28) 1px,
+      rgba(0, 0, 0, 0.28) 3px
+    ),
+    /* 2. 縦にゆっくり動く走査ビームの影（完全復元） */
+    linear-gradient(
+      rgba(18, 16, 16, 0) 40%, 
+      rgba(0, 0, 0, 0.15) 50%,
+      rgba(18, 16, 16, 0) 60%
+    ),
+    /* 3. 物理ベゼル枠境界のごく薄い影（見やすさ最優先のため暗化グラデーションをほぼ完全廃止） */
     radial-gradient(
       circle at center, 
       transparent 90%, 
       rgba(3, 5, 10, 0.35) 97%, 
       #03050a 100%
     ),
-    /* ブラウン管ガラスの奥深い球面反射光・グレア（球面に沿う質感は維持） */
+    /* 4. ブラウン管ガラスの奥深い球面反射光・グレア（球面に沿う質感は維持） */
     radial-gradient(
       circle at 50% 12%, 
       rgba(255, 255, 255, 0.05) 0%, 
       rgba(255, 255, 255, 0) 50%
     );
+  background-size: 100% 3px, 100% 360px, 100% 100%, 100% 100%;
+  /* 2つ目の背景「走査ビームの影」のみをゆっくりスクロールさせる */
+  animation: crt-sweep 9s linear infinite;
+  
   /* インセットシャドウを極限まで薄くし、周辺の文字の明るさと可読性を最大化 */
   box-shadow: 
     inset 0 0 15px rgba(0, 0, 0, 0.4),
@@ -153,8 +147,8 @@ body::after {
 }
 
 @keyframes crt-sweep {
-  0% { background-position: 0 0, 0 0; }
-  100% { background-position: 0 0, 0 360px; }
+  0% { background-position: 0 0, 0 0, 0 0, 0 0; }
+  100% { background-position: 0 0, 0 360px, 0 0, 0 0; }
 }
 
 @keyframes crt-noise {
@@ -206,9 +200,30 @@ body::after {
   transition: transform var(--transition-slow);
 }
 
-/* 脳に「球体」と錯覚させる極上のインセットシャドウと球状ビネット（見やすさ最優先のため一旦完全に無効化） */
+/* 脳に「球体」と錯覚させる極上のインセットシャドウと球状ビネット（見やすさと球面立体感を極限レベルで両立） */
 .screen::after {
-  display: none;
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 9990; /* 表示コンテンツの前面、ホワイトノイズ等の背面 */
+  pointer-events: none;
+  display: block;
+  
+  /* 中央部は完全に透明（輝度100%）に保ち、外周に向けて非常に滑らかに暗く落ち込む radial-gradient */
+  background: radial-gradient(
+    circle at center,
+    rgba(0, 0, 0, 0) 40%,
+    rgba(0, 0, 0, 0.12) 65%,
+    rgba(0, 0, 0, 0.42) 100%
+  );
+  
+  /* 球面特有の端の落ち込み影をエミュレートする多重インセットシャドウ */
+  box-shadow: 
+    inset 0 0 45px rgba(0, 0, 0, 0.65),
+    inset 0 0 100px rgba(0, 0, 0, 0.3);
+  
+  /* 乗算（multiply）で背後のグリッドや文字と滑らかにブレンド */
+  mix-blend-mode: multiply;
 }
 
 .screen--scrollable {
