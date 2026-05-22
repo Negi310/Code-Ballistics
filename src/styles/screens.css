@@ -176,6 +176,7 @@ body::after {
   
   /* 物理的な樽型トリミングを適用 */
   clip-path: url(#crt-curve);
+  filter: url(#crt-distortion);
   
   /* 3D レンダリングコンテキストの構築 */
   transform-style: preserve-3d;
