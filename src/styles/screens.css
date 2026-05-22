@@ -636,3 +636,52 @@ body::before {
   --slot-glow: rgba(226, 0, 168, 0.15);
 }
 
+/* ============================================================
+   CORNER BRACKET STYLES — SF Corner Highlights
+   ============================================================ */
+.corner-container {
+  position: relative;
+}
+
+.corner-bracket {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: var(--bracket-color, var(--color-text-slate));
+  border-style: solid;
+  pointer-events: none;
+  transition: border-color var(--transition-fast), filter var(--transition-fast);
+  z-index: 5;
+}
+
+.corner-tl {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+
+.corner-tr {
+  top: -1px;
+  right: -1px;
+  border-width: 2px 2px 0 0;
+}
+
+.corner-bl {
+  bottom: -1px;
+  left: -1px;
+  border-width: 0 0 2px 2px;
+}
+
+.corner-br {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+/* Hover-glow helper for corners */
+.corner-container:hover .corner-bracket {
+  border-color: var(--bracket-hover-color, var(--color-text-slate-light));
+  filter: drop-shadow(0 0 4px var(--bracket-hover-color, var(--color-text-slate-light)));
+}
+
+
