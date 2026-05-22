@@ -161,6 +161,26 @@ body.crt-active::after {
 
 
 /* ============================================================
+   CRT TRANSFORM WRAPPER
+   ============================================================ */
+.crt-transform-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  perspective: 800px;
+  transition: transform var(--transition-slow);
+}
+
+/* CRTアクティブ時のみ3D傾斜歪み（パース）を適用 */
+body.crt-active .crt-transform-wrap {
+  /* マイルドな3D傾斜（rotateX）を復活させて、樽型クリップと共存しつつブラウン管のリアルな3Dパースを確実に表現 */
+  transform: perspective(800px) rotateX(2.5deg) scale3d(0.985, 0.985, 1);
+}
+
+/* ============================================================
    SCREEN
    ============================================================ */
 .screen {
@@ -183,7 +203,7 @@ body.crt-active::after {
 }
 
 /* ============================================================
-   CRT-ACTIVE SCREEN — 物理的な樽型トリミングと3D湾曲パース
+   CRT-ACTIVE SCREEN — 物理的な樽型トリミング
    ============================================================ */
 body.crt-active .screen {
   /* 画面全体のサイズを物理ベゼルのなかに収める */
@@ -192,13 +212,6 @@ body.crt-active .screen {
   /* 物理的な樽型トリミングを適用 */
   clip-path: url(#crt-curve);
   filter: url(#crt-distortion);
-  
-  /* 3D レンダリングコンテキストの構築 */
-  transform-style: preserve-3d;
-  perspective: 800px;
-  
-  /* 静的な3D歪み/傾きを与えて、樽型クリップ（clip-path）と合わせて3Dブラウン管のパースを表現（揺れ・UI判定ズレなし） */
-  transform: perspective(800px) rotateX(0deg) scale3d(0.982, 0.982, 1);
   
   /* 立体的なベゼルの落とし込み影を強化し、画面の「樽型クリップ形状」を極めてシャープに際立たせる */
   box-shadow: 
