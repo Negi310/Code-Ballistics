@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import './App.css';
 import { NavigationProvider, useNavigation } from './contexts/NavigationContext';
 import TitleScreen from './screens/TitleScreen';
@@ -11,6 +12,18 @@ import ShopScreen from './screens/ShopScreen';
 
 const ScreenRouter = () => {
   const { currentScreen } = useNavigation();
+
+  useEffect(() => {
+    const isCrtActive = currentScreen === 'title' || currentScreen === 'menu';
+    if (isCrtActive) {
+      document.body.classList.add('crt-active');
+    } else {
+      document.body.classList.remove('crt-active');
+    }
+    return () => {
+      document.body.classList.remove('crt-active');
+    };
+  }, [currentScreen]);
 
   switch (currentScreen) {
     case 'title':

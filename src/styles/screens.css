@@ -78,8 +78,8 @@ body {
 /* html::before は body 背景色の陰に隠れてしまうため、最前面の body::after へ移行・統合しました */
 
 
-/* 2. 蠢くアナログホワイトノイズ（砂嵐） */
-body::before {
+/* 2. 蠢くアナログホワイトノイズ（砂嵐） - CRTアクティブ時のみ適用 */
+body.crt-active::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -93,8 +93,8 @@ body::before {
   opacity: 0.055; /* うっすらと重ねることで、全体の可読性を保ちつつザラザラ感を大幅に強化 */
 }
 
-/* 3. 最前面エフェクトレイヤー：ベゼル ＋ ビネット ＋ 反射 ＋ 最前面走査線ビーム */
-body::after {
+/* 3. 最前面エフェクトレイヤー：ベゼル ＋ ビネット ＋ 反射 ＋ 最前面走査線ビーム - CRTアクティブ時のみ適用 */
+body.crt-active::after {
   content: '';
   position: fixed;
   inset: 0;
@@ -165,8 +165,8 @@ body::after {
    ============================================================ */
 .screen {
   position: absolute;
-  /* 画面全体のサイズを物理ベゼルのなかに収める */
-  inset: 18px;
+  /* 画面全体のサイズ（デフォルトはフラット全画面） */
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -174,6 +174,21 @@ body::after {
   background: var(--color-bg-primary);
   overflow: hidden;
   
+  /* screenFadeInアニメーションのみを適用（不快な画面全体の物理揺れ crt-jitter は完全廃止） */
+  animation: screenFadeIn 0.3s ease forwards;
+  font-family: var(--font-mono);
+  
+  border: none;
+  transition: transform var(--transition-slow), inset var(--transition-slow);
+}
+
+/* ============================================================
+   CRT-ACTIVE SCREEN — 物理的な樽型トリミングと3D湾曲パース
+   ============================================================ */
+body.crt-active .screen {
+  /* 画面全体のサイズを物理ベゼルのなかに収める */
+  inset: 18px;
+
   /* 物理的な樽型トリミングを適用 */
   clip-path: url(#crt-curve);
   filter: url(#crt-distortion);
@@ -185,24 +200,16 @@ body::after {
   /* 静的な3D歪み/傾きを与えて、樽型クリップ（clip-path）と合わせて3Dブラウン管のパースを表現（揺れ・UI判定ズレなし） */
   transform: perspective(800px) rotateX(0deg) scale3d(0.982, 0.982, 1);
   
-  /* screenFadeInアニメーションのみを適用（不快な画面全体の物理揺れ crt-jitter は完全廃止） */
-  animation: screenFadeIn 0.3s ease forwards;
-  font-family: var(--font-mono);
-  
   /* 立体的なベゼルの落とし込み影を強化し、画面の「樽型クリップ形状」を極めてシャープに際立たせる */
   box-shadow: 
     0 15px 45px rgba(0, 0, 0, 0.98), /* 外枠への強力な落とし込み影 */
     0 0 0 2px rgba(112, 144, 160, 0.12), /* 物理ベゼルの内側エッジハイライト */
     inset 0 0 20px rgba(0, 0, 0, 0.6), /* 画面内側の極薄エッジ影（見やすさ最優先で大幅縮小） */
     inset 0 0 60px rgba(0, 255, 65, 0.005); /* 蛍光体のほのかな微細グロー */
-  
-  /* borderはclip-pathで削られるため不要。body::afterのベゼルグラデーションがシームレスな枠線を形成 */
-  border: none;
-  transition: transform var(--transition-slow);
 }
 
-/* 脳に「球体」と錯覚させる極上のインセットシャドウと球状ビネット（見やすさと球面立体感を極限レベルで両立） */
-.screen::after {
+/* 脳に「球体」と錯覚させる極上のインセットシャドウと球状ビネット（見やすさと球面立体感を極限レベルで両立） - CRTアクティブ時のみ適用 */
+body.crt-active .screen::after {
   content: '';
   position: absolute;
   inset: 0;
