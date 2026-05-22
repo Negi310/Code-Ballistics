@@ -67,31 +67,57 @@
 /* ============================================================
    GLOBAL — CRT scanline + curvature vignette + noise overlay
    ============================================================ */
-body::before {
+body {
+  background-color: #03050a !important; /* 物理的なテレビの漆黒の筐体色 */
+}
+
+#root {
+  background-color: #03050a;
+}
+
+/* 1. スクロールする微細スキャンライン ＋ 走査ビームの影 */
+html::before {
   content: '';
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 9997;
   pointer-events: none;
   background: 
-    /* 微細なスキャンライン（横縞） */
+    /* 微細なスキャンライン（横縞ノイズを大幅強化） */
     repeating-linear-gradient(
       0deg,
       rgba(13, 19, 38, 0) 0px,
       rgba(13, 19, 38, 0) 1px,
-      rgba(0, 0, 0, 0.15) 1px,
-      rgba(0, 0, 0, 0.15) 3px
+      rgba(0, 0, 0, 0.38) 1px,
+      rgba(0, 0, 0, 0.38) 3px
     ),
     /* 縦にゆっくり動く走査ビームの影 */
     linear-gradient(
-      rgba(18, 16, 16, 0) 50%, 
-      rgba(0, 0, 0, 0.08) 50%
+      rgba(18, 16, 16, 0) 40%, 
+      rgba(0, 0, 0, 0.18) 50%,
+      rgba(18, 16, 16, 0) 60%
     );
-  background-size: 100% 3px, 100% 240px;
-  animation: crt-flicker 0.15s infinite, crt-sweep 6s linear infinite;
-  opacity: 0.9;
+  background-size: 100% 3px, 100% 360px;
+  animation: crt-sweep 9s linear infinite;
+  opacity: 0.95;
 }
 
+/* 2. 蠢くアナログホワイトノイズ（砂嵐） */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  background-image: 
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  background-size: 150px 150px;
+  /* ノイズ高速蠢き ＋ フリッカー */
+  animation: crt-noise 0.12s steps(4) infinite, crt-flicker 0.15s infinite;
+  opacity: 0.055; /* うっすらと重ねることで、全体の可読性を保ちつつザラザラ感を大幅に強化 */
+}
+
+/* 3. ベゼル ＋ ビネット ＋ 反射 ＋ アナログにじみ */
 body::after {
   content: '';
   position: fixed;
@@ -99,32 +125,56 @@ body::after {
   z-index: 10000;
   pointer-events: none;
   background: 
-    /* 画面端のブラウン管フレーム風シャドウ（ビネット） */
+    /* 画面端のブラウン管ベゼル風シャドウ（ビネット比率とグラデーションを強化し湾曲を強調） */
     radial-gradient(
       circle at center, 
       transparent 55%, 
-      rgba(0, 0, 0, 0.35) 85%, 
-      rgba(0, 0, 0, 0.75) 100%
+      rgba(3, 5, 10, 0.2) 68%, 
+      rgba(3, 5, 10, 0.85) 88%, 
+      rgba(3, 5, 10, 0.98) 96%,
+      #03050a 100%
     ),
-    /* ブラウン管ガラス of 反射光・光沢 */
+    /* ブラウン管ガラスの奥深い反射光・グレア */
     radial-gradient(
-      circle at 50% 15%, 
-      rgba(255, 255, 255, 0.04) 0%, 
-      transparent 60%
+      circle at 50% 12%, 
+      rgba(255, 255, 255, 0.07) 0%, 
+      rgba(255, 255, 255, 0) 55%
     );
-  /* 蛍光体が発光しているような僅かなブルーム（にじみ）とコントラストを表現 */
-  backdrop-filter: contrast(1.04) brightness(1.05) saturate(1.02);
+  /* インセットシャドウによりブラウン管特有の球体湾曲ベゼル枠を完璧に模倣 */
+  box-shadow: 
+    inset 0 0 80px rgba(0, 0, 0, 0.98),
+    inset 0 0 200px rgba(0, 0, 0, 0.88),
+    inset 0 0 350px rgba(0, 255, 65, 0.05);
+  /* 蛍光体が発光しているようなにじみ（ブルーム）とごく僅かなアナログぼかしを表現 */
+  backdrop-filter: contrast(1.08) brightness(1.1) saturate(1.03) blur(0.35px);
 }
 
 @keyframes crt-flicker {
-  0% { opacity: 0.97; }
-  50% { opacity: 1.0; }
-  100% { opacity: 0.96; }
+  0% { opacity: 0.05; }
+  50% { opacity: 0.075; }
+  100% { opacity: 0.045; }
 }
 
 @keyframes crt-sweep {
   0% { background-position: 0 0, 0 0; }
-  100% { background-position: 0 0, 0 240px; }
+  100% { background-position: 0 0, 0 360px; }
+}
+
+@keyframes crt-noise {
+  0% { background-position: 0 0; }
+  25% { background-position: 30px 10px; }
+  50% { background-position: -10px 40px; }
+  75% { background-position: 50px -20px; }
+  100% { background-position: -20px 30px; }
+}
+
+@keyframes crt-jitter {
+  0% { transform: perspective(1000px) rotateX(1.2deg) translate(0.3px, 0.1px) skewX(0deg) scale(0.982); }
+  20% { transform: perspective(1000px) rotateX(1.2deg) translate(-0.3px, -0.1px) skewX(0.03deg) scale(0.983); }
+  40% { transform: perspective(1000px) rotateX(1.2deg) translate(0.4px, -0.3px) skewX(-0.03deg) scale(0.981); }
+  60% { transform: perspective(1000px) rotateX(1.2deg) translate(-0.4px, 0.3px) skewX(0deg) scale(0.982); }
+  80% { transform: perspective(1000px) rotateX(1.2deg) translate(0.2px, 0.4px) skewX(0.05deg) scale(0.983); }
+  100% { transform: perspective(1000px) rotateX(1.2deg) translate(-0.2px, -0.2px) skewX(-0.05deg) scale(0.982); }
 }
 
 /* ============================================================
@@ -132,15 +182,27 @@ body::after {
    ============================================================ */
 .screen {
   position: absolute;
-  inset: 0;
+  /* 画面全体のサイズを物理ベゼルのなかに収める */
+  inset: 18px;
+  border-radius: 36px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   background: var(--color-bg-primary);
   overflow: hidden;
-  animation: screenFadeIn 0.3s ease forwards;
+  /* 電気的ジッターアニメーション crt-jitter を screenFadeIn と並行して適用 */
+  animation: screenFadeIn 0.3s ease forwards, crt-jitter 0.09s infinite;
   font-family: var(--font-mono);
+  
+  /* 立体的なベゼルの影 */
+  box-shadow: 
+    0 15px 35px rgba(0, 0, 0, 0.95), /* 外枠への落とし込み影 */
+    inset 0 0 50px rgba(0, 0, 0, 0.9), /* 画面内側の湾曲シャドウ */
+    inset 0 0 100px rgba(0, 255, 65, 0.03); /* 蛍光体のほのかなグロー */
+  
+  border: 4px solid #0a0f1d; /* ブラウン管のガラスエッジの境界線 */
+  transition: transform var(--transition-slow);
 }
 
 .screen--scrollable {
