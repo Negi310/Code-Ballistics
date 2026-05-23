@@ -209,11 +209,11 @@ body.crt-active .crt-transform-wrap {
    ============================================================ */
 body.crt-active .screen {
   /* 画面全体のサイズを物理ベゼルのなかに収める（トリミング強化により少し広げて外枠とシンクロ） */
-  inset: 10px;
+  /* inset: 10px; */
 
   /* 物理的な樽型トリミングを適用 */
-  clip-path: url(#crt-curve);
-  filter: url(#crt-distortion);
+  /* clip-path: url(#crt-curve); */
+  /* filter: url(#crt-distortion); */
   
   /* 立体的なベゼルの落とし込み影を強化し、画面の「樽型クリップ形状」を極めてシャープに際立たせる */
   box-shadow: 

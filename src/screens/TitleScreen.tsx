@@ -34,21 +34,31 @@ const TitleScreen = () => {
     return () => clearInterval(blinkTimer);
   }, []);
 
+  const [canInteract, setCanInteract] = useState(false);
+
   useEffect(() => {
-    const handleInteraction = () => navigate('menu');
     const timeout = setTimeout(() => {
-      window.addEventListener('keydown', handleInteraction);
-      window.addEventListener('click', handleInteraction);
+      setCanInteract(true);
     }, 1200);
+    return () => clearTimeout(timeout);
+  }, []);
+
+  useEffect(() => {
+    if (!canInteract) return;
+    const handleInteraction = () => navigate('menu');
+    
+    window.addEventListener('keydown', handleInteraction);
     return () => {
-      clearTimeout(timeout);
       window.removeEventListener('keydown', handleInteraction);
-      window.removeEventListener('click', handleInteraction);
     };
-  }, [navigate]);
+  }, [canInteract, navigate]);
 
   return (
-    <div className="screen" style={{ cursor: 'pointer', justifyContent: 'center', alignItems: 'center' }}>
+    <div 
+      className="screen" 
+      style={{ cursor: canInteract ? 'pointer' : 'default', justifyContent: 'center', alignItems: 'center' }}
+      onClick={canInteract ? () => navigate('menu') : undefined}
+    >
       <div className="bg-grid" />
       <div className="bg-vignette" />
 
