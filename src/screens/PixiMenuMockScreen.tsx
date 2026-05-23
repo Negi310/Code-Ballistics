@@ -703,14 +703,14 @@ const PixiMenuMockScreen = () => {
   return (
     <div 
       ref={containerRef} 
+      className="screen corner-container"
       style={{ 
-        width: '100vw', 
-        height: '100vh', 
+        justifyContent: 'flex-start', 
         overflow: 'hidden', 
-        background: '#03050a',
-        position: 'absolute',
-        inset: 0,
-        zIndex: 999999, // Render on top of ordinary HTML layers
+        height: '100vh', 
+        width: '100vw', 
+        background: '#0d1326', 
+        padding: 1 
       }}
     />
   );
