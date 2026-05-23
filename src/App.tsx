@@ -3,7 +3,6 @@ import './App.css';
 import { NavigationProvider, useNavigation } from './contexts/NavigationContext';
 import TitleScreen from './screens/TitleScreen';
 import MenuScreen from './screens/MenuScreen';
-import PixiMenuMockScreen from './screens/PixiMenuMockScreen';
 import CharSelectScreen from './screens/CharSelectScreen';
 import BattleScreen from './screens/BattleScreen';
 import MatchingScreen from './screens/MatchingScreen';
@@ -30,8 +29,6 @@ const ScreenRouter = () => {
     case 'title':
       return <TitleScreen />;
     case 'menu':
-      return <PixiMenuMockScreen />;
-    case 'pixiMock':
       return <MenuScreen />;
     case 'charSelect':
     case 'offline':
