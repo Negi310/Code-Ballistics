@@ -64,10 +64,10 @@ const MenuScreen = () => {
       <div className="bg-grid" />
       <div className="bg-vignette" />
 
-      {/* 🌟 統合コンパクトシングルターミナル (画面に対して完璧なバランスの横幅1024pxにスケールアップ) */}
+      {/* 🌟 統合コンパクトシングルターミナル (画面に対して完璧なバランスの横幅1200pxにスケールアップ) */}
       <div className="corner-container" style={{
         zIndex: 2,
-        width: 1024,              // 🌟 横幅を 880px ➜ 1024px に広げて圧倒的な余白感と大迫力を両立！
+        width: 1200,              // 🌟 横幅を 1024px ➜ 1200px に広げて映画館のような大画面臨場感を演出！
         background: 'rgba(16, 23, 44, 0.92)',
         border: '1px solid var(--color-border)',
         display: 'flex',
@@ -103,7 +103,7 @@ const MenuScreen = () => {
         </div>
 
         {/* 2. ターミナルメインコンテンツ */}
-        <div style={{ padding: '28px 40px 24px', display: 'flex', flexDirection: 'column', gap: 26 }}>
+        <div style={{ padding: '32px 48px 28px', display: 'flex', flexDirection: 'column', gap: 28 }}>
           
           {/* A. タイトルエリア (少し大きくスケールアップ) */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
@@ -160,7 +160,7 @@ const MenuScreen = () => {
                   className="corner-container"
                   style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '16px 28px',   // 🌟 14px 24px ➜ 16px 28px にゆったりスケールアップ
+                    padding: '18px 32px',   // 🌟 16px 28px ➜ 18px 32px にさらにゆったりスケールアップ
                     background: btnBg,
                     border: 'none',
                     borderBottom: '1px solid var(--color-border)',
@@ -176,7 +176,7 @@ const MenuScreen = () => {
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <span style={{
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 17,         // 🌟 16 ➜ 17 にスケールアップ
+                      fontSize: 18,         // 🌟 17 ➜ 18 にスケールアップ
                       fontWeight: 'bold',
                       color: itemColor,
                       letterSpacing: 1.5,
@@ -208,7 +208,7 @@ const MenuScreen = () => {
           </div>
 
           {/* C. 下部サブダッシュボード (ギャップを広げ、ゆったりと超美麗にレイアウト) */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 40 }}>
             
             {/* 左側: ACTIVE FRAME (選択中の機体) */}
             <button
@@ -217,7 +217,7 @@ const MenuScreen = () => {
               style={{
                 background: 'rgba(20, 28, 52, 0.65)',
                 border: '1px solid var(--color-border)',
-                padding: '16px 24px',    // 🌟 14px 20px ➜ 16px 24px に拡大
+                padding: '18px 28px',    // 🌟 16px 24px ➜ 18px 28px に拡大
                 textAlign: 'left',
                 display: 'flex',
                 flexDirection: 'column',
@@ -252,7 +252,7 @@ const MenuScreen = () => {
                     shape={activeChar.shape}
                     color={activeChar.color}
                     pixelData={customSkin}
-                    size={48}   // 🌟 プレビューサイズをさらに拡大 (44➜48)
+                    size={52}   // 🌟 プレビューサイズをさらに拡大 (48➜52)
                   />
                 </div>
                 
@@ -282,7 +282,7 @@ const MenuScreen = () => {
             <div className="corner-container" style={{
               background: 'rgba(20, 28, 52, 0.65)',
               border: '1px solid var(--color-border)',
-              padding: '16px 24px',    // 🌟 14px 20px ➜ 16px 24px に拡大
+              padding: '18px 28px',    // 🌟 16px 24px ➜ 18px 28px に拡大
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
