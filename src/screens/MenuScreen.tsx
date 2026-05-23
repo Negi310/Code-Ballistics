@@ -64,66 +64,66 @@ const MenuScreen = () => {
       <div className="bg-grid" />
       <div className="bg-vignette" />
 
-      {/* 🌟 統合コンパクトシングルターミナル (横幅660pxのゲームコンソール筐体ウインドウ) */}
+      {/* 🌟 統合コンパクトシングルターミナル (画面に対して完璧なバランスの横幅880pxにスケールアップ) */}
       <div className="corner-container" style={{
         zIndex: 2,
-        width: 660,
+        width: 880,               // 🌟 横幅を 660px ➜ 880px に広げて窮屈感を解消し、迫力と視認性を極限向上！
         background: 'rgba(16, 23, 44, 0.92)',
         border: '1px solid var(--color-border)',
         display: 'flex',
         flexDirection: 'column',
-        boxShadow: '0 20px 50px rgba(0,0,0,0.85), inset 0 0 15px rgba(169,202,222,0.15)',
+        boxShadow: '0 25px 60px rgba(0,0,0,0.85), inset 0 0 20px rgba(169,202,222,0.15)',
         position: 'relative',
         padding: 1,
       }}>
         <Corners color="rgba(169, 202, 222, 0.55)" />
 
-        {/* 1. ターミナルウインドウ・ヘッダー */}
+        {/* 1. ターミナルウインドウ・ヘッダー (ゆったりと24pxパディング) */}
         <div style={{
           borderBottom: '1px solid var(--color-border)',
           background: 'rgba(20, 28, 52, 0.75)',
-          padding: '10px 16px',
+          padding: '12px 24px',   // 🌟 10px 16px ➜ 12px 24px に最適化
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-text-slate-dim)',
+          fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--color-text-slate-dim)',
           flexShrink: 0,
         }}>
-          <span style={{ color: 'var(--color-text-slate)' }}>user@terminal:~//code-ballistics</span>
+          <span style={{ color: 'var(--color-text-slate)', fontSize: 12, letterSpacing: 0.5 }}>user@terminal:~//code-ballistics</span>
           
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            {/* プレイヤー情報（コンパクトにあしらう） */}
-            <span style={{ fontSize: 10, color: 'var(--color-text-slate-light)', background: 'rgba(169, 202, 222, 0.1)', padding: '2px 8px', border: '1px solid rgba(169, 202, 222, 0.2)' }}>
-              PLAYER: <strong style={{ color: '#33ff77' }}>{playerName}</strong> [RATING: {playerState.savedColors?.length ? '1000' : '1000'}]
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+            {/* プレイヤー情報 */}
+            <span style={{ fontSize: 11, color: 'var(--color-text-slate-light)', background: 'rgba(169, 202, 222, 0.1)', padding: '3px 10px', border: '1px solid rgba(169, 202, 222, 0.2)' }}>
+              PLAYER: <strong style={{ color: '#33ff77' }}>{playerName}</strong> [RATING: 1000]
             </span>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button className="header-btn" style={{ fontSize: 15, padding: '3px 8px', height: '26px', minWidth: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="terminal" onClick={() => navigate('editor')}>&gt;_</button>
-              <button className="header-btn" style={{ fontSize: 15, padding: '3px 8px', height: '26px', minWidth: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="settings" onClick={() => navigate('settings')}>⚙</button>
-              <button className="header-btn" style={{ fontSize: 15, padding: '3px 8px', height: '26px', minWidth: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="shutdown" onClick={() => navigate('title')}>⏻</button>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="header-btn" style={{ fontSize: 16, padding: '4px 10px', height: '28px', minWidth: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="terminal" onClick={() => navigate('editor')}>&gt;_</button>
+              <button className="header-btn" style={{ fontSize: 16, padding: '4px 10px', height: '28px', minWidth: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="settings" onClick={() => navigate('settings')}>⚙</button>
+              <button className="header-btn" style={{ fontSize: 16, padding: '4px 10px', height: '28px', minWidth: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="shutdown" onClick={() => navigate('title')}>⏻</button>
             </div>
           </div>
         </div>
 
         {/* 2. ターミナルメインコンテンツ */}
-        <div style={{ padding: '20px 24px 16px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div style={{ padding: '24px 32px 20px', display: 'flex', flexDirection: 'column', gap: 22 }}>
           
-          {/* A. タイトルエリア (コンパクト化＆中央寄せ) */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          {/* A. タイトルエリア (少し大きくスケールアップ) */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
             <pre style={{
               fontFamily: 'var(--font-title)',
-              fontSize: '52px',
+              fontSize: '56px',    // 🌟 52px ➜ 56px にスケールアップ
               lineHeight: '0.85',
               color: '#d2e5f0',
               textShadow: '0 0 20px rgba(112, 176, 224, 0.25)',
               margin: 0,
-              letterSpacing: 4,
+              letterSpacing: 5,
               textAlign: 'center',
               fontWeight: 'bold',
             }}>{`CODE: BALLISTICS`}</pre>
             
             {/* サブシステムインジケータ */}
             <div style={{
-              display: 'flex', gap: 14, fontSize: 10, fontFamily: 'var(--font-mono)',
-              color: 'var(--color-text-slate-dim)', letterSpacing: 1, borderTop: '1px solid rgba(169,202,222,0.15)',
-              borderBottom: '1px solid rgba(169,202,222,0.15)', padding: '3px 20px', width: '100%', justifyContent: 'center'
+              display: 'flex', gap: 20, fontSize: 11, fontFamily: 'var(--font-mono)',
+              color: 'var(--color-text-slate-dim)', letterSpacing: 1.2, borderTop: '1px solid rgba(169,202,222,0.15)',
+              borderBottom: '1px solid rgba(169,202,222,0.15)', padding: '4px 24px', width: '100%', justifyContent: 'center'
             }}>
               <span>STATUS: <span style={{ color: '#33ff77' }}>ONLINE <span className="pulse-dot" style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#33ff77' }} /></span></span>
               <span>PING: <span style={{ color: 'var(--color-text-slate)' }}>{ping}ms</span></span>
@@ -131,7 +131,7 @@ const MenuScreen = () => {
             </div>
           </div>
 
-          {/* B. メインメニューボタン群 (美しく凝縮された4つのボタン) */}
+          {/* B. メインメニューボタン群 (ゆったりと押しやすい大きさに最適化) */}
           <div className="corner-container" style={{
             display: 'flex',
             flexDirection: 'column',
@@ -160,7 +160,7 @@ const MenuScreen = () => {
                   className="corner-container"
                   style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '12px 20px',
+                    padding: '14px 24px',   // 🌟 12px 20px ➜ 14px 24px にゆったり調整
                     background: btnBg,
                     border: 'none',
                     borderBottom: '1px solid var(--color-border)',
@@ -176,7 +176,7 @@ const MenuScreen = () => {
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <span style={{
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 15,
+                      fontSize: 16,         // 🌟 15 ➜ 16 にスケールアップ
                       fontWeight: 'bold',
                       color: itemColor,
                       letterSpacing: 1.5,
@@ -186,16 +186,16 @@ const MenuScreen = () => {
                     }}>
                       {isHovered ? `> ${item.label}` : `  ${item.label}`}
                     </span>
-                    <span style={{ fontSize: 11, color: descColor, marginTop: 2, paddingLeft: 12, transition: 'color 0.15s ease' }}>
+                    <span style={{ fontSize: 12, color: descColor, marginTop: 3, paddingLeft: 12, transition: 'color 0.15s ease' }}>
                       {item.desc}
                     </span>
                   </div>
                   
                   <div style={{
-                    fontFamily: 'var(--font-mono)', fontSize: 11,
+                    fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: itemColor,
                     border: borderVal,
-                    padding: '3px 8px',
+                    padding: '4px 10px',
                     letterSpacing: 0.5,
                     background: badgeBg,
                     transition: 'all 0.15s ease',
@@ -207,8 +207,8 @@ const MenuScreen = () => {
             })}
           </div>
 
-          {/* C. 下部サブダッシュボード (横2分割: 左に選択中の機体、右に戦績ログ) */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+          {/* C. 下部サブダッシュボード (ギャップを広げ、ゆったりと超美麗にレイアウト) */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
             
             {/* 左側: ACTIVE FRAME (選択中の機体) */}
             <button
@@ -217,7 +217,7 @@ const MenuScreen = () => {
               style={{
                 background: 'rgba(20, 28, 52, 0.65)',
                 border: '1px solid var(--color-border)',
-                padding: '10px 14px',
+                padding: '14px 20px',    // 🌟 10px 14px ➜ 14px 20px に拡大
                 textAlign: 'left',
                 display: 'flex',
                 flexDirection: 'column',
@@ -238,12 +238,12 @@ const MenuScreen = () => {
               }}
             >
               <Corners color="rgba(169, 202, 222, 0.15)" />
-              <div style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, marginBottom: 8, fontFamily: 'var(--font-mono)' }}>▷ ACTIVE FRAME HANGAR</div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, marginBottom: 10, fontFamily: 'var(--font-mono)' }}>▷ ACTIVE FRAME HANGAR</div>
               
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center', width: '100%' }}>
+              <div style={{ display: 'flex', gap: 16, alignItems: 'center', width: '100%' }}>
                 <div style={{
                   border: `1px solid rgba(169, 202, 222, 0.25)`,
-                  padding: 5,
+                  padding: 6,
                   background: 'rgba(16, 24, 48, 0.95)',
                   flexShrink: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center'
@@ -252,23 +252,23 @@ const MenuScreen = () => {
                     shape={activeChar.shape}
                     color={activeChar.color}
                     pixelData={customSkin}
-                    size={38}
+                    size={44}   // 🌟 プレビューサイズを拡大 (38➜44)
                   />
                 </div>
                 
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ color: hColor, fontWeight: 'bold', fontSize: 12, fontFamily: 'var(--font-mono)', marginBottom: 2 }}>
+                  <div style={{ color: hColor, fontWeight: 'bold', fontSize: 13, fontFamily: 'var(--font-mono)', marginBottom: 3 }}>
                     &gt; {activeChar.name.toUpperCase()}
                   </div>
                   
                   {/* Gauge stats */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)' }}>
                       <span>HP {hp}</span>
                       <span>SPD {spd}</span>
                       <span>ATK {pwr}</span>
                     </div>
-                    <div style={{ fontSize: 9, letterSpacing: '0.5px', color: hColor, opacity: 0.85, fontFamily: 'var(--font-mono)', lineHeight: 1 }}>
+                    <div style={{ fontSize: 10, letterSpacing: '0.5px', color: hColor, opacity: 0.85, fontFamily: 'var(--font-mono)', lineHeight: 1 }}>
                       {activeChar.id === 'sentinel' && '████████░░░░'}
                       {activeChar.id === 'striker' && '██████░░░░░░'}
                       {activeChar.id === 'anomaly' && '████░░░░░░░░'}
@@ -282,7 +282,7 @@ const MenuScreen = () => {
             <div className="corner-container" style={{
               background: 'rgba(20, 28, 52, 0.65)',
               border: '1px solid var(--color-border)',
-              padding: '10px 14px',
+              padding: '14px 20px',    // 🌟 10px 14px ➜ 14px 20px に拡大
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
@@ -291,17 +291,17 @@ const MenuScreen = () => {
               <Corners color="rgba(169, 202, 222, 0.15)" />
               
               <div>
-                <div style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, marginBottom: 6, fontFamily: 'var(--font-mono)' }}>▷ RECENT BATTLE LOG</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <div style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, marginBottom: 8, fontFamily: 'var(--font-mono)' }}>▷ RECENT BATTLE LOG</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {battleLog.map((log, i) => (
                     <div key={i} style={{
                       display: 'flex', justifyContent: 'space-between',
-                      fontSize: 11, fontFamily: 'var(--font-mono)',
-                      lineHeight: 1.7,
+                      fontSize: 12, fontFamily: 'var(--font-mono)',
+                      lineHeight: 1.8,
                       borderBottom: '1px solid rgba(70, 96, 120, 0.08)',
                     }}>
                       <span style={{ color: 'var(--color-text-slate-dim)' }}>[{log.time}]</span>
-                      <span style={{ color: 'var(--color-text-slate)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '80px' }}>{log.opponent}</span>
+                      <span style={{ color: 'var(--color-text-slate)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '120px' }}>{log.opponent}</span>
                       <span style={{ color: log.result === 'WIN' ? '#33ff77' : '#ff4f4f', fontWeight: 'bold' }}>{log.result}</span>
                     </div>
                   ))}
@@ -317,12 +317,12 @@ const MenuScreen = () => {
         <div style={{
           borderTop: '1px solid var(--color-border)',
           background: 'rgba(20, 28, 52, 0.75)',
-          padding: '8px 16px',
+          padding: '10px 24px',   // 🌟 8px 16px ➜ 10px 24px にゆったり調整
           display: 'flex', alignItems: 'center',
-          fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--color-text-slate-dim)',
+          fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-text-slate-dim)',
           flexShrink: 0,
         }}>
-          <span style={{ color: '#e200a8', fontWeight: 'bold', marginRight: 8 }}>[TIPS]</span>
+          <span style={{ color: '#e200a8', fontWeight: 'bold', marginRight: 10 }}>[TIPS]</span>
           <span style={{ color: 'var(--color-text-slate)' }}>左右の端は繋がっている。敵の裏をかいて攻撃しよう。</span>
         </div>
 
