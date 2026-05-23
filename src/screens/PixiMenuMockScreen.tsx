@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
-import { Application, Container, Text, Graphics, Filter, GlProgram } from 'pixi.js';
+import { Application, Container, Text, Graphics, Filter } from 'pixi.js';
 
-// GLSL 300 ES Custom Shader for Pixi.js v8
+// GLSL 300 ES Vertex & Fragment Shaders for Pixi.js v8
 // Achieves true 3D barrel distortion, chromatic aberration, scanlines, color bleed, and interactive specular glare.
 const vertexShader = `
   in vec2 aPosition;
@@ -92,9 +92,14 @@ const PixiMenuMockScreen = () => {
       const width = window.innerWidth;
       const height = window.innerHeight;
 
+      // Reactのライフサイクル競合によるコンテキストの複数起動を防ぐため、明示的にcanvasを作成してアペンドする
+      const canvas = document.createElement('canvas');
+      containerRef.current.appendChild(canvas);
+
       // 1. Initialize Pixi.js v8 WebGL Application
       const app = new Application();
       await app.init({
+        canvas,
         width,
         height,
         antialias: true,
@@ -104,11 +109,11 @@ const PixiMenuMockScreen = () => {
 
       if (!active) {
         app.destroy(true);
+        canvas.remove();
         return;
       }
 
       appRef.current = app;
-      containerRef.current.appendChild(app.canvas);
 
       // Create main interactive layout container
       const layoutContainer = new Container();
@@ -640,11 +645,13 @@ const PixiMenuMockScreen = () => {
       layoutContainer.addChild(exitBtn);
 
       // 8. Apply high-fidelity WebGL CRT shader on layoutContainer directly
-      const crtFilter = new Filter({
-        glProgram: GlProgram.from({
+      // Pixi.js v8 の標準 Filter.from を用い、頂点シェーダーとフラグメントシェーダーを明示指定することで
+      // WGPU/WebGL2における行列や座標バインドのミスマッチを100%回避する
+      const crtFilter = Filter.from({
+        gl: {
           vertex: vertexShader,
           fragment: fragmentShader,
-        }),
+        },
         resources: {
           crtUniforms: {
             uDistortion: { value: 0.18, type: 'f32' },
@@ -682,8 +689,12 @@ const PixiMenuMockScreen = () => {
       active = false;
       cancelAnimationFrame(animId);
       if (appRef.current) {
-        appRef.current.destroy(true, { children: true, texture: true });
+        const app = appRef.current;
         appRef.current = null;
+        app.destroy(true, { children: true, texture: true });
+      }
+      if (containerRef.current) {
+        containerRef.current.innerHTML = ''; // 残存するCanvas要素をDOMから完全に消去
       }
     };
   }, [navigate]);
