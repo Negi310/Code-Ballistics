@@ -47,9 +47,10 @@ const TitleScreen = () => {
     if (!canInteract) return;
     const handleInteraction = () => navigate('menu');
     
-    window.addEventListener('keydown', handleInteraction);
+    // keydownからkeyupに変更することで、直前のイベントの残存や押しっぱなしによる誤発火を完全にガードします
+    window.addEventListener('keyup', handleInteraction);
     return () => {
-      window.removeEventListener('keydown', handleInteraction);
+      window.removeEventListener('keyup', handleInteraction);
     };
   }, [canInteract, navigate]);
 
