@@ -20,7 +20,10 @@ const TitleScreen = () => {
     let i = 0;
     const timer = setInterval(() => {
       if (i < bootSequence.length) {
-        setBootLines(prev => [...prev, bootSequence[i]]);
+        const line = bootSequence[i];
+        if (typeof line === 'string') {
+          setBootLines(prev => [...prev, line]);
+        }
         i++;
       } else {
         clearInterval(timer);
@@ -103,7 +106,7 @@ BALLISTICS`}
           textAlign: 'left',
         }}>
           {bootLines.map((line, i) => (
-            <div key={i} style={{ color: line.includes('//') ? '#00ff41' : '#00a827' }}>
+            <div key={i} style={{ color: (line && typeof line === 'string' && line.includes('//')) ? '#00ff41' : '#00a827' }}>
               {line}
             </div>
           ))}
