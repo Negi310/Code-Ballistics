@@ -13,7 +13,8 @@ export type Screen =
   | 'battle'
   | 'matching'
   | 'shopBuy'
-  | 'shopSell';
+  | 'shopSell'
+  | 'pixiMock';
 
 // Parameters that can be passed between screens
 export interface ScreenParams {
