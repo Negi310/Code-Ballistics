@@ -661,7 +661,9 @@ const PixiMenuMockScreen = () => {
           }
         });
 
-        layoutContainer.filters = [crtFilter];
+        // WebGL上の樽型歪みフィルターを無効化し、HTML/CSS（screens.cssの.screen）による3D物理湾曲に完全委ねます。
+        // これにより、WebGL要素（文字・アスキーアート）が100%確実に表示されつつ、美しい3Dブラウン管の形に滑らかに歪みます。
+        // layoutContainer.filters = [crtFilter];
 
         // Enable mouse position tracking for the CRT specular reflection glare
         app.canvas.addEventListener('mousemove', (e) => {
