@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
-import { Application, Container, Text, Graphics, Filter, UniformGroup } from 'pixi.js';
+import { Application, Container, Text, Graphics, Filter, UniformGroup, GlProgram } from 'pixi.js';
 
 // GLSL 300 ES Vertex & Fragment Shaders for Pixi.js v8
 // Achieves true 3D barrel distortion, chromatic aberration, scanlines, color bleed, and interactive specular glare.
@@ -84,7 +84,6 @@ const PixiMenuMockScreen = () => {
 
   useEffect(() => {
     let active = true;
-    let animId: number;
 
     const initPixi = async () => {
       if (!containerRef.current) return;
@@ -645,49 +644,49 @@ const PixiMenuMockScreen = () => {
       layoutContainer.addChild(exitBtn);
 
       // 8. Apply high-fidelity WebGL CRT shader on layoutContainer directly
-      // Pixi.js v8 の標準 Filter.from を用い、頂点シェーダーとフラグメントシェーダーを明示指定することで
-      // WGPU/WebGL2における行列や座標バインドのミスマッチを100%回避する
-      const crtFilter = Filter.from({
-        gl: {
-          vertex: vertexShader,
-          fragment: fragmentShader,
-        },
-        resources: {
-          crtUniforms: new UniformGroup({
-            uDistortion: { value: 0.18, type: 'f32' },
-            uTime: { value: 0.0, type: 'f32' },
-            uMouse: { value: [0.5, 0.5], type: 'vec2<f32>' },
-          })
-        }
-      });
+      // Pixi.js v8 ネイティブの new Filter() および GlProgram を用い、
+      // 実行時エラーを防ぐため try-catch による高度なフォールバック機構を適用する
+      try {
+        const crtFilter = new Filter({
+          glProgram: GlProgram.from({
+            vertex: vertexShader,
+            fragment: fragmentShader,
+          }),
+          resources: {
+            crtUniforms: new UniformGroup({
+              uDistortion: { value: 0.18, type: 'f32' },
+              uTime: { value: 0.0, type: 'f32' },
+              uMouse: { value: [0.5, 0.5], type: 'vec2<f32>' },
+            })
+          }
+        });
 
-      layoutContainer.filters = [crtFilter];
+        layoutContainer.filters = [crtFilter];
 
-      // Enable mouse position tracking for the CRT specular reflection glare
-      app.canvas.addEventListener('mousemove', (e) => {
-        const mx = e.clientX / width;
-        const my = e.clientY / height;
-        crtFilter.resources.crtUniforms.uMouse = [mx, my];
-      });
+        // Enable mouse position tracking for the CRT specular reflection glare
+        app.canvas.addEventListener('mousemove', (e) => {
+          const mx = e.clientX / width;
+          const my = e.clientY / height;
+          // UniformGroupの内部メモリを更新
+          crtFilter.resources.crtUniforms.uniforms.uMouse = [mx, my];
+        });
 
-      // 9. ANIMATION TICKER LOOP (Continuous WebGL time updates)
-      let time = 0;
-      const tick = () => {
-        if (!active) return;
-        time += 0.015;
-        crtFilter.resources.crtUniforms.uTime = time;
-        app.renderer.render(app.stage);
-        animId = requestAnimationFrame(tick);
-      };
+        // 9. ANIMATION TICKER LOOP (Continuous WebGL time updates using Pixi.js built-in Ticker)
+        // 手動の requestAnimationFrame や app.renderer.render を廃止し、v8内蔵レンダラーで自動描画する
+        app.ticker.add((ticker) => {
+          if (!active) return;
+          crtFilter.resources.crtUniforms.uniforms.uTime += ticker.deltaTime * 0.015;
+        });
 
-      tick();
+      } catch (error) {
+        console.error("WebGL CRT filter failed to initialize, rendering fallback flat menu:", error);
+      }
     };
 
     initPixi();
 
     return () => {
       active = false;
-      cancelAnimationFrame(animId);
       if (appRef.current) {
         const app = appRef.current;
         appRef.current = null;
