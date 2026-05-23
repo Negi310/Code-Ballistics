@@ -220,7 +220,7 @@ body.crt-active .screen {
   box-shadow: 
     0 15px 45px rgba(0, 0, 0, 0.98), /* 外枠への強力な落とし込み影 */
     0 0 0 2px rgba(112, 144, 160, 0.12), /* 物理ベゼルの内側エッジハイライト */
-    inset 0 0 20px rgba(0, 0, 0, 0.6), /* 画面内側の極薄エッジ影（見やすさ最優先で大幅縮小） */
+    inset 0 0 10px rgba(0, 0, 0, 0.2), /* 画面の端（外側）の視認性を高めるため、内側エッジ影をさらに極薄化 */
     inset 0 0 60px rgba(0, 255, 65, 0.005); /* 蛍光体のほのかな微細グロー */
 }
 
@@ -233,18 +233,18 @@ body.crt-active .screen::after {
   pointer-events: none;
   display: block;
   
-  /* 中央部は完全に透明（輝度100%）に保ち、外周に向けて非常に滑らかに暗く落ち込む radial-gradient */
+  /* 画面端（外側）の暗化を大幅に弱め、情報の視認性を極限まで高める radial-gradient */
   background: radial-gradient(
     circle at center,
-    rgba(0, 0, 0, 0) 40%,
-    rgba(0, 0, 0, 0.12) 65%,
-    rgba(0, 0, 0, 0.22) 100%
+    rgba(0, 0, 0, 0) 60%,
+    rgba(0, 0, 0, 0.05) 85%,
+    rgba(0, 0, 0, 0.10) 100%
   );
   
-  /* 球面特有の端の落ち込み影をエミュレートする多重インセットシャドウ */
+  /* 画面端（外側）が暗くなりすぎるのを防ぐため、インセットシャドウを大幅に縮小・極薄化 */
   box-shadow: 
-    inset 0 0 45px rgba(0, 0, 0, 0.45),
-    inset 0 0 100px rgba(0, 0, 0, 0.3);
+    inset 0 0 15px rgba(0, 0, 0, 0.15),
+    inset 0 0 35px rgba(0, 0, 0, 0.10);
   
   /* 乗算（multiply）で背後のグリッドや文字と滑らかにブレンド */
   mix-blend-mode: multiply;
