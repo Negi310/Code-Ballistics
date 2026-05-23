@@ -702,7 +702,6 @@ const PixiMenuMockScreen = () => {
 
   return (
     <div 
-      ref={containerRef} 
       className="screen corner-container"
       style={{ 
         justifyContent: 'flex-start', 
@@ -710,9 +709,46 @@ const PixiMenuMockScreen = () => {
         height: '100vh', 
         width: '100vw', 
         background: '#0d1326', 
-        padding: 1 
+        padding: 1,
+        position: 'relative',
       }}
-    />
+    >
+      {/* WebGL Canvas の描画コンテナ */}
+      <div 
+        ref={containerRef} 
+        style={{ 
+          width: '100%', 
+          height: '100%',
+        }} 
+      />
+
+      {/* [物理樽型ベゼルマスク] 
+          WebGLキャンバスに対するブラウザのclip-path無視制限を完全に回避し、
+          確実に画面を美しい樽型ブラウン管の形状に切り抜くSVGマスクオーバーレイ！ */}
+      <svg 
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          pointerEvents: 'none',
+          zIndex: 9999, // WebGLキャンバスの手前、かつ最前面エフェクト（走査線等）の直下に配置
+        }}
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        <path 
+          d="M 0,0 L 100,0 L 100,100 L 0,100 Z 
+             M 2,2 
+             Q 50,-1 98,2 
+             Q 101,50 98,98 
+             Q 50,101 2,98 
+             Q -1,50 2,2 Z" 
+          fill="#03050a" 
+          fillRule="evenodd"
+        />
+      </svg>
+    </div>
   );
 };
 
