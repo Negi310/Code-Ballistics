@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
-import { Application, Container, Text, Graphics, Filter } from 'pixi.js';
+import { Application, Container, Text, Graphics, Filter, UniformGroup } from 'pixi.js';
 
 // GLSL 300 ES Vertex & Fragment Shaders for Pixi.js v8
 // Achieves true 3D barrel distortion, chromatic aberration, scanlines, color bleed, and interactive specular glare.
@@ -653,11 +653,11 @@ const PixiMenuMockScreen = () => {
           fragment: fragmentShader,
         },
         resources: {
-          crtUniforms: {
+          crtUniforms: new UniformGroup({
             uDistortion: { value: 0.18, type: 'f32' },
             uTime: { value: 0.0, type: 'f32' },
             uMouse: { value: [0.5, 0.5], type: 'vec2<f32>' },
-          }
+          })
         }
       });
 
