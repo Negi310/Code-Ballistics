@@ -12,41 +12,41 @@
   --color-bg-hover:     #222e54;
   --color-bg-glass:     rgba(13, 19, 38, 0.85);
 
-  /* Terminal slate & navy blue-grey */
-  --color-text-slate:       #8faab8;
-  --color-text-slate-light: #b4c8d4;
-  --color-text-slate-dim:   #4a6175;
-  --color-text-slate-dark:  #263847;
+  /* Terminal slate & navy blue-grey (明るさを向上させ、背景とのコントラストを劇的に改善) */
+  --color-text-slate:       #b8cedc; /* #8faab8 から視認性大幅アップのライトシルバーに変更 */
+  --color-text-slate-light: #eef6fc; /* #b4c8d4 からほぼ白に近い明度のトーンに変更 */
+  --color-text-slate-dim:   #748fa6; /* #4a6175 からくっきり浮かび上がる明るさに変更 */
+  --color-text-slate-dark:  #3b5266;
 
-  /* Terminal greens */
-  --color-green:        #00ff41;
-  --color-green-bright: #33ff6e;
-  --color-green-dim:    #00a827;
-  --color-green-muted:  #004d14;
-  --color-green-faint:  #002a0a;
+  /* Terminal greens (輝度の高いネオンエメラルドグリーンへ調整し発光感を強化) */
+  --color-green:        #33ff77; /* #00ff41 から高輝度のネオングリーンに変更 */
+  --color-green-bright: #55ff8f;
+  --color-green-dim:    #00d932; /* #00a827 から暗さを取り除いた明るいグリーンに変更 */
+  --color-green-muted:  #006b1c;
+  --color-green-faint:  #00380e;
 
   /* Text */
-  --color-text-primary:   #00ff41;
-  --color-text-secondary: #00a827;
-  --color-text-muted:     #005015;
+  --color-text-primary:   #33ff77;
+  --color-text-secondary: #00d932;
+  --color-text-muted:     #006b1c;
 
   /* Accents */
-  --color-amber:  #ffb700;
-  --color-red:    #ff3131;
-  --color-cyan:   #00e5c8;
-  --color-white:  #c8ffc8;
+  --color-amber:  #ffc425;
+  --color-red:    #ff4f4f;
+  --color-cyan:   #1dffe2;
+  --color-white:  #d9ffd9;
 
   /* Legacy compat aliases */
-  --color-accent-cyan:    #00e5c8;
-  --color-accent-emerald: #00ff41;
-  --color-accent-violet:  #00ff41;
-  --color-accent-rose:    #ff3131;
-  --color-accent-amber:   #ffb700;
-  --color-accent-pink:    #ff3131;
-  --color-border:         rgba(112, 144, 160, 0.35);
-  --color-border-active:  rgba(0, 255, 65, 0.45);
-  --color-glow-cyan:      rgba(0, 229, 200, 0.3);
-  --color-glow-emerald:   rgba(0, 255, 65, 0.3);
+  --color-accent-cyan:    #1dffe2;
+  --color-accent-emerald: #33ff77;
+  --color-accent-violet:  #33ff77;
+  --color-accent-rose:    #ff4f4f;
+  --color-accent-amber:   #ffc425;
+  --color-accent-pink:    #ff4f4f;
+  --color-border:         rgba(169, 202, 222, 0.65); /* 0.35から0.65へ引き上げ、枠線の存在感を明瞭化 */
+  --color-border-active:  rgba(51, 255, 119, 0.75); /* ホバー時のボーダーを鮮やかに発光 */
+  --color-glow-cyan:      rgba(29, 255, 226, 0.45);
+  --color-glow-emerald:   rgba(51, 255, 119, 0.45);
 
   /* Fonts */
   --font-display: 'Share Tech Mono', 'Courier New', monospace;
