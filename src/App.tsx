@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import './App.css';
 import { NavigationProvider, useNavigation } from './contexts/NavigationContext';
-import TitleScreen from './screens/TitleScreen';
+
 import MenuScreen from './screens/MenuScreen';
 import CharSelectScreen from './screens/CharSelectScreen';
 import BattleScreen from './screens/BattleScreen';
@@ -27,7 +27,6 @@ const ScreenRouter = () => {
 
   switch (currentScreen) {
     case 'title':
-      return <TitleScreen />;
     case 'menu':
       return <MenuScreen />;
     case 'charSelect':
@@ -47,7 +46,7 @@ const ScreenRouter = () => {
     case 'shopSell':
       return <ShopScreen />;
     default:
-      return <TitleScreen />;
+      return <MenuScreen />;
   }
 };
 

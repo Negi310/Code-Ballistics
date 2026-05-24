@@ -1,10 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 
+type Phase = 'boot' | 'wait' | 'menu';
+
 const MenuScreen = () => {
   const { navigate } = useNavigation();
+  const [phase, setPhase] = useState<Phase>(() => {
+    // 既にブート済みなら直接メニューへ
+    return sessionStorage.getItem('booted') === 'true' ? 'menu' : 'boot';
+  });
   const [bootLogs, setBootLogs] = useState<string[]>([]);
   const logContainerRef = useRef<HTMLDivElement>(null);
+  const [blink, setBlink] = useState(true);
 
   const rawLogs = [
     "[SYS] Initializing CODE: BALLISTICS kernel...",
@@ -15,13 +22,24 @@ const MenuScreen = () => {
     "// プログラムで戦え。"
   ];
 
+  // ブートログのタイピング
   useEffect(() => {
+    if (phase !== 'boot') {
+      if (phase === 'menu') {
+        setBootLogs(rawLogs); // 既に出現済みにする
+      }
+      return;
+    }
+
     let currentLine = 0;
     let charIndex = 0;
     let timerId: ReturnType<typeof setTimeout>;
 
     const typeLog = () => {
-      if (currentLine >= rawLogs.length) return;
+      if (currentLine >= rawLogs.length) {
+        setPhase('wait');
+        return;
+      }
 
       const text = rawLogs[currentLine];
       
@@ -51,7 +69,32 @@ const MenuScreen = () => {
       clearTimeout(initialDelay);
       clearTimeout(timerId);
     };
-  }, []);
+  }, [phase]);
+
+  // 点滅エフェクト
+  useEffect(() => {
+    if (phase !== 'wait') return;
+    const blinkTimer = setInterval(() => setBlink(b => !b), 500);
+    return () => clearInterval(blinkTimer);
+  }, [phase]);
+
+  // キー/クリック入力でメニューへ移行
+  useEffect(() => {
+    if (phase !== 'wait') return;
+
+    const handleProceed = () => {
+      sessionStorage.setItem('booted', 'true');
+      setPhase('menu');
+    };
+
+    window.addEventListener('keyup', handleProceed);
+    window.addEventListener('click', handleProceed);
+
+    return () => {
+      window.removeEventListener('keyup', handleProceed);
+      window.removeEventListener('click', handleProceed);
+    };
+  }, [phase]);
 
   const handleNav = (id: string) => {
     if (id === 'online')        navigate('charSelect', { mode: 'online' });
@@ -66,38 +109,44 @@ const MenuScreen = () => {
       <div className="crt-overlay"></div>
 
       <div className="app-container" style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '1.5rem', position: 'relative', zIndex: 10 }}>
+        
         {/* 上部フレームとアイコン */}
         <header className="top-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '2px solid var(--neon-green)', paddingTop: '0.5rem', position: 'relative' }}>
           <div className="frame-label neon-text" style={{ fontSize: '0.75rem', letterSpacing: '0.1em', opacity: 0.8, marginLeft: '1rem' }}>
             SYS_TERMINAL: //ROOT/MENU
           </div>
-          <div className="sys-icons" style={{ display: 'flex', gap: '1.5rem', marginRight: '1rem' }}>
-            <button className="icon-btn" style={iconBtnStyle}>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-              <span className="icon-label" style={iconLabelStyle}>Account</span>
-            </button>
-            <button className="icon-btn" style={iconBtnStyle} onClick={() => handleNav('settings')}>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-              </svg>
-              <span className="icon-label" style={iconLabelStyle}>Settings</span>
-            </button>
-            <button className="icon-btn" style={iconBtnStyle}>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
-                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
-                <line x1="12" y1="2" x2="12" y2="12"></line>
-              </svg>
-              <span className="icon-label" style={iconLabelStyle}>Exit</span>
-            </button>
-          </div>
+          
+          {phase === 'menu' && (
+            <div className="sys-icons fade-slide-in" style={{ display: 'flex', gap: '1.5rem', marginRight: '1rem' }}>
+              <button className="icon-btn" style={iconBtnStyle}>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span className="icon-label" style={iconLabelStyle}>Account</span>
+              </button>
+              <button className="icon-btn" style={iconBtnStyle} onClick={() => handleNav('settings')}>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span className="icon-label" style={iconLabelStyle}>Settings</span>
+              </button>
+              <button className="icon-btn" style={iconBtnStyle}>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                  <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                  <line x1="12" y1="2" x2="12" y2="12"></line>
+                </svg>
+                <span className="icon-label" style={iconLabelStyle}>Exit</span>
+              </button>
+            </div>
+          )}
         </header>
 
         {/* メインコンテンツ */}
         <main className="main-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: '-5vh' }}>
+          
+          {/* タイトルロゴ */}
           <h1 className="game-title neon-text-intense" style={{ fontFamily: '"VT323", monospace', fontSize: '6rem', lineHeight: 0.9, textAlign: 'center', letterSpacing: '0.05em', marginBottom: '1rem', animation: 'pulse 4s infinite' }}>
             <span style={{ display: 'block' }}>CODE:</span>
             <span style={{ display: 'block' }}>BALLISTICS</span>
@@ -112,15 +161,23 @@ const MenuScreen = () => {
             {bootLogs.map((log, idx) => (
               <div key={idx}>{log}</div>
             ))}
+            
+            {phase === 'wait' && (
+              <div style={{ marginTop: '1rem', color: blink ? 'var(--neon-green)' : 'transparent', transition: 'color 0.05s', textAlign: 'center', letterSpacing: '0.1em' }}>
+                ▶ PRESS ANY KEY TO CONTINUE
+              </div>
+            )}
           </div>
 
           {/* メインメニュー */}
-          <nav className="main-menu" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-            <button className="menu-btn" onClick={() => handleNav('online')}>OnlineMatch</button>
-            <button className="menu-btn" onClick={() => handleNav('offline')}>OfflineMatch</button>
-            <button className="menu-btn" onClick={() => handleNav('editor')}>Editor</button>
-            <button className="menu-btn" onClick={() => handleNav('shop')}>Shop</button>
-          </nav>
+          {phase === 'menu' && (
+            <nav className="main-menu fade-slide-up" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button className="menu-btn" onClick={() => handleNav('online')}>OnlineMatch</button>
+              <button className="menu-btn" onClick={() => handleNav('offline')}>OfflineMatch</button>
+              <button className="menu-btn" onClick={() => handleNav('editor')}>Editor</button>
+              <button className="menu-btn" onClick={() => handleNav('shop')}>Shop</button>
+            </nav>
+          )}
         </main>
 
         <div className="version-info neon-text" style={{ position: 'absolute', bottom: '1.5rem', right: '1.5rem', fontSize: '0.75rem', opacity: 0.5 }}>
@@ -161,6 +218,22 @@ const MenuScreen = () => {
         @keyframes pulse {
             0%, 100% { opacity: 1; text-shadow: 0 0 10px var(--neon-green), 0 0 20px var(--neon-green-dim); }
             50% { opacity: 0.85; text-shadow: 0 0 5px var(--neon-green), 0 0 10px var(--neon-green-dim); }
+        }
+
+        .fade-slide-up {
+            animation: fadeSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .fade-slide-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
 
         .menu-btn {
