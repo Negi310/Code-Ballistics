@@ -12,6 +12,10 @@ const EditorScreen = () => {
   const [view, setView] = useState<'DASHBOARD' | 'SCRIPT' | 'PAINT'>(params.view || 'DASHBOARD');
   const [selectedId, setSelectedId] = useState(() => params.characterId || loadPlayerState().selectedCharacterId || characters[0].id);
 
+  const iconBtnStyle = { display: 'flex', flexDirection: 'column', alignItems: 'center', background: 'none', border: 'none', color: 'var(--neon-green)', cursor: 'pointer', transition: 'all 0.2s', opacity: 0.8 } as React.CSSProperties;
+  const svgStyle = { width: 24, height: 24 } as React.CSSProperties;
+  const iconLabelStyle = { fontSize: '0.6rem', marginTop: '4px', textTransform: 'uppercase' } as React.CSSProperties;
+
   // Sync back to local storage when selected character changes
   useEffect(() => {
     const state = loadPlayerState();
@@ -27,7 +31,7 @@ const EditorScreen = () => {
       <div className="crt-overlay"></div>
 
       <div className="app-container" style={{ 
-        display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '1.5rem 2rem', 
+        display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '3rem 17.5vw', 
         position: 'relative', zIndex: 9995, overflow: 'hidden',
         filter: 'drop-shadow(2px 0 0 rgba(255,0,0,0.6)) drop-shadow(-2px 0 0 rgba(0,255,255,0.6))'
       }}>
@@ -35,18 +39,48 @@ const EditorScreen = () => {
         {/* 上部フレームとアイコン (MenuScreen準拠) */}
         <header className="top-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '2px solid var(--neon-green)', paddingTop: '0.5rem', position: 'relative', marginBottom: '1rem', flexShrink: 0 }}>
           <div className="header-left" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-            <div className="frame-label neon-text" style={{ fontSize: '0.85rem', letterSpacing: '0.1em', color: 'var(--color-cyan)' }}>
+            <div className="frame-label neon-text" style={{ fontSize: '0.75rem', letterSpacing: '0.1em', opacity: 0.8, marginLeft: '1rem', color: 'var(--neon-green)' }}>
               SYS_TERMINAL: //ROOT/MENU/EDITOR
             </div>
-            {view === 'DASHBOARD' ? (
-              <button className="back-btn" onClick={goBack} style={{ marginTop: '8px', background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem', padding: '2px 12px', cursor: 'pointer', textTransform: 'uppercase' }}>
-                [ ESC: BACK ]
-              </button>
-            ) : null}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginLeft: '1rem', marginTop: '4px' }}>
+              <span style={{ color: 'var(--color-green)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem' }}>[{view === 'DASHBOARD' ? 'HULL_DASHBOARD' : view === 'SCRIPT' ? 'LOGIC_OVERRIDE' : 'CAMO_PAINTER'}]</span>
+              {view !== 'DASHBOARD' ? (
+                <button className="back-btn" onClick={goBack} style={{ background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '0.9rem', padding: '0px 8px', cursor: 'pointer', textTransform: 'uppercase' }}>
+                  [ ESC: BACK ]
+                </button>
+              ) : null}
+            </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', color: 'var(--color-green)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem' }}>
-            <span>[{view === 'DASHBOARD' ? 'HULL_DASHBOARD' : view === 'SCRIPT' ? 'LOGIC_OVERRIDE' : 'CAMO_PAINTER'}]</span>
+          <div className="sys-icons" style={{ 
+            display: 'flex', 
+            gap: '1.5rem', 
+            position: 'absolute',
+            right: '1rem',
+            top: '0.5rem',
+            zIndex: 15
+          }}>
+            <button className="icon-btn" style={iconBtnStyle}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span className="icon-label" style={iconLabelStyle}>Account</span>
+            </button>
+            <button className="icon-btn" style={iconBtnStyle}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              <span className="icon-label" style={iconLabelStyle}>Settings</span>
+            </button>
+            <button className="icon-btn" style={iconBtnStyle} onClick={() => goBack()}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                <line x1="12" y1="2" x2="12" y2="12"></line>
+              </svg>
+              <span className="icon-label" style={iconLabelStyle}>Exit</span>
+            </button>
           </div>
         </header>
 

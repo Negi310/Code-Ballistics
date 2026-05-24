@@ -100,13 +100,15 @@
         .main-editor-layout {
             display: flex;
             flex: 1;
-            gap: 2rem;
+            gap: 1.5rem;
             overflow: hidden;
+            width: 100%;
         }
 
         /* --- 左ペイン: ハンガー (osu!lazer風リスト) --- */
         .panel-left {
-            flex: 0 0 420px; /* 幅を広げた */
+            flex: 0 0 35%; /* 幅をフレキシブルに変更 */
+            max-width: 400px;
             display: flex;
             flex-direction: column;
             position: relative;
@@ -139,9 +141,9 @@
             position: absolute;
             top: 50%;
             left: 0;
-            width: 95%; /* 枠を少し広げた */
-            height: 85px; /* 高さも微増 */
-            margin-top: -42.5px;
+            width: 100%;
+            height: 100px; /* 少し高くして見やすく */
+            margin-top: -50px;
             background: linear-gradient(90deg, rgba(0, 255, 65, 0.05), transparent);
             border: 1px solid var(--green-dim);
             border-left: 4px solid var(--green-dark);
@@ -316,18 +318,21 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
 
         .slot-row {
             display: flex;
-            height: 33%;
             background: rgba(0,0,0,0.6);
             border: 1px solid var(--green-dark);
             border-left: 4px solid var(--green-dim);
             transition: all 0.2s;
             position: relative;
             overflow: hidden;
+        }
+        .slot-row.selected {
+            border-left-color: var(--orange-neon);
+            background: rgba(255, 153, 0, 0.1);
         }
         .slot-row:hover {
             border-left-color: var(--green-neon);
