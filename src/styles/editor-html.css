@@ -18,7 +18,7 @@
             position: relative;
             background: transparent; /* RGBシフト透過のため透明化 */
             border: 1px solid var(--green-dim);
-            padding: 15px;
+            padding: 8px 12px; /* 15pxから縮小 */
             box-shadow: 0 0 15px rgba(0, 255, 65, 0.05) inset;
         }
 
@@ -141,21 +141,20 @@
             position: absolute;
             top: 50%;
             left: 0;
-            width: 100%;
-            height: 140px; /* 超巨大化 */
-            margin-top: -70px;
+            width: 92%; /* 100%から縮小し、translateX時のはみ出し防止 */
+            height: 110px; /* 超巨大化から少し縮小して画面収め */
+            margin-top: -55px;
             background: linear-gradient(90deg, rgba(0, 255, 65, 0.05), transparent);
             border: 1px solid var(--green-dim);
             border-left: 4px solid var(--green-dark);
-            padding: 10px 15px;
-            box-sizing: border-box;
             display: flex;
             align-items: center;
-            cursor: pointer;
+            padding: 8px; /* 10pxから縮小 */
             transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), 
                         opacity 0.4s ease, 
                         border-color 0.3s ease;
             transform-origin: left center;
+            cursor: pointer;
         }
         .frame-card:hover {
             border-color: var(--green-neon);
@@ -169,28 +168,28 @@
         .frame-card.selected .fc-name { color: var(--orange-neon); }
 
         .fc-icon {
-            width: 80px; height: 80px;
+            width: 60px; height: 60px; /* 80pxから縮小 */
             background: rgba(0,0,0,0.5);
             border: 1px dashed var(--green-dim);
-            margin-right: 20px;
+            margin-right: 15px; /* 20pxから縮小 */
             display: flex; justify-content: center; align-items: center;
-            font-size: 3rem;
+            font-size: 2.2rem; /* 3remから縮小 */
             color: var(--green-dark);
         }
         .frame-card.selected .fc-icon { color: var(--orange-neon); border-color: var(--orange-neon); text-shadow: 0 0 5px var(--orange-neon);}
         
-        .fc-info { flex: 1; }
-        .fc-name { margin: 0; font-size: 2.5rem; line-height: 1; }
-        .fc-desc { margin: 5px 0 0 0; font-size: 1rem; opacity: 0.8; font-family: var(--font-mono); color: var(--cyan-neon); }
+        .fc-info { flex: 1; overflow: hidden; } /* 追加 */
+        .fc-name { margin: 0; font-size: 2.2rem; line-height: 1; } /* 2.5remから縮小 */
+        .fc-desc { margin: 5px 0 0 0; font-size: 0.9rem; opacity: 0.8; font-family: var(--font-mono); color: var(--cyan-neon); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
         /* --- 右ペイン: 機体詳細＆兵装エディタ --- */
         .panel-right {
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 8px; /* 15pxから縮小 */
             background: transparent; /* RGBシフト透過のため透明化 */
-            padding: 15px;
+            padding: 10px; /* 15pxから縮小 */
             border: 1px solid var(--green-dark);
             border-radius: 4px;
             overflow-y: auto;
@@ -291,18 +290,22 @@
         }
         .api-title { font-family: var(--font-pixel); font-size: 1.2rem; margin: 0 0 5px 0; color: var(--orange-neon); }
         .api-list {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); /* APIリスト被り徹底対策 */
+            display: flex; /* gridから変更して自然な幅に */
+            flex-wrap: nowrap;
+            overflow: hidden; /* はみ出し防止 */
             gap: 5px;
             list-style: none; padding: 0; margin: 0;
             font-size: 0.85rem;
+            height: 22px; /* 1行分のみ表示 */
         }
         .api-list li {
-            background: rgba(0, 243, 255, 0.05);
-            padding: 2px 5px;
-            border-left: 2px solid var(--cyan-dim);
+            background: rgba(0, 255, 65, 0.1);
+            padding: 2px 6px;
+            border: 1px solid var(--green-dim);
+            border-radius: 3px;
             font-family: var(--font-mono);
             color: var(--cyan-neon);
+            white-space: nowrap; /* 折り返し禁止 */
         }
         .api-list li::before { content: '>'; margin-right: 5px; opacity: 0.5; color: var(--green-neon); }
 
@@ -320,13 +323,18 @@
         .warning-text { font-size: 0.8rem; color: var(--red-alert); animation: blink 2s infinite; font-family: var(--font-mono); }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 
-        .slots-container {
+        .slots-layout {
+            display: flex;
+            gap: 15px;
+            flex: 1;
+            min-height: 150px; /* 200pxから縮小 */
+        }
+        .slots-list {
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 8px; /* 10pxから縮小 */
         }
-
         .slot-row {
             display: flex;
             background: transparent; /* RGBシフト透過のため透明化 */
@@ -335,6 +343,7 @@
             transition: all 0.2s;
             position: relative;
             overflow: hidden;
+            padding: 4px; /* 追加: 高さを抑える */
         }
         .slot-row.selected {
             border-left-color: var(--orange-neon);

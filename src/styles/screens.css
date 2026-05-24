@@ -287,7 +287,7 @@ body.crt-active .screen::after {
 .bg-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.5) 100%);
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.8) 100%);
   pointer-events: none;
   z-index: 9998 !important;
 }
