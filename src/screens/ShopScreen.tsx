@@ -35,14 +35,8 @@ const ShopScreen = () => {
       <div className="crt-overlay"></div>
       <button className="back-btn" onClick={goBack} style={{ fontFamily: 'var(--font-title)', fontSize: '1.2rem', padding: '2px 12px', border: '1px solid var(--color-green)' }}>[ ESC ] ABORT</button>
 
-      <div style={{
-        zIndex: 1,
-        width: '100%',
-        maxWidth: 1400,
-        minHeight: '85vh',
+      <div className="terminal-container" style={{
         padding: '64px 32px 48px',
-        display: 'flex',
-        flexDirection: 'column',
         gap: 24
       }}>
         
