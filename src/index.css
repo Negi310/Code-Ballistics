@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=Fira+Code:wght@400;500;600&display=swap');
 @import "tailwindcss";
 @import "./styles/screens.css";
+@import "./styles/editor-html.css";
 
 :root {
   background-color: #050510;
@@ -14,6 +15,24 @@
   --neon-green-dim: rgba(0, 255, 65, 0.3);
   --neon-green-dark: rgba(0, 255, 65, 0.1);
   --bg-color: #050510;
+
+  /* Editor HTML Theme Variables */
+  --green-neon: #00ff41;
+  --green-dim: rgba(0, 255, 65, 0.3);
+  --green-dark: rgba(0, 255, 65, 0.1);
+  --cyan-neon: #00f3ff;
+  --cyan-dim: rgba(0, 243, 255, 0.3);
+  --cyan-dark: rgba(0, 243, 255, 0.1);
+  --orange-neon: #ff9900;
+  --orange-dim: rgba(255, 153, 0, 0.3);
+  --orange-dark: rgba(255, 153, 0, 0.1);
+  --purple-neon: #b026ff;
+  --purple-dim: rgba(176, 38, 255, 0.3);
+  --red-alert: #ff003c;
+  --bg-base: #02060a;
+  --bg-panel: rgba(2, 8, 15, 0.7);
+  --font-pixel: 'VT323', monospace;
+  --font-mono: 'Share Tech Mono', monospace;
 }
 
 * {
