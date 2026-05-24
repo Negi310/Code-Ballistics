@@ -44,13 +44,9 @@ const EditorScreen = () => {
         </span>
       </div>
 
-      <div style={{
-        zIndex: 1,
-        width: '100%',
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
+      <div className="terminal-container" style={{
         minHeight: 0,
+        padding: '24px 16px'
       }}>
         {view === 'DASHBOARD' && (
           <DashboardView

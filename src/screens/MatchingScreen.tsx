@@ -56,7 +56,7 @@ const MatchingScreen = () => {
       <div className="bg-vignette" />
       <div className="crt-overlay"></div>
 
-      <div style={{ zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 32 }}>
+      <div className="terminal-container" style={{ alignItems: 'center', justifyContent: 'center', gap: 32 }}>
         <div className="spinner" />
 
         <div style={{ textAlign: 'center' }}>
