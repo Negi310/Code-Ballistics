@@ -5,10 +5,7 @@ type Phase = 'boot' | 'wait' | 'menu';
 
 const MenuScreen = () => {
   const { navigate } = useNavigation();
-  const [phase, setPhase] = useState<Phase>(() => {
-    // 既にブート済みなら直接メニューへ
-    return sessionStorage.getItem('booted') === 'true' ? 'menu' : 'boot';
-  });
+  const [phase, setPhase] = useState<Phase>('boot');
   const [bootLogs, setBootLogs] = useState<string[]>([]);
   const logContainerRef = useRef<HTMLDivElement>(null);
   const [blink, setBlink] = useState(true);
@@ -83,7 +80,6 @@ const MenuScreen = () => {
     if (phase !== 'wait') return;
 
     const handleProceed = () => {
-      sessionStorage.setItem('booted', 'true');
       setPhase('menu');
     };
 
@@ -105,7 +101,9 @@ const MenuScreen = () => {
   };
 
   return (
-    <>
+    <div className="screen" style={{ cursor: phase === 'wait' ? 'pointer' : 'default', background: 'var(--color-bg-primary)', overflow: 'hidden' }}>
+      <div className="bg-grid" />
+      <div className="bg-vignette" />
       <div className="crt-overlay"></div>
 
       <div className="app-container" style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '1.5rem', position: 'relative', zIndex: 10 }}>
@@ -146,24 +144,41 @@ const MenuScreen = () => {
         {/* メインコンテンツ */}
         <main className="main-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: '-5vh' }}>
           
-          {/* タイトルロゴ */}
-          <h1 className="game-title neon-text-intense" style={{ fontFamily: '"VT323", monospace', fontSize: '6rem', lineHeight: 0.9, textAlign: 'center', letterSpacing: '0.05em', marginBottom: '1rem', animation: 'pulse 4s infinite' }}>
-            <span style={{ display: 'block' }}>CODE:</span>
-            <span style={{ display: 'block' }}>BALLISTICS</span>
-          </h1>
+          {/* タイトルロゴ (旧アスキーアート風デザインを復刻) */}
+          <pre style={{
+            fontFamily: 'var(--font-title)',
+            fontSize: 'clamp(52px, 10vw, 96px)',
+            lineHeight: 1,
+            color: '#00ff41',
+            textShadow: '0 0 20px rgba(0,255,65,0.5), 0 0 60px rgba(0,255,65,0.15)',
+            letterSpacing: 6,
+            margin: 0,
+            textAlign: 'center',
+            userSelect: 'none',
+            marginBottom: '1rem'
+          }}>
+{`CODE:
+BALLISTICS`}
+          </pre>
           
-          <div className="subtitle neon-text" style={{ fontSize: '1.2rem', marginBottom: '2rem', opacity: 0.9, letterSpacing: '0.1em' }}>
-            <span className="bracket" style={bracketStyle}>[</span> // プログラムで戦え。 <span className="bracket" style={bracketStyle}>]</span>
+          <div style={{
+            fontFamily: 'var(--font-mono)',
+            fontSize: 13,
+            color: '#00a827',
+            letterSpacing: 4,
+            marginBottom: '2rem'
+          }}>
+            // プログラムで戦え。
           </div>
 
           {/* 動的に表示されるブートログ */}
-          <div className="boot-logs" ref={logContainerRef} style={{ fontSize: '0.85rem', color: 'var(--neon-green)', opacity: 0.7, textAlign: 'left', width: '420px', height: '100px', marginBottom: '3rem', lineHeight: 1.4 }}>
+          <div className="boot-logs" ref={logContainerRef} style={{ width: 440, fontFamily: 'var(--font-mono)', fontSize: 11, color: '#00a827', lineHeight: 1.8, minHeight: 128, textAlign: 'left', marginBottom: '2rem' }}>
             {bootLogs.map((log, idx) => (
-              <div key={idx}>{log}</div>
+              <div key={idx} style={{ color: log.includes('//') ? '#00ff41' : '#00a827' }}>{log}</div>
             ))}
             
             {phase === 'wait' && (
-              <div style={{ marginTop: '1rem', color: blink ? 'var(--neon-green)' : 'transparent', transition: 'color 0.05s', textAlign: 'center', letterSpacing: '0.1em' }}>
+              <div style={{ marginTop: '1rem', color: blink ? '#00ff41' : 'transparent', transition: 'color 0.05s', textAlign: 'center', letterSpacing: '4px' }}>
                 ▶ PRESS ANY KEY TO CONTINUE
               </div>
             )}
@@ -273,13 +288,12 @@ const MenuScreen = () => {
             transform: translateY(1px);
         }
       `}</style>
-    </>
+    </div>
   );
 };
 
 const iconBtnStyle = { outline: 'none' };
 const svgStyle = { width: '28px', height: '28px', marginBottom: '0.25rem', filter: 'drop-shadow(0 0 5px var(--neon-green-dim))' };
 const iconLabelStyle = { fontFamily: '"VT323", monospace', fontSize: '1rem', letterSpacing: '0.05em' };
-const bracketStyle = { opacity: 0.5, margin: '0 0.5rem' };
 
 export default MenuScreen;
