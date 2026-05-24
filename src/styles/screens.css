@@ -670,6 +670,31 @@ body.crt-active .screen::after {
 .status-progress-bar__fill--emerald { background: var(--color-green); }
 .status-progress-bar__fill--amber   { background: var(--color-amber); }
 
+/* ==================================================
+   Global App Container (Terminal Aesthetic)
+================================================== */
+.app-container {
+    filter: drop-shadow(2px 0 0 rgba(255,0,0,0.6)) drop-shadow(-2px 0 0 rgba(0,255,255,0.6));
+    animation: bootPulse 3s infinite;
+}
+
+.top-frame::before, .top-frame::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 10px;
+    height: 15px;
+    border-top: 2px solid var(--neon-green);
+}
+.top-frame::before { left: 0; border-left: 2px solid var(--neon-green); }
+.top-frame::after { right: 0; border-right: 2px solid var(--neon-green); }
+
+@keyframes bootPulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.8; }
+  100% { opacity: 1; }
+}
+
 /* ============================================================
    RADAR (legacy compat)
    ============================================================ */

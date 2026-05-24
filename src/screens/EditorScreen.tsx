@@ -74,12 +74,9 @@ const EditorScreen = () => {
           </div>
         </header>
 
-        {/* サブヘッダー (画面名と戻るボタン) */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 1rem', marginBottom: '1rem', flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <span style={{ color: 'var(--color-green)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem' }}>[{view === 'DASHBOARD' ? 'HULL_DASHBOARD' : view === 'SCRIPT' ? 'LOGIC_OVERRIDE' : 'CAMO_PAINTER'}]</span>
-          </div>
-          <button className="back-btn" onClick={goBack} style={{ background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '0.9rem', padding: '2px 12px', cursor: 'pointer', textTransform: 'uppercase' }}>
+        {/* サブヘッダー (戻るボタンのみ) */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: '0 1rem', marginBottom: '1rem', flexShrink: 0 }}>
+          <button className="back-btn" onClick={goBack} style={{ background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem', padding: '4px 16px', cursor: 'pointer', textTransform: 'uppercase' }}>
             [ ESC: BACK ]
           </button>
         </div>

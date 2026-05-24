@@ -13,11 +13,13 @@
         .text-purple { color: var(--purple-neon); text-shadow: 0 0 5px var(--purple-dim); }
         .text-red { color: var(--red-alert); text-shadow: 0 0 5px rgba(255,0,60,0.5); }
         
+        /* 各種ボックス */
         .glow-box {
-            background: var(--bg-panel);
-            backdrop-filter: blur(4px);
-            border: 1px solid var(--green-dark);
-            box-shadow: inset 0 0 20px rgba(0, 255, 65, 0.05);
+            position: relative;
+            background: transparent; /* RGBシフト透過のため透明化 */
+            border: 1px solid var(--green-dim);
+            padding: 15px;
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.05) inset;
         }
 
         /* ミリタリー風ターゲット（照準）L字枠線 (基本グリーン) */
@@ -107,8 +109,7 @@
 
         /* --- 左ペイン: ハンガー (osu!lazer風リスト) --- */
         .panel-left {
-            flex: 0 0 45%; /* さらに拡大 */
-            max-width: 500px;
+            flex: 0 0 300px;
             display: flex;
             flex-direction: column;
             position: relative;
@@ -188,7 +189,12 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 1.5rem;
+            gap: 15px;
+            background: transparent; /* RGBシフト透過のため透明化 */
+            padding: 15px;
+            border: 1px solid var(--green-dark);
+            border-radius: 4px;
+            overflow: hidden;
             animation: fadeInRight 0.5s ease;
         }
 
@@ -324,7 +330,7 @@
 
         .slot-row {
             display: flex;
-            background: rgba(0,0,0,0.6);
+            background: transparent; /* RGBシフト透過のため透明化 */
             border: 1px solid var(--green-dark);
             border-left: 4px solid var(--green-dim);
             transition: all 0.2s;
@@ -333,7 +339,7 @@
         }
         .slot-row.selected {
             border-left-color: var(--orange-neon);
-            background: rgba(255, 153, 0, 0.1);
+            background: rgba(255, 153, 0, 0.05); /* ほんの少しだけ色をつける */
         }
         .slot-row:hover {
             border-left-color: var(--green-neon);

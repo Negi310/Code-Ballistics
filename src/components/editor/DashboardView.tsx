@@ -55,11 +55,10 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
               const diff = index - selectedIndex;
               const isSelected = diff === 0;
               
-              const yOffset = diff * 120; // Expanded spacing
-              const zOffset = Math.abs(diff) * -150;
-              const scale = 1 - (Math.abs(diff) * 0.05);
-              const opacity = 1 - (Math.abs(diff) * 0.2); // Slower fade
-              const xCurve = Math.abs(diff) * -10; // Less extreme curve
+              const yOffset = diff * 150; // Expanded spacing
+              const scale = 1 - (Math.abs(diff) * 0.1);
+              const opacity = 1 - (Math.abs(diff) * 0.3); // Slower fade
+              const xCurve = Math.abs(diff) * -20; // Less extreme curve
 
               return (
                 <div
@@ -68,8 +67,8 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
                   onClick={() => onSelect(char.id)}
                   style={{
                     transform: isSelected 
-                      ? `translateY(0) translateZ(0) scale(1.1) translateX(15px)` 
-                      : `translateY(${yOffset}px) translateZ(${zOffset}px) translateX(${xCurve}px) scale(${scale}) rotateX(${diff * -5}deg)`,
+                      ? `translateY(0) scale(1.1) translateX(15px)` 
+                      : `translateY(${yOffset}px) translateX(${xCurve}px) scale(${scale})`,
                     opacity: opacity > 0 ? opacity : 0,
                     pointerEvents: opacity > 0 ? 'auto' : 'none',
                     zIndex: isSelected ? 10 : 5 - Math.abs(diff)
