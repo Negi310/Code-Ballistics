@@ -3,8 +3,8 @@
 @import "./styles/screens.css";
 
 :root {
-  background-color: #03080c;
-  color: #00ff41;
+  background-color: #050510;
+  color: #e8eaf6;
   font-family: 'Share Tech Mono', monospace;
   line-height: 1.5;
   font-weight: 400;
@@ -13,7 +13,7 @@
   --neon-green: #00ff41;
   --neon-green-dim: rgba(0, 255, 65, 0.3);
   --neon-green-dark: rgba(0, 255, 65, 0.1);
-  --bg-color: #03080c;
+  --bg-color: #050510;
 }
 
 * {
