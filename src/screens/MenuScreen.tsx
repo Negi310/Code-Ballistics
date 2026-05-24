@@ -1,8 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
-import { characters } from '../data/characters';
-import { loadPlayerState } from '../data/playerState';
-import { PixelShipPreview } from '../components/PixelShipPreview';
 
 // Helper component for L-shaped SF corner brackets
 const Corners = ({ color }: { color?: string }) => (
@@ -15,10 +12,10 @@ const Corners = ({ color }: { color?: string }) => (
 );
 
 const menuItems = [
-  { id: 'online',   label: 'ONLINE MATCH',     desc: '1vs1 リアルタイム対戦',   key: 'O', color: '#33ff77' },
-  { id: 'offline',  label: 'OFFLINE PRACTICE', desc: 'CPUとの模擬戦',           key: 'P', color: '#1dffe2' },
-  { id: 'editor',   label: 'EDITOR',           desc: 'コードの編集・カスタムペイント', key: 'E', color: '#ffc425' },
-  { id: 'shop',     label: 'SHOP',             desc: '機体スキンやアイテムの購入', key: 'H', color: '#ff4f4f' },
+  { id: 'online',   label: 'ONLINE MATCH',     desc: '1vs1 リアルタイム対戦',   key: 'O', color: '#33ff77', icon: '[ 🌐 ]' },
+  { id: 'offline',  label: 'OFFLINE PRACTICE', desc: 'CPUとの模擬戦',           key: 'P', color: '#1dffe2', icon: '[ ⚔️ ]' },
+  { id: 'editor',   label: 'EDITOR',           desc: 'コードの編集・カスタムペイント', key: 'E', color: '#ffc425', icon: '[ 🔧 ]' },
+  { id: 'shop',     label: 'SHOP',             desc: '機体スキンやアイテムの購入', key: 'H', color: '#ff4f4f', icon: '[ 🛒 ]' },
 ];
 
 const battleLog = [
@@ -32,7 +29,6 @@ const MenuScreen = () => {
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [ping, setPing] = useState(12);
   const playerName = '_Code_User';
-  const playerState = loadPlayerState();
 
   useEffect(() => {
     const t = setInterval(() => setPing(Math.floor(Math.random() * 8) + 9), 3000);
@@ -45,11 +41,6 @@ const MenuScreen = () => {
     else if (id === 'editor')   navigate('editor');
     else if (id === 'shop')     navigate('shop');
   };
-
-  // 選択中の機体情報をロード (デフォルトはstriker)
-  const activeCharId = playerState.selectedCharacterId || 'striker';
-  const activeChar = characters.find(c => c.id === activeCharId) || characters[0];
-  // 選択中の機体のステータス (不要になった共通変数を削除)
 
   return (
     <div className="screen corner-container" style={{ justifyContent: 'center', alignItems: 'center', height: '100vh', width: '100vw', background: 'var(--color-bg-primary)', padding: 1 }}>
@@ -123,164 +114,113 @@ const MenuScreen = () => {
             </div>
           </div>
 
-          {/* 🌟 3カラムレイアウトコンテナ */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr', gap: 36, alignItems: 'stretch', minHeight: 400 }}>
+          {/* 🌟 1カラム・フルワイドレイアウトコンテナ */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 40, alignItems: 'center', width: '100%' }}>
 
-            {/* 左カラム: FRAME DATABASE (スクロール可能な機体リスト) */}
-            <div className="corner-container" style={{
-              display: 'flex', flexDirection: 'column',
-              background: 'rgba(20, 28, 52, 0.65)', border: '1px solid var(--color-border)',
-              position: 'relative', overflow: 'hidden',
+            {/* B. メインメニューボタン群 (横並び) */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 24,
+              width: '100%'
             }}>
-              <Corners color="rgba(169, 202, 222, 0.15)" />
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(70, 96, 120, 0.2)', fontSize: 11, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
-                ▷ FRAME DATABASE
-              </div>
-              <div style={{ overflowY: 'auto', flex: 1, padding: '12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {characters.map(char => {
-                  const isActive = char.id === activeChar.id;
-                  const charHp = char.id === 'sentinel' ? 150 : char.id === 'anomaly' ? 80 : 100;
-                  const charSpd = char.id === 'sentinel' ? 45 : char.id === 'anomaly' ? 75 : 85;
-                  const charPwr = char.id === 'sentinel' ? 65 : char.id === 'anomaly' ? 95 : 90;
-                  const charColor = char.id === 'anomaly' ? '#ffc425' : char.id === 'sentinel' ? '#1dffe2' : '#33ff77';
-                  const skin = playerState.customSkins?.[char.id]?.pixelData as number[];
-                  
-                  return (
-                    <button
-                      key={char.id}
-                      onClick={() => navigate('editor', { characterId: char.id, view: 'DASHBOARD' })}
-                      style={{
-                        background: isActive ? 'rgba(169, 202, 222, 0.1)' : 'rgba(16, 24, 48, 0.4)',
-                        border: isActive ? `1px solid ${charColor}` : '1px solid rgba(70, 96, 120, 0.15)',
-                        padding: '12px',
-                        textAlign: 'left',
-                        display: 'flex', gap: 14, alignItems: 'center',
-                        cursor: 'pointer', outline: 'none', transition: 'all 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.borderColor = charColor}
-                      onMouseLeave={(e) => e.currentTarget.style.borderColor = isActive ? charColor : 'rgba(70, 96, 120, 0.15)'}
-                    >
-                      <div style={{ background: 'rgba(16, 24, 48, 0.8)', padding: 4, border: '1px solid rgba(169, 202, 222, 0.2)' }}>
-                        <PixelShipPreview shape={char.shape} color={char.color} pixelData={skin} size={36} />
-                      </div>
-                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                        <div style={{ color: isActive ? charColor : 'var(--color-text-slate)', fontSize: 13, fontWeight: 'bold', fontFamily: 'var(--font-mono)' }}>
-                          {isActive ? '> ' : ''}{char.name.toUpperCase()}
-                        </div>
-                        <div style={{ color: 'var(--color-text-slate-dim)', fontSize: 10, fontFamily: 'var(--font-mono)', marginTop: 4, display: 'flex', gap: 8 }}>
-                          <span>HP {charHp}</span><span>SPD {charSpd}</span><span>ATK {charPwr}</span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              {menuItems.map(item => {
+                const isHovered = hoveredItem === item.id;
+                const itemColor = isHovered ? item.color : 'var(--color-text-slate)';
+                const descColor = isHovered ? 'var(--color-text-slate-light)' : 'var(--color-text-slate-dim)';
+                const btnBg = isHovered ? `${item.color}08` : 'rgba(20, 28, 52, 0.6)';
+                const borderVal = isHovered ? `1px solid ${item.color}` : '1px solid rgba(70, 96, 120, 0.2)';
+                const badgeBg = isHovered ? `${item.color}15` : 'transparent';
 
-            {/* 中央カラム: メインメニューボタン群 */}
-            <div className="corner-container" style={{
-              display: 'flex',
-              flexDirection: 'column',
-              border: '1px solid var(--color-border)',
-              background: 'rgba(20, 28, 52, 0.8)',
-              width: '100%',
-              overflow: 'hidden',
-              boxShadow: 'inset 0 0 10px rgba(0,0,0,0.5)',
-            }}>
-            <Corners color="rgba(169, 202, 222, 0.25)" />
-            
-            {menuItems.map(item => {
-              const isHovered = hoveredItem === item.id;
-              const itemColor = isHovered ? item.color : 'var(--color-text-slate)';
-              const descColor = isHovered ? 'var(--color-text-slate-light)' : 'var(--color-text-slate-dim)';
-              const btnBg = isHovered ? `${item.color}08` : 'transparent';
-              const borderVal = isHovered ? `1px solid ${item.color}` : '1px solid rgba(70, 96, 120, 0.15)';
-              const badgeBg = isHovered ? `${item.color}15` : 'transparent';
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => handleNav(item.id)}
+                    onMouseEnter={() => setHoveredItem(item.id)}
+                    onMouseLeave={() => setHoveredItem(null)}
+                    className="corner-container"
+                    style={{
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                      padding: '32px 20px',
+                      background: btnBg,
+                      border: borderVal,
+                      cursor: 'pointer',
+                      textAlign: 'center',
+                      transition: 'all 0.15s ease',
+                      outline: 'none',
+                      position: 'relative',
+                      boxShadow: isHovered ? `0 0 20px ${item.color}20, inset 0 0 10px rgba(0,0,0,0.5)` : 'inset 0 0 10px rgba(0,0,0,0.5)',
+                    }}
+                  >
+                    <Corners color={isHovered ? item.color : "rgba(169, 202, 222, 0.25)"} />
+                    
+                    {/* アイコン */}
+                    <div style={{ fontSize: 32, marginBottom: 16, color: itemColor, transition: 'all 0.15s ease', filter: isHovered ? `drop-shadow(0 0 8px ${item.color})` : 'none' }}>
+                      {item.icon}
+                    </div>
 
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => handleNav(item.id)}
-                  onMouseEnter={() => setHoveredItem(item.id)}
-                  onMouseLeave={() => setHoveredItem(null)}
-                  className="corner-container"
-                  style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '18px 32px',   // 🌟 16px 28px ➜ 18px 32px にさらにゆったりスケールアップ
-                    background: btnBg,
-                    border: 'none',
-                    borderBottom: '1px solid var(--color-border)',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                    width: '100%',
-                    outline: 'none',
-                  }}
-                >
-                  {isHovered && <Corners color={item.color} />}
-                  
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 18,         // 🌟 17 ➜ 18 にスケールアップ
-                      fontWeight: 'bold',
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
+                      <span style={{
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: 20,
+                        fontWeight: 'bold',
+                        color: itemColor,
+                        letterSpacing: 2,
+                        transition: 'color 0.15s ease'
+                      }}>
+                        {item.label}
+                      </span>
+                      <span style={{ fontSize: 12, color: descColor, marginTop: 12, transition: 'color 0.15s ease', minHeight: '34px', lineHeight: 1.4 }}>
+                        {item.desc}
+                      </span>
+                    </div>
+                    
+                    <div style={{
+                      fontFamily: 'var(--font-mono)', fontSize: 12,
                       color: itemColor,
+                      border: borderVal,
+                      padding: '6px 20px',
                       letterSpacing: 1.5,
-                      display: 'flex',
-                      alignItems: 'center',
-                      transition: 'color 0.15s ease'
+                      background: badgeBg,
+                      transition: 'all 0.15s ease',
+                      marginTop: 20,
+                      width: '80%'
                     }}>
-                      {isHovered ? `> ${item.label}` : `  ${item.label}`}
-                    </span>
-                    <span style={{ fontSize: 12, color: descColor, marginTop: 3, paddingLeft: 12, transition: 'color 0.15s ease' }}>
-                      {item.desc}
-                    </span>
-                  </div>
-                  
-                  <div style={{
-                    fontFamily: 'var(--font-mono)', fontSize: 12,
-                    color: itemColor,
-                    border: borderVal,
-                    padding: '4px 10px',
-                    letterSpacing: 0.5,
-                    background: badgeBg,
-                    transition: 'all 0.15s ease',
-                  }}>
-                    {isHovered ? '[ ENTER ]' : '[ SELECT ]'}
-                  </div>
-                </button>
-              );
-            })}
+                      {isHovered ? '[ ENTER ]' : '[ SELECT ]'}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* 右カラム: RECENT BATTLE LOG */}
+            {/* C. 下部: RECENT BATTLE LOG (横長スリット状) */}
             <div className="corner-container" style={{
               background: 'rgba(20, 28, 52, 0.65)',
               border: '1px solid var(--color-border)',
-              padding: '18px 28px',    // 🌟 16px 24px ➜ 18px 28px に拡大
+              padding: '16px 32px',
               display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
+              alignItems: 'center',
+              width: '100%',
               position: 'relative',
             }}>
               <Corners color="rgba(169, 202, 222, 0.15)" />
               
-              <div>
-                <div style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, marginBottom: 8, fontFamily: 'var(--font-mono)' }}>▷ RECENT BATTLE LOG</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  {battleLog.map((log, i) => (
-                    <div key={i} style={{
-                      display: 'flex', justifyContent: 'space-between',
-                      fontSize: 12, fontFamily: 'var(--font-mono)',
-                      lineHeight: 1.8,
-                      borderBottom: '1px solid rgba(70, 96, 120, 0.08)',
-                    }}>
-                      <span style={{ color: 'var(--color-text-slate-dim)' }}>[{log.time}]</span>
-                      <span style={{ color: 'var(--color-text-slate)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '120px' }}>{log.opponent}</span>
-                      <span style={{ color: log.result === 'WIN' ? '#33ff77' : '#ff4f4f', fontWeight: 'bold' }}>{log.result}</span>
-                    </div>
-                  ))}
-                </div>
+              <div style={{ fontSize: 11, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, fontFamily: 'var(--font-mono)', marginRight: 40, flexShrink: 0 }}>
+                ▷ RECENT BATTLE LOG
+              </div>
+              
+              <div style={{ display: 'flex', gap: 40, overflowX: 'auto', flex: 1, alignItems: 'center' }}>
+                {battleLog.map((log, i) => (
+                  <div key={i} style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    fontSize: 12, fontFamily: 'var(--font-mono)',
+                    paddingRight: 40, borderRight: i < battleLog.length - 1 ? '1px solid rgba(70, 96, 120, 0.2)' : 'none'
+                  }}>
+                    <span style={{ color: 'var(--color-text-slate-dim)' }}>[{log.time}]</span>
+                    <span style={{ color: 'var(--color-text-slate)' }}>{log.opponent}</span>
+                    <span style={{ color: log.result === 'WIN' ? '#33ff77' : '#ff4f4f', fontWeight: 'bold' }}>{log.result}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
