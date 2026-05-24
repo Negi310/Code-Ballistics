@@ -49,15 +49,7 @@ const MenuScreen = () => {
   // 選択中の機体情報をロード (デフォルトはstriker)
   const activeCharId = playerState.selectedCharacterId || 'striker';
   const activeChar = characters.find(c => c.id === activeCharId) || characters[0];
-  const customSkin = playerState.customSkins?.[activeChar.id]?.pixelData as number[];
-
-  // 選択中の機体のステータス
-  const isSentinel = activeChar.id === 'sentinel';
-  const isAnomaly = activeChar.id === 'anomaly';
-  const hp = isSentinel ? 150 : isAnomaly ? 80 : 100;
-  const spd = isSentinel ? 45 : isAnomaly ? 75 : 85;
-  const pwr = isSentinel ? 65 : isAnomaly ? 95 : 90;
-  const hColor = isAnomaly ? '#ffc425' : isSentinel ? '#1dffe2' : '#33ff77';
+  // 選択中の機体のステータス (不要になった共通変数を削除)
 
   return (
     <div className="screen corner-container" style={{ justifyContent: 'center', alignItems: 'center', height: '100vh', width: '100vw', background: 'var(--color-bg-primary)', padding: 1 }}>
@@ -131,10 +123,61 @@ const MenuScreen = () => {
             </div>
           </div>
 
-          {/* 🌟 2カラムレイアウトコンテナ */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 48, alignItems: 'stretch' }}>
+          {/* 🌟 3カラムレイアウトコンテナ */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr', gap: 36, alignItems: 'stretch', minHeight: 400 }}>
 
-            {/* B. 左カラム: メインメニューボタン群 */}
+            {/* 左カラム: FRAME DATABASE (スクロール可能な機体リスト) */}
+            <div className="corner-container" style={{
+              display: 'flex', flexDirection: 'column',
+              background: 'rgba(20, 28, 52, 0.65)', border: '1px solid var(--color-border)',
+              position: 'relative', overflow: 'hidden',
+            }}>
+              <Corners color="rgba(169, 202, 222, 0.15)" />
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(70, 96, 120, 0.2)', fontSize: 11, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
+                ▷ FRAME DATABASE
+              </div>
+              <div style={{ overflowY: 'auto', flex: 1, padding: '12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {characters.map(char => {
+                  const isActive = char.id === activeChar.id;
+                  const charHp = char.id === 'sentinel' ? 150 : char.id === 'anomaly' ? 80 : 100;
+                  const charSpd = char.id === 'sentinel' ? 45 : char.id === 'anomaly' ? 75 : 85;
+                  const charPwr = char.id === 'sentinel' ? 65 : char.id === 'anomaly' ? 95 : 90;
+                  const charColor = char.id === 'anomaly' ? '#ffc425' : char.id === 'sentinel' ? '#1dffe2' : '#33ff77';
+                  const skin = playerState.customSkins?.[char.id]?.pixelData as number[];
+                  
+                  return (
+                    <button
+                      key={char.id}
+                      onClick={() => navigate('editor', { characterId: char.id, view: 'DASHBOARD' })}
+                      style={{
+                        background: isActive ? 'rgba(169, 202, 222, 0.1)' : 'rgba(16, 24, 48, 0.4)',
+                        border: isActive ? `1px solid ${charColor}` : '1px solid rgba(70, 96, 120, 0.15)',
+                        padding: '12px',
+                        textAlign: 'left',
+                        display: 'flex', gap: 14, alignItems: 'center',
+                        cursor: 'pointer', outline: 'none', transition: 'all 0.15s ease',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.borderColor = charColor}
+                      onMouseLeave={(e) => e.currentTarget.style.borderColor = isActive ? charColor : 'rgba(70, 96, 120, 0.15)'}
+                    >
+                      <div style={{ background: 'rgba(16, 24, 48, 0.8)', padding: 4, border: '1px solid rgba(169, 202, 222, 0.2)' }}>
+                        <PixelShipPreview shape={char.shape} color={char.color} pixelData={skin} size={36} />
+                      </div>
+                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ color: isActive ? charColor : 'var(--color-text-slate)', fontSize: 13, fontWeight: 'bold', fontFamily: 'var(--font-mono)' }}>
+                          {isActive ? '> ' : ''}{char.name.toUpperCase()}
+                        </div>
+                        <div style={{ color: 'var(--color-text-slate-dim)', fontSize: 10, fontFamily: 'var(--font-mono)', marginTop: 4, display: 'flex', gap: 8 }}>
+                          <span>HP {charHp}</span><span>SPD {charSpd}</span><span>ATK {charPwr}</span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 中央カラム: メインメニューボタン群 */}
             <div className="corner-container" style={{
               display: 'flex',
               flexDirection: 'column',
@@ -210,78 +253,7 @@ const MenuScreen = () => {
             })}
             </div>
 
-            {/* C. 右カラム: ダッシュボード (ACTIVE FRAME と BATTLE LOG を縦に配置) */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 24, justifyContent: 'space-between' }}>
-              
-            {/* 左側: ACTIVE FRAME (選択中の機体) */}
-            <button
-              onClick={() => navigate('editor', { characterId: activeChar.id, view: 'DASHBOARD' })}
-              className="corner-container"
-              style={{
-                background: 'rgba(20, 28, 52, 0.65)',
-                border: '1px solid var(--color-border)',
-                padding: '18px 28px',    // 🌟 16px 24px ➜ 18px 28px に拡大
-                textAlign: 'left',
-                display: 'flex',
-                flexDirection: 'column',
-                cursor: 'pointer',
-                outline: 'none',
-                transition: 'all 0.15s ease',
-                position: 'relative',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = hColor;
-                const brackets = e.currentTarget.querySelectorAll('.corner-bracket');
-                brackets.forEach(b => (b as HTMLElement).style.borderColor = hColor);
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = 'rgba(169, 202, 222, 0.65)';
-                const brackets = e.currentTarget.querySelectorAll('.corner-bracket');
-                brackets.forEach(b => (b as HTMLElement).style.borderColor = 'rgba(169, 202, 222, 0.15)');
-              }}
-            >
-              <Corners color="rgba(169, 202, 222, 0.15)" />
-              <div style={{ fontSize: 10, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, marginBottom: 10, fontFamily: 'var(--font-mono)' }}>▷ ACTIVE FRAME HANGAR</div>
-              
-              <div style={{ display: 'flex', gap: 16, alignItems: 'center', width: '100%' }}>
-                <div style={{
-                  border: `1px solid rgba(169, 202, 222, 0.25)`,
-                  padding: 6,
-                  background: 'rgba(16, 24, 48, 0.95)',
-                  flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center'
-                }}>
-                  <PixelShipPreview
-                    shape={activeChar.shape}
-                    color={activeChar.color}
-                    pixelData={customSkin}
-                    size={52}   // 🌟 プレビューサイズをさらに拡大 (48➜52)
-                  />
-                </div>
-                
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ color: hColor, fontWeight: 'bold', fontSize: 13, fontFamily: 'var(--font-mono)', marginBottom: 3 }}>
-                    &gt; {activeChar.name.toUpperCase()}
-                  </div>
-                  
-                  {/* Gauge stats */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--color-text-slate-dim)', fontFamily: 'var(--font-mono)' }}>
-                      <span>HP {hp}</span>
-                      <span>SPD {spd}</span>
-                      <span>ATK {pwr}</span>
-                    </div>
-                    <div style={{ fontSize: 10, letterSpacing: '0.5px', color: hColor, opacity: 0.85, fontFamily: 'var(--font-mono)', lineHeight: 1 }}>
-                      {activeChar.id === 'sentinel' && '████████░░░░'}
-                      {activeChar.id === 'striker' && '██████░░░░░░'}
-                      {activeChar.id === 'anomaly' && '████░░░░░░░░'}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </button>
-
-            {/* 右側: RECENT BATTLE LOG */}
+            {/* 右カラム: RECENT BATTLE LOG */}
             <div className="corner-container" style={{
               background: 'rgba(20, 28, 52, 0.65)',
               border: '1px solid var(--color-border)',
@@ -310,8 +282,6 @@ const MenuScreen = () => {
                   ))}
                 </div>
               </div>
-            </div>
-
             </div>
 
           </div>
