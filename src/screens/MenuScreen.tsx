@@ -1,38 +1,56 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
-
-// Helper component for L-shaped SF corner brackets
-const Corners = ({ color }: { color?: string }) => (
-  <>
-    <div className="corner-bracket corner-tl" style={color ? { borderColor: color } : undefined} />
-    <div className="corner-bracket corner-tr" style={color ? { borderColor: color } : undefined} />
-    <div className="corner-bracket corner-bl" style={color ? { borderColor: color } : undefined} />
-    <div className="corner-bracket corner-br" style={color ? { borderColor: color } : undefined} />
-  </>
-);
-
-const menuItems = [
-  { id: 'online',   label: 'ONLINE MATCH',     desc: '1vs1 リアルタイム対戦',   key: 'O', color: '#33ff77', icon: '[ 🌐 ]' },
-  { id: 'offline',  label: 'OFFLINE PRACTICE', desc: 'CPUとの模擬戦',           key: 'P', color: '#1dffe2', icon: '[ ⚔️ ]' },
-  { id: 'editor',   label: 'EDITOR',           desc: 'コードの編集・カスタムペイント', key: 'E', color: '#ffc425', icon: '[ 🔧 ]' },
-  { id: 'shop',     label: 'SHOP',             desc: '機体スキンやアイテムの購入', key: 'H', color: '#ff4f4f', icon: '[ 🛒 ]' },
-];
-
-const battleLog = [
-  { time: '21:15', opponent: 'CODE_MASTER',  result: 'LOSE' },
-  { time: '21:10', opponent: 'ALGORITHM_77', result: 'WIN' },
-  { time: '21:03', opponent: 'DEBUG_KING',   result: 'LOSE' },
-];
 
 const MenuScreen = () => {
   const { navigate } = useNavigation();
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
-  const [ping, setPing] = useState(12);
-  const playerName = '_Code_User';
+  const [bootLogs, setBootLogs] = useState<string[]>([]);
+  const logContainerRef = useRef<HTMLDivElement>(null);
+
+  const rawLogs = [
+    "[SYS] Initializing CODE: BALLISTICS kernel...",
+    "[SYS] Loading combat module v0.3.7_alpha",
+    "[NET] Connecting to global relay... OK",
+    "[SEC] Secure tunnel established.",
+    "[SYS] All systems nominal.",
+    "// プログラムで戦え。"
+  ];
 
   useEffect(() => {
-    const t = setInterval(() => setPing(Math.floor(Math.random() * 8) + 9), 3000);
-    return () => clearInterval(t);
+    let currentLine = 0;
+    let charIndex = 0;
+    let timerId: ReturnType<typeof setTimeout>;
+
+    const typeLog = () => {
+      if (currentLine >= rawLogs.length) return;
+
+      const text = rawLogs[currentLine];
+      
+      setBootLogs(prev => {
+        if (charIndex === 0) {
+          return [...prev, text.substring(0, 1)];
+        }
+        const newLogs = [...prev];
+        newLogs[newLogs.length - 1] = text.substring(0, charIndex + 1);
+        return newLogs;
+      });
+
+      charIndex++;
+
+      if (charIndex >= text.length) {
+        currentLine++;
+        charIndex = 0;
+        timerId = setTimeout(typeLog, Math.random() * 300 + 100);
+      } else {
+        timerId = setTimeout(typeLog, 20);
+      }
+    };
+
+    const initialDelay = setTimeout(typeLog, 500);
+
+    return () => {
+      clearTimeout(initialDelay);
+      clearTimeout(timerId);
+    };
   }, []);
 
   const handleNav = (id: string) => {
@@ -40,209 +58,155 @@ const MenuScreen = () => {
     else if (id === 'offline')  navigate('charSelect', { mode: 'offline' });
     else if (id === 'editor')   navigate('editor');
     else if (id === 'shop')     navigate('shop');
+    else if (id === 'settings') navigate('settings');
   };
 
   return (
-    <div className="screen corner-container" style={{ justifyContent: 'center', alignItems: 'center', height: '100vh', width: '100vw', background: 'var(--color-bg-primary)', padding: 1 }}>
-      <div className="bg-grid" />
-      <div className="bg-vignette" />
+    <>
+      <div className="crt-overlay"></div>
 
-      {/* 🌟 統合コンパクトシングルターミナル (画面に対して完璧なバランスの横幅1400pxにスケールアップ) */}
-      <div className="corner-container" style={{
-        zIndex: 2,
-        width: 1400,              // 🌟 横幅を 1200px ➜ 1400px に拡張し、極上の2カラムレイアウトを実現！
-        background: 'rgba(16, 23, 44, 0.92)',
-        border: '1px solid var(--color-border)',
-        display: 'flex',
-        flexDirection: 'column',
-        boxShadow: '0 25px 60px rgba(0,0,0,0.85), inset 0 0 20px rgba(169,202,222,0.15)',
-        position: 'relative',
-        padding: 1,
-      }}>
-        <Corners color="rgba(169, 202, 222, 0.55)" />
+      <div className="app-container" style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '1.5rem', position: 'relative', zIndex: 10 }}>
+        {/* 上部フレームとアイコン */}
+        <header className="top-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '2px solid var(--neon-green)', paddingTop: '0.5rem', position: 'relative' }}>
+          <div className="frame-label neon-text" style={{ fontSize: '0.75rem', letterSpacing: '0.1em', opacity: 0.8, marginLeft: '1rem' }}>
+            SYS_TERMINAL: //ROOT/MENU
+          </div>
+          <div className="sys-icons" style={{ display: 'flex', gap: '1.5rem', marginRight: '1rem' }}>
+            <button className="icon-btn" style={iconBtnStyle}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span className="icon-label" style={iconLabelStyle}>Account</span>
+            </button>
+            <button className="icon-btn" style={iconBtnStyle} onClick={() => handleNav('settings')}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              <span className="icon-label" style={iconLabelStyle}>Settings</span>
+            </button>
+            <button className="icon-btn" style={iconBtnStyle}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                <line x1="12" y1="2" x2="12" y2="12"></line>
+              </svg>
+              <span className="icon-label" style={iconLabelStyle}>Exit</span>
+            </button>
+          </div>
+        </header>
 
-        {/* 1. ターミナルウインドウ・ヘッダー (ゆったりと24pxパディング) */}
-        <div style={{
-          borderBottom: '1px solid var(--color-border)',
-          background: 'rgba(20, 28, 52, 0.75)',
-          padding: '12px 24px',   // 🌟 10px 16px ➜ 12px 24px に最適化
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--color-text-slate-dim)',
-          flexShrink: 0,
-        }}>
-          <span style={{ color: 'var(--color-text-slate)', fontSize: 12, letterSpacing: 0.5 }}>user@terminal:~//code-ballistics</span>
+        {/* メインコンテンツ */}
+        <main className="main-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: '-5vh' }}>
+          <h1 className="game-title neon-text-intense" style={{ fontFamily: '"VT323", monospace', fontSize: '6rem', lineHeight: 0.9, textAlign: 'center', letterSpacing: '0.05em', marginBottom: '1rem', animation: 'pulse 4s infinite' }}>
+            <span style={{ display: 'block' }}>CODE:</span>
+            <span style={{ display: 'block' }}>BALLISTICS</span>
+          </h1>
           
-          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-            {/* プレイヤー情報 */}
-            <span style={{ fontSize: 11, color: 'var(--color-text-slate-light)', background: 'rgba(169, 202, 222, 0.1)', padding: '3px 10px', border: '1px solid rgba(169, 202, 222, 0.2)' }}>
-              PLAYER: <strong style={{ color: '#33ff77' }}>{playerName}</strong> [RATING: 1000]
-            </span>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="header-btn" style={{ fontSize: 16, padding: '4px 10px', height: '28px', minWidth: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="terminal" onClick={() => navigate('editor')}>&gt;_</button>
-              <button className="header-btn" style={{ fontSize: 16, padding: '4px 10px', height: '28px', minWidth: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="settings" onClick={() => navigate('settings')}>⚙</button>
-              <button className="header-btn" style={{ fontSize: 16, padding: '4px 10px', height: '28px', minWidth: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="shutdown" onClick={() => navigate('title')}>⏻</button>
-            </div>
-          </div>
-        </div>
-
-        {/* 2. ターミナルメインコンテンツ */}
-        <div style={{ padding: '36px 56px 32px', display: 'flex', flexDirection: 'column', gap: 36 }}>
-          
-          {/* A. タイトルエリア (少し大きくスケールアップ) */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-            <pre style={{
-              fontFamily: 'var(--font-title)',
-              fontSize: '56px',    // 🌟 52px ➜ 56px にスケールアップ
-              lineHeight: '0.85',
-              color: '#d2e5f0',
-              textShadow: '0 0 20px rgba(112, 176, 224, 0.25)',
-              margin: 0,
-              letterSpacing: 5,
-              textAlign: 'center',
-              fontWeight: 'bold',
-            }}>{`CODE: BALLISTICS`}</pre>
-            
-            {/* サブシステムインジケータ */}
-            <div style={{
-              display: 'flex', gap: 20, fontSize: 11, fontFamily: 'var(--font-mono)',
-              color: 'var(--color-text-slate-dim)', letterSpacing: 1.2, borderTop: '1px solid rgba(169,202,222,0.15)',
-              borderBottom: '1px solid rgba(169,202,222,0.15)', padding: '4px 24px', width: '100%', justifyContent: 'center'
-            }}>
-              <span>STATUS: <span style={{ color: '#33ff77' }}>ONLINE <span className="pulse-dot" style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#33ff77' }} /></span></span>
-              <span>PING: <span style={{ color: 'var(--color-text-slate)' }}>{ping}ms</span></span>
-              <span>SECURE TUNNEL: <span style={{ color: 'var(--color-text-slate)' }}>STABLE</span></span>
-            </div>
+          <div className="subtitle neon-text" style={{ fontSize: '1.2rem', marginBottom: '2rem', opacity: 0.9, letterSpacing: '0.1em' }}>
+            <span className="bracket" style={bracketStyle}>[</span> // プログラムで戦え。 <span className="bracket" style={bracketStyle}>]</span>
           </div>
 
-          {/* 🌟 1カラム・フルワイドレイアウトコンテナ */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 40, alignItems: 'center', width: '100%' }}>
-
-            {/* B. メインメニューボタン群 (横並び) */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 24,
-              width: '100%'
-            }}>
-              {menuItems.map(item => {
-                const isHovered = hoveredItem === item.id;
-                const itemColor = isHovered ? item.color : 'var(--color-text-slate)';
-                const descColor = isHovered ? 'var(--color-text-slate-light)' : 'var(--color-text-slate-dim)';
-                const btnBg = isHovered ? `${item.color}08` : 'rgba(20, 28, 52, 0.6)';
-                const borderVal = isHovered ? `1px solid ${item.color}` : '1px solid rgba(70, 96, 120, 0.2)';
-                const badgeBg = isHovered ? `${item.color}15` : 'transparent';
-
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => handleNav(item.id)}
-                    onMouseEnter={() => setHoveredItem(item.id)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                    className="corner-container"
-                    style={{
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                      padding: '32px 20px',
-                      background: btnBg,
-                      border: borderVal,
-                      cursor: 'pointer',
-                      textAlign: 'center',
-                      transition: 'all 0.15s ease',
-                      outline: 'none',
-                      position: 'relative',
-                      boxShadow: isHovered ? `0 0 20px ${item.color}20, inset 0 0 10px rgba(0,0,0,0.5)` : 'inset 0 0 10px rgba(0,0,0,0.5)',
-                    }}
-                  >
-                    <Corners color={isHovered ? item.color : "rgba(169, 202, 222, 0.25)"} />
-                    
-                    {/* アイコン */}
-                    <div style={{ fontSize: 32, marginBottom: 16, color: itemColor, transition: 'all 0.15s ease', filter: isHovered ? `drop-shadow(0 0 8px ${item.color})` : 'none' }}>
-                      {item.icon}
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
-                      <span style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 20,
-                        fontWeight: 'bold',
-                        color: itemColor,
-                        letterSpacing: 2,
-                        transition: 'color 0.15s ease'
-                      }}>
-                        {item.label}
-                      </span>
-                      <span style={{ fontSize: 12, color: descColor, marginTop: 12, transition: 'color 0.15s ease', minHeight: '34px', lineHeight: 1.4 }}>
-                        {item.desc}
-                      </span>
-                    </div>
-                    
-                    <div style={{
-                      fontFamily: 'var(--font-mono)', fontSize: 12,
-                      color: itemColor,
-                      border: borderVal,
-                      padding: '6px 20px',
-                      letterSpacing: 1.5,
-                      background: badgeBg,
-                      transition: 'all 0.15s ease',
-                      marginTop: 20,
-                      width: '80%'
-                    }}>
-                      {isHovered ? '[ ENTER ]' : '[ SELECT ]'}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* C. 下部: RECENT BATTLE LOG (横長スリット状) */}
-            <div className="corner-container" style={{
-              background: 'rgba(20, 28, 52, 0.65)',
-              border: '1px solid var(--color-border)',
-              padding: '16px 32px',
-              display: 'flex',
-              alignItems: 'center',
-              width: '100%',
-              position: 'relative',
-            }}>
-              <Corners color="rgba(169, 202, 222, 0.15)" />
-              
-              <div style={{ fontSize: 11, color: 'var(--color-text-slate-dim)', letterSpacing: 1.5, fontFamily: 'var(--font-mono)', marginRight: 40, flexShrink: 0 }}>
-                ▷ RECENT BATTLE LOG
-              </div>
-              
-              <div style={{ display: 'flex', gap: 40, overflowX: 'auto', flex: 1, alignItems: 'center' }}>
-                {battleLog.map((log, i) => (
-                  <div key={i} style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    fontSize: 12, fontFamily: 'var(--font-mono)',
-                    paddingRight: 40, borderRight: i < battleLog.length - 1 ? '1px solid rgba(70, 96, 120, 0.2)' : 'none'
-                  }}>
-                    <span style={{ color: 'var(--color-text-slate-dim)' }}>[{log.time}]</span>
-                    <span style={{ color: 'var(--color-text-slate)' }}>{log.opponent}</span>
-                    <span style={{ color: log.result === 'WIN' ? '#33ff77' : '#ff4f4f', fontWeight: 'bold' }}>{log.result}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
+          {/* 動的に表示されるブートログ */}
+          <div className="boot-logs" ref={logContainerRef} style={{ fontSize: '0.85rem', color: 'var(--neon-green)', opacity: 0.7, textAlign: 'left', width: '420px', height: '100px', marginBottom: '3rem', lineHeight: 1.4 }}>
+            {bootLogs.map((log, idx) => (
+              <div key={idx}>{log}</div>
+            ))}
           </div>
-        </div>
 
-        {/* 3. ターミナルウインドウ・フッター (TIPSティッカー) */}
-        <div style={{
-          borderTop: '1px solid var(--color-border)',
-          background: 'rgba(20, 28, 52, 0.75)',
-          padding: '10px 24px',   // 🌟 8px 16px ➜ 10px 24px にゆったり調整
-          display: 'flex', alignItems: 'center',
-          fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-text-slate-dim)',
-          flexShrink: 0,
-        }}>
-          <span style={{ color: '#e200a8', fontWeight: 'bold', marginRight: 10 }}>[TIPS]</span>
-          <span style={{ color: 'var(--color-text-slate)' }}>左右の端は繋がっている。敵の裏をかいて攻撃しよう。</span>
-        </div>
+          {/* メインメニュー */}
+          <nav className="main-menu" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button className="menu-btn" onClick={() => handleNav('online')}>OnlineMatch</button>
+            <button className="menu-btn" onClick={() => handleNav('offline')}>OfflineMatch</button>
+            <button className="menu-btn" onClick={() => handleNav('editor')}>Editor</button>
+            <button className="menu-btn" onClick={() => handleNav('shop')}>Shop</button>
+          </nav>
+        </main>
 
+        <div className="version-info neon-text" style={{ position: 'absolute', bottom: '1.5rem', right: '1.5rem', fontSize: '0.75rem', opacity: 0.5 }}>
+          v0.3.7_alpha
+        </div>
       </div>
-    </div>
+      
+      {/* 画面固有のCSS（擬似要素やアニメーション） */}
+      <style>{`
+        .top-frame::before, .top-frame::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            width: 10px;
+            height: 15px;
+            border-top: 2px solid var(--neon-green);
+        }
+        .top-frame::before { left: 0; border-left: 2px solid var(--neon-green); }
+        .top-frame::after { right: 0; border-right: 2px solid var(--neon-green); }
+
+        .icon-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: none;
+            border: none;
+            color: var(--neon-green);
+            cursor: pointer;
+            transition: all 0.2s;
+            opacity: 0.8;
+        }
+        .icon-btn:hover {
+            opacity: 1;
+            transform: scale(1.05);
+            text-shadow: 0 0 8px var(--neon-green);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; text-shadow: 0 0 10px var(--neon-green), 0 0 20px var(--neon-green-dim); }
+            50% { opacity: 0.85; text-shadow: 0 0 5px var(--neon-green), 0 0 10px var(--neon-green-dim); }
+        }
+
+        .menu-btn {
+            background: rgba(0, 255, 65, 0.02);
+            color: var(--neon-green);
+            font-family: 'VT323', monospace;
+            font-size: 1.8rem;
+            padding: 0.5rem 2rem;
+            border: 2px solid var(--neon-green);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.1s ease-in-out;
+            box-shadow: 0 0 8px var(--neon-green-dim), inset 0 0 8px var(--neon-green-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .menu-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: var(--neon-green);
+            transition: left 0.2s ease-in-out;
+            z-index: -1;
+        }
+        .menu-btn:hover {
+            color: var(--bg-color);
+            text-shadow: none;
+            box-shadow: 0 0 15px var(--neon-green), inset 0 0 15px var(--neon-green);
+            transform: translateY(-2px);
+        }
+        .menu-btn:hover::before {
+            left: 0;
+        }
+        .menu-btn:active {
+            transform: translateY(1px);
+        }
+      `}</style>
+    </>
   );
 };
+
+const iconBtnStyle = { outline: 'none' };
+const svgStyle = { width: '28px', height: '28px', marginBottom: '0.25rem', filter: 'drop-shadow(0 0 5px var(--neon-green-dim))' };
+const iconLabelStyle = { fontFamily: '"VT323", monospace', fontSize: '1rem', letterSpacing: '0.05em' };
+const bracketStyle = { opacity: 0.5, margin: '0 0.5rem' };
 
 export default MenuScreen;
