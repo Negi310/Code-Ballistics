@@ -21,25 +21,26 @@ const EditorScreen = () => {
   }, [selectedId]);
 
   return (
-    <div className="screen" style={{ justifyContent: 'flex-start' }}>
-      <div className="bg-grid" />
+    <div className="screen" style={{ justifyContent: 'flex-start', overflow: 'hidden' }}>
+      <div className="bg-dot-matrix" />
       <div className="bg-vignette" />
+      <div className="crt-overlay"></div>
 
       {/* Terminal top bar */}
       <div style={{
         width: '100%', zIndex: 2, flexShrink: 0,
         borderBottom: '1px solid rgba(0,255,65,0.15)',
         background: '#000d00',
-        padding: '5px 16px',
+        padding: '8px 16px',
         display: 'flex', alignItems: 'center', gap: 16,
-        fontFamily: 'var(--font-mono)', fontSize: 10,
+        fontFamily: 'var(--font-title)', fontSize: '1.2rem',
       }}>
         {view === 'DASHBOARD' ? (
-          <button className="back-btn" style={{ position: 'static' }} onClick={goBack}>← BACK</button>
+          <button className="back-btn" style={{ position: 'static', padding: '2px 12px', border: '1px solid var(--color-green)' }} onClick={goBack}>[ ESC ] ABORT</button>
         ) : null}
-        <span style={{ color: '#005015' }}>user@terminal:~/editor</span>
-        <span style={{ color: '#00a827', marginLeft: 8 }}>
-          [{view === 'DASHBOARD' ? 'DASHBOARD' : view === 'SCRIPT' ? 'SCRIPT EDITOR' : 'SKIN PAINTER'}]
+        <span style={{ color: '#005015' }}>system_admin@tactical_terminal:~/config</span>
+        <span style={{ color: 'var(--color-green)', marginLeft: 8 }}>
+          [{view === 'DASHBOARD' ? 'HULL_DASHBOARD' : view === 'SCRIPT' ? 'LOGIC_OVERRIDE' : 'CAMO_PAINTER'}]
         </span>
       </div>
 

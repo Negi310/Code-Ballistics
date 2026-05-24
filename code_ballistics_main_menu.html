@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CODE: Ballistics - Main Menu</title>
+    <!-- ターミナル風のピクセルフォントと等幅フォントを読み込み -->
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            /* ターミナルグリーンの定義 */
+            --neon-green: #00ff41;
+            --neon-green-dim: rgba(0, 255, 65, 0.3);
+            --neon-green-dark: rgba(0, 255, 65, 0.1);
+            --bg-color: #03080c;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--neon-green);
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden; /* スクロール禁止 */
+            user-select: none;
+        }
+
+        /* ----------------------------------
+           CRTモニターエフェクト
+        ---------------------------------- */
+        .crt-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        /* スキャンライン（走査線） */
+        .crt-overlay::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 3px, 3px 100%;
+            z-index: 101;
+            pointer-events: none;
+        }
+
+        /* ブラウン管の湾曲・画面端の影（ビネット）とフリッカー */
+        .crt-overlay::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.6) 100%);
+            z-index: 102;
+            animation: flicker 0.15s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.95; }
+            50% { opacity: 1; }
+            100% { opacity: 0.98; }
+        }
+
+        /* ----------------------------------
+           発光（グロウ）スタイル
+        ---------------------------------- */
+        .neon-text {
+            text-shadow: 0 0 2px var(--neon-green), 0 0 8px var(--neon-green-dim);
+        }
+        
+        .neon-text-intense {
+            text-shadow: 0 0 5px var(--neon-green), 0 0 15px var(--neon-green), 0 0 30px var(--neon-green-dim);
+        }
+
+        .neon-border {
+            box-shadow: 0 0 5px var(--neon-green-dim), inset 0 0 5px var(--neon-green-dim);
+            border: 1px solid var(--neon-green);
+        }
+
+        /* ----------------------------------
+           レイアウトとコンポーネント
+        ---------------------------------- */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 1.5rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 上部フレーム */
+        .top-frame {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-top: 2px solid var(--neon-green);
+            padding-top: 0.5rem;
+            position: relative;
+        }
+
+        .top-frame::before, .top-frame::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            width: 10px;
+            height: 15px;
+            border-top: 2px solid var(--neon-green);
+        }
+        .top-frame::before { left: 0; border-left: 2px solid var(--neon-green); }
+        .top-frame::after { right: 0; border-right: 2px solid var(--neon-green); }
+
+        .frame-label {
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+            opacity: 0.8;
+            margin-left: 1rem;
+        }
+
+        /* 右上アイコン群 */
+        .sys-icons {
+            display: flex;
+            gap: 1.5rem;
+            margin-right: 1rem;
+        }
+
+        .icon-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: none;
+            border: none;
+            color: var(--neon-green);
+            cursor: pointer;
+            transition: all 0.2s;
+            opacity: 0.8;
+        }
+
+        .icon-btn:hover {
+            opacity: 1;
+            transform: scale(1.05);
+            text-shadow: 0 0 8px var(--neon-green);
+        }
+
+        .icon-btn svg {
+            width: 28px;
+            height: 28px;
+            margin-bottom: 0.25rem;
+            filter: drop-shadow(0 0 5px var(--neon-green-dim));
+        }
+
+        .icon-label {
+            font-family: 'VT323', monospace;
+            font-size: 1rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* メインコンテンツ（中央寄せ） */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: -5vh; /* 少し上寄りに調整 */
+        }
+
+        /* タイトル */
+        .game-title {
+            font-family: 'VT323', monospace;
+            font-size: 6rem;
+            line-height: 0.9;
+            text-align: center;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+            animation: pulse 4s infinite;
+        }
+        .game-title span {
+            display: block;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; text-shadow: 0 0 10px var(--neon-green), 0 0 20px var(--neon-green-dim); }
+            50% { opacity: 0.85; text-shadow: 0 0 5px var(--neon-green), 0 0 10px var(--neon-green-dim); }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+            letter-spacing: 0.1em;
+        }
+
+        /* ブートログ（ターミナルテキスト） */
+        .boot-logs {
+            font-size: 0.85rem;
+            color: var(--neon-green);
+            opacity: 0.7;
+            text-align: left;
+            width: 420px;
+            height: 100px;
+            margin-bottom: 3rem;
+            line-height: 1.4;
+        }
+
+        /* メインメニュー（横並びボタン） */
+        .main-menu {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .menu-btn {
+            background: rgba(0, 255, 65, 0.02);
+            color: var(--neon-green);
+            font-family: 'VT323', monospace;
+            font-size: 1.8rem;
+            padding: 0.5rem 2rem;
+            border: 2px solid var(--neon-green);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.1s ease-in-out;
+            box-shadow: 0 0 8px var(--neon-green-dim), inset 0 0 8px var(--neon-green-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .menu-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: var(--neon-green);
+            transition: left 0.2s ease-in-out;
+            z-index: -1;
+        }
+
+        .menu-btn:hover {
+            color: var(--bg-color);
+            text-shadow: none;
+            box-shadow: 0 0 15px var(--neon-green), inset 0 0 15px var(--neon-green);
+            transform: translateY(-2px);
+        }
+
+        .menu-btn:hover::before {
+            left: 0;
+        }
+
+        .menu-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* バージョン表記 */
+        .version-info {
+            position: absolute;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            font-size: 0.75rem;
+            opacity: 0.5;
+        }
+
+        /* 装飾的な角括弧 */
+        .bracket {
+            opacity: 0.5;
+            margin: 0 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CRTエフェクト用オーバーレイ -->
+    <div class="crt-overlay"></div>
+
+    <div class="app-container">
+        <!-- 上部フレームとアイコン -->
+        <header class="top-frame">
+            <div class="frame-label neon-text">SYS_TERMINAL: //ROOT/MENU</div>
+            <div class="sys-icons">
+                <!-- アカウントアイコン -->
+                <button class="icon-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span class="icon-label">Account</span>
+                </button>
+                <!-- 設定アイコン -->
+                <button class="icon-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span class="icon-label">Settings</span>
+                </button>
+                <!-- 終了アイコン -->
+                <button class="icon-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                        <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                        <line x1="12" y1="2" x2="12" y2="12"></line>
+                    </svg>
+                    <span class="icon-label">Exit</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main class="main-content">
+            <h1 class="game-title neon-text-intense">
+                <span>CODE:</span>
+                <span>BALLISTICS</span>
+            </h1>
+            
+            <div class="subtitle neon-text">
+                <span class="bracket">[</span> // プログラムで戦え。 <span class="bracket">]</span>
+            </div>
+
+            <!-- 動的に表示されるブートログ -->
+            <div class="boot-logs" id="boot-logs"></div>
+
+            <!-- メインメニュー -->
+            <nav class="main-menu">
+                <button class="menu-btn">OnlineMatch</button>
+                <button class="menu-btn">OfflineMatch</button>
+                <button class="menu-btn">Editor</button>
+                <button class="menu-btn">Shop</button>
+            </nav>
+        </main>
+
+        <div class="version-info neon-text">v0.3.7_alpha</div>
+    </div>
+
+    <script>
+        // ブートログのタイピングエフェクト
+        const logs = [
+            "[SYS] Initializing CODE: BALLISTICS kernel...",
+            "[SYS] Loading combat module v0.3.7_alpha",
+            "[NET] Connecting to global relay... OK",
+            "[SEC] Secure tunnel established.",
+            "[SYS] All systems nominal.",
+            "// プログラムで戦え。"
+        ];
+
+        const logContainer = document.getElementById('boot-logs');
+        let currentLine = 0;
+
+        function typeLog() {
+            if (currentLine < logs.length) {
+                const lineElement = document.createElement('div');
+                logContainer.appendChild(lineElement);
+                
+                let charIndex = 0;
+                const text = logs[currentLine];
+                
+                const typingInterval = setInterval(() => {
+                    lineElement.textContent += text[charIndex];
+                    charIndex++;
+                    
+                    if (charIndex >= text.length) {
+                        clearInterval(typingInterval);
+                        currentLine++;
+                        setTimeout(typeLog, Math.random() * 300 + 100); // 次の行までのランダムな待機時間
+                    }
+                }, 20); // 1文字あたりのタイピング速度
+            }
+        }
+
+        // 初期化ロードを少し遅らせて実行
+        setTimeout(typeLog, 500);
+    </script>
+</body>
+</html>

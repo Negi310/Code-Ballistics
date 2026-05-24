@@ -268,8 +268,18 @@ body.crt-active .screen::after {
   position: absolute;
   inset: 0;
   background-image:
-    radial-gradient(circle, rgba(0, 229, 200, 0.06) 1px, transparent 1px);
+    radial-gradient(circle, rgba(0, 255, 65, 0.08) 1px, transparent 1px);
   background-size: 24px 24px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-dot-matrix {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, rgba(29, 255, 226, 0.05) 1.5px, transparent 1.5px);
+  background-size: 12px 12px;
   pointer-events: none;
   z-index: 0;
 }

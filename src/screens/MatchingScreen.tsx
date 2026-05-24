@@ -52,40 +52,43 @@ const MatchingScreen = () => {
 
   return (
     <div className="screen">
-      <div className="bg-grid" />
+      <div className="bg-dot-matrix" />
       <div className="bg-vignette" />
+      <div className="crt-overlay"></div>
 
       <div style={{ zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 32 }}>
         <div className="spinner" />
 
         <div style={{ textAlign: 'center' }}>
-          <div style={{
-            fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700,
-            letterSpacing: 3, color: 'var(--color-text-primary)', marginBottom: 8,
+          <div className="neon-text" style={{
+            fontFamily: 'var(--font-title)', fontSize: '2.5rem', fontWeight: 400,
+            letterSpacing: 4, color: 'var(--color-green)', marginBottom: 8,
           }}>
             SEARCHING{dots}
           </div>
-          <div style={{ fontSize: 14, color: 'var(--color-text-secondary)' }}>
-            対戦相手を検索中
+          <div style={{ fontSize: '1.2rem', fontFamily: 'var(--font-title)', color: 'var(--color-text-secondary)' }}>
+            [ CONNECTING TO GLOBAL RELAY ]
           </div>
-          <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 8, fontFamily: 'var(--font-mono)' }}>
+          <div style={{ fontSize: '1.5rem', color: 'var(--color-text-muted)', marginTop: 8, fontFamily: 'var(--font-title)' }}>
             {elapsed}s
           </div>
         </div>
 
         {passphrase && (
-          <div className="glass-panel" style={{ padding: '12px 24px', textAlign: 'center' }}>
-            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontFamily: 'var(--font-display)', letterSpacing: 1, marginBottom: 4 }}>
+          <div className="glass-panel corner-container" style={{ padding: '12px 24px', textAlign: 'center', border: '1px dashed rgba(0,255,65,0.4)', background: 'rgba(0,255,65,0.03)' }}>
+            <div className="corner-bracket" style={{ top: 0, left: 0, borderTop: '2px solid var(--color-green)', borderLeft: '2px solid var(--color-green)' }}></div>
+            <div className="corner-bracket" style={{ bottom: 0, right: 0, borderBottom: '2px solid var(--color-green)', borderRight: '2px solid var(--color-green)' }}></div>
+            <div style={{ fontSize: '1rem', color: 'var(--color-green)', fontFamily: 'var(--font-title)', letterSpacing: 2, marginBottom: 4 }}>
               PASSPHRASE
             </div>
-            <div style={{ fontSize: 16, color: 'var(--color-accent-cyan)', fontFamily: 'var(--font-mono)' }}>
+            <div style={{ fontSize: '1.8rem', color: 'var(--color-white)', fontFamily: 'var(--font-title)' }}>
               {passphrase}
             </div>
           </div>
         )}
 
-        <button className="neon-btn neon-btn--rose" onClick={goBack}>
-          ✕ Cancel
+        <button className="neon-btn neon-btn--red" onClick={goBack} style={{ fontFamily: 'var(--font-title)', fontSize: '1.5rem', padding: '8px 24px' }}>
+          [ ABORT MATCHMAKING ]
         </button>
       </div>
     </div>
