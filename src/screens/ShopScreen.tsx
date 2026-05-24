@@ -29,10 +29,11 @@ const ShopScreen = () => {
   const filtered = mockItems.filter(item => filter === 'all' || item.type === filter);
 
   return (
-    <div className="screen screen--scrollable">
-      <div className="bg-grid" />
+    <div className="screen screen--scrollable" style={{ overflow: 'hidden' }}>
+      <div className="bg-dot-matrix" />
       <div className="bg-vignette" />
-      <button className="back-btn" onClick={goBack}>← Back to Hangar</button>
+      <div className="crt-overlay"></div>
+      <button className="back-btn" onClick={goBack} style={{ fontFamily: 'var(--font-title)', fontSize: '1.2rem', padding: '2px 12px', border: '1px solid var(--color-green)' }}>[ ESC ] ABORT</button>
 
       <div style={{
         zIndex: 1,
@@ -47,10 +48,10 @@ const ShopScreen = () => {
         
         {/* Screen Header */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <h2 className="section-title" style={{ marginBottom: 4 }}>
-            Black Market Exchange
+          <h2 className="section-title neon-text" style={{ marginBottom: 4, fontFamily: 'var(--font-title)', fontSize: '3rem', letterSpacing: '4px', color: 'var(--color-accent-amber)' }}>
+            BLACK MARKET EXCHANGE
           </h2>
-          <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--color-text-muted)', letterSpacing: 2 }}>
+          <span style={{ fontSize: '1.2rem', fontFamily: 'var(--font-title)', color: 'var(--color-text-muted)', letterSpacing: 2 }}>
             ACQUIRE ALGORITHM SCRIPTS AND DYNAMIC SKIN SCHEMATICS
           </span>
         </div>
@@ -75,14 +76,14 @@ const ShopScreen = () => {
               flexDirection: 'column',
               gap: 12
             }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: 10, letterSpacing: 2, color: 'var(--color-accent-amber)', fontWeight: 'bold' }}>
+              <span style={{ fontFamily: 'var(--font-title)', fontSize: '1.2rem', letterSpacing: 2, color: 'var(--color-accent-amber)', fontWeight: 'bold' }}>
                 CREDIT ACCOUNT BALANCE
               </span>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 32, fontWeight: 900, color: 'var(--color-accent-amber)', textShadow: '0 0 15px rgba(245, 158, 11, 0.3)' }}>
+                <span style={{ fontFamily: 'var(--font-title)', fontSize: '3rem', fontWeight: 400, color: 'var(--color-accent-amber)', textShadow: '0 0 15px rgba(245, 158, 11, 0.3)' }}>
                   ¤ 2,450
                 </span>
-                <span style={{ fontSize: 10, color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)' }}>CC</span>
+                <span style={{ fontSize: '1.2rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-title)' }}>CC</span>
               </div>
               <div style={{ fontSize: 9, color: 'var(--color-text-muted)', borderTop: '1px dashed rgba(245, 158, 11, 0.2)', paddingTop: 8, fontFamily: 'var(--font-mono)' }}>
                 ACCOUNT STATUS: PREMIUM SYNCED
@@ -98,28 +99,28 @@ const ShopScreen = () => {
                 <button
                   onClick={() => setTab('buy')}
                   style={{
-                    cursor: 'pointer', padding: '10px 14px', borderRadius: 6,
+                    cursor: 'pointer', padding: '10px 14px', borderRadius: 0,
                     background: tab === 'buy' ? 'rgba(0,229,255,0.08)' : 'rgba(0,0,0,0.2)',
                     border: `1px solid ${tab === 'buy' ? 'var(--color-accent-cyan)' : 'rgba(255,255,255,0.05)'}`,
                     color: tab === 'buy' ? 'var(--color-accent-cyan)' : 'var(--color-text-secondary)',
-                    fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, letterSpacing: 1,
+                    fontFamily: 'var(--font-title)', fontSize: '1.4rem', fontWeight: 400, letterSpacing: 1,
                     textAlign: 'left', transition: 'all 0.2s ease'
                   }}
                 >
-                  📥 PURCHASE SCRIPTS & SKINS
+                  [ PURCHASE ASSETS ]
                 </button>
                 <button
                   onClick={() => setTab('sell')}
                   style={{
-                    cursor: 'pointer', padding: '10px 14px', borderRadius: 6,
+                    cursor: 'pointer', padding: '10px 14px', borderRadius: 0,
                     background: tab === 'sell' ? 'rgba(139,92,246,0.08)' : 'rgba(0,0,0,0.2)',
                     border: `1px solid ${tab === 'sell' ? 'var(--color-accent-violet)' : 'rgba(255,255,255,0.05)'}`,
                     color: tab === 'sell' ? 'var(--color-accent-violet)' : 'var(--color-text-secondary)',
-                    fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, letterSpacing: 1,
+                    fontFamily: 'var(--font-title)', fontSize: '1.4rem', fontWeight: 400, letterSpacing: 1,
                     textAlign: 'left', transition: 'all 0.2s ease'
                   }}
                 >
-                  📤 SELL / DISTRIBUTE CODES
+                  [ SELL ASSETS ]
                 </button>
               </div>
             </div>
@@ -127,7 +128,7 @@ const ShopScreen = () => {
             {/* Catalog Filter Side Menu */}
             {tab === 'buy' && (
               <div className="glass-panel" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 10, letterSpacing: 2, color: 'var(--color-text-muted)', borderBottom: '1px dashed rgba(255,255,255,0.08)', paddingBottom: 6 }}>
+                <div style={{ fontFamily: 'var(--font-title)', fontSize: '1.2rem', letterSpacing: 2, color: 'var(--color-text-muted)', borderBottom: '1px dashed rgba(255,255,255,0.08)', paddingBottom: 6 }}>
                   CATALOG CATEGORIES
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -136,11 +137,11 @@ const ShopScreen = () => {
                       key={f}
                       onClick={() => setFilter(f)}
                       style={{
-                        cursor: 'pointer', padding: '8px 12px', borderRadius: 6,
+                        cursor: 'pointer', padding: '8px 12px', borderRadius: 0,
                         background: filter === f ? 'rgba(0,229,255,0.05)' : 'transparent',
                         border: filter === f ? '1px solid rgba(0,229,255,0.3)' : '1px solid transparent',
                         color: filter === f ? 'var(--color-accent-cyan)' : 'var(--color-text-secondary)',
-                        fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 600,
+                        fontFamily: 'var(--font-title)', fontSize: '1.3rem', fontWeight: 400,
                         textAlign: 'left', textTransform: 'uppercase', letterSpacing: 1,
                         transition: 'all 0.2s ease'
                       }}
@@ -171,12 +172,12 @@ const ShopScreen = () => {
                   return (
                     <div
                       key={item.id}
-                      className="card stagger-item"
+                      className="card stagger-item corner-container"
                       style={{
                         animationDelay: `${i * 60}ms`,
                         background: 'var(--color-bg-card)',
-                        border: '1px solid rgba(255,255,255,0.05)',
-                        borderRadius: 12,
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        borderRadius: 0,
                         padding: 20,
                         display: 'flex',
                         flexDirection: 'column',
@@ -194,17 +195,19 @@ const ShopScreen = () => {
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.transform = 'translateY(0)';
-                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)';
+                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
                         e.currentTarget.style.boxShadow = 'none';
                       }}
                     >
+                      <div className="corner-bracket" style={{ top: 0, left: 0, borderTop: `2px solid ${accentColor}`, borderLeft: `2px solid ${accentColor}` }}></div>
+                      <div className="corner-bracket" style={{ bottom: 0, right: 0, borderBottom: `2px solid ${accentColor}`, borderRight: `2px solid ${accentColor}` }}></div>
                       {/* Top Asset classification */}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div>
-                          <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 800, color: 'var(--color-text-primary)', letterSpacing: 1 }}>
+                          <div className="neon-text" style={{ fontFamily: 'var(--font-title)', fontSize: '1.8rem', fontWeight: 400, color: accentColor, letterSpacing: 1 }}>
                             {item.name}
                           </div>
-                          <div style={{ fontSize: 10, color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
+                          <div style={{ fontSize: '1rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-title)', marginTop: 2 }}>
                             ENCRYPTION AUTHOR: {item.seller}
                           </div>
                         </div>
@@ -212,31 +215,31 @@ const ShopScreen = () => {
                           background: isSkin ? 'rgba(139,92,246,0.1)' : 'rgba(0,229,255,0.1)',
                           color: accentColor,
                           borderColor: isSkin ? 'rgba(139,92,246,0.3)' : 'rgba(0,229,255,0.3)',
-                          fontSize: 8, padding: '2px 6px'
+                          fontSize: '1rem', fontFamily: 'var(--font-title)', padding: '2px 8px'
                         }}>
                           {item.type.toUpperCase()}
                         </span>
                       </div>
 
                       {/* Description */}
-                      <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', lineHeight: 1.4, minHeight: 44 }}>
+                      <div style={{ fontSize: '1.1rem', fontFamily: 'var(--font-title)', color: 'var(--color-text-secondary)', lineHeight: 1.4, minHeight: 44 }}>
                         {item.description}
                       </div>
 
                       {/* Card Bottom: Cost & Trigger Button */}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: 12 }}>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 18, fontWeight: 900, color: 'var(--color-accent-amber)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed rgba(255,255,255,0.1)', paddingTop: 12 }}>
+                        <span style={{ fontFamily: 'var(--font-title)', fontSize: '1.8rem', fontWeight: 400, color: 'var(--color-accent-amber)' }}>
                           ¤ {item.price}
                         </span>
                         <button
                           className={`neon-btn neon-btn--${isSkin ? 'violet' : 'cyan'}`}
                           style={{
-                            padding: '6px 16px', borderRadius: 6,
-                            fontSize: 10, letterSpacing: 1, cursor: 'pointer',
+                            padding: '6px 16px', borderRadius: 0,
+                            fontSize: '1.2rem', fontFamily: 'var(--font-title)', letterSpacing: 1, cursor: 'pointer',
                             height: 30, minWidth: 90
                           }}
                         >
-                          BUY ASSET
+                          [ BUY ]
                         </button>
                       </div>
                     </div>
