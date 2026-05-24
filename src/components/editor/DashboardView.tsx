@@ -17,6 +17,7 @@ interface DashboardViewProps {
 export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: DashboardViewProps) => {
   const { navigate } = useNavigation();
   const [isDocsOpen, setIsDocsOpen] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState<number>(0);
   const playerState = loadPlayerState();
   const selectedChar = characters.find(c => c.id === selectedId) || characters[0];
   const selectedIndex = characters.findIndex(c => c.id === selectedId);
@@ -40,6 +41,8 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
   };
   const stats = getCharStats(selectedChar);
 
+  const selectedBulletCode = getBulletCode(playerState, selectedId, selectedSlot);
+
   return (
     <div className="main-editor-layout" style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
       
@@ -52,11 +55,11 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
               const diff = index - selectedIndex;
               const isSelected = diff === 0;
               
-              const yOffset = diff * 80;
+              const yOffset = diff * 120; // Expanded spacing
               const zOffset = Math.abs(diff) * -150;
               const scale = 1 - (Math.abs(diff) * 0.05);
-              const opacity = 1 - (Math.abs(diff) * 0.3);
-              const xCurve = Math.abs(diff) * -15;
+              const opacity = 1 - (Math.abs(diff) * 0.2); // Slower fade
+              const xCurve = Math.abs(diff) * -10; // Less extreme curve
 
               return (
                 <div
@@ -65,10 +68,11 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
                   onClick={() => onSelect(char.id)}
                   style={{
                     transform: isSelected 
-                      ? `translateY(0) translateZ(0) scale(1) translateX(10px)` 
-                      : `translateY(${yOffset}px) translateZ(${zOffset}px) translateX(${xCurve}px) scale(${scale}) rotateX(${diff * -10}deg)`,
+                      ? `translateY(0) translateZ(0) scale(1.1) translateX(15px)` 
+                      : `translateY(${yOffset}px) translateZ(${zOffset}px) translateX(${xCurve}px) scale(${scale}) rotateX(${diff * -5}deg)`,
                     opacity: opacity > 0 ? opacity : 0,
-                    pointerEvents: opacity > 0.2 ? 'auto' : 'none',
+                    pointerEvents: opacity > 0 ? 'auto' : 'none',
+                    zIndex: isSelected ? 10 : 5 - Math.abs(diff)
                   }}
                 >
                   <div className="fc-icon" style={{ overflow: 'hidden' }}>
@@ -76,7 +80,7 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
                       shape={char.shape}
                       color={char.color}
                       pixelData={playerState.customSkins?.[char.id]?.pixelData as number[]}
-                      size={40}
+                      size={50}
                     />
                   </div>
                   <div className="fc-info">
@@ -109,16 +113,16 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
               </div>
               <div className="hud-overlay hud-br" style={{ color: 'var(--orange-neon)' }}>[TARGETING_LOGIC_ACTIVE]</div>
             </div>
-            <button className="btn-action" style={{ width: '100%' }} onClick={onGoPaint}>[ SKIN EDITOR ]</button>
+            <button className="btn-action" style={{ width: '100%', fontSize: '1rem', padding: '8px' }} onClick={onGoPaint}>[ SKIN EDITOR ]</button>
           </div>
           
           <div className="data-display">
             <div className="data-header">
-              <div>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <h3 className="mech-name-lrg pixel-text text-green">{selectedChar.name}</h3>
-                <div className="mech-type-tag">TYPE: {stats.type}</div>
+                <div className="mech-type-tag" style={{ display: 'inline-block' }}>TYPE: {stats.type}</div>
               </div>
-              <div className="pixel-text text-orange" style={{ fontSize: '1.5rem' }}>[ LV.{stats.lv} ]</div>
+              <div className="pixel-text text-orange" style={{ fontSize: '1.2rem', whiteSpace: 'nowrap' }}>[ LV.{stats.lv} ]</div>
             </div>
             <p className="mech-desc">{selectedChar.description}</p>
             <div className="api-section">
@@ -138,50 +142,62 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
 
         {/* 下部: 兵装スロット */}
         <div className="loadout-section glow-box bracket-box orange-brackets">
-          <div className="loadout-header">
-            <h3 className="section-title pixel-text text-orange">
-              [ TACTICAL LOADOUT: BALLISTICS ]
-              <span className="warning-text">[SEC_SYS_OVERRIDE]</span>
-            </h3>
-            
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button className="btn-action test-btn" onClick={() => navigate('battle', { mode: 'offline', characterId: selectedId })}>[ TEST RUN ]</button>
-              <button className="btn-action primary" onClick={onGoScript}>[ SCRIPT EDITOR ]</button>
+          <div className="loadout-header" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <h3 className="section-title pixel-text text-orange" style={{ fontSize: '1.5rem' }}>
+                [ TACTICAL LOADOUT: BALLISTICS ]
+              </h3>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button className="btn-action test-btn" onClick={() => navigate('battle', { mode: 'offline', characterId: selectedId })}>[ TEST RUN ]</button>
+                <button className="btn-action primary" onClick={onGoScript}>[ SCRIPT EDITOR ]</button>
+              </div>
             </div>
           </div>
           
-          <div className="slots-container">
-            {[0, 1, 2].map(slot => {
-              const config = playerState.bulletConfigs[selectedId]?.[slot];
-              const preset = selectedChar.defaultBullets[slot];
-              const isCustom = config ? !config.useDefault : false;
-              const slotName = isCustom ? 'Custom_Algorithm.js' : (preset?.name || `Slot ${slot + 1}`);
-              const slotDesc = isCustom ? 'カスタムスクリプトが適応されています。' : (preset?.description || '');
-              const bulletCode = getBulletCode(playerState, selectedId, slot);
-              const costStr = `COST: ${Math.floor(Math.random() * 50 + 10)}`; // ダミーコスト
-              
-              return (
-                <div className="slot-row" key={slot}>
-                  <div className="slot-num-area">
-                    <span className="slot-num">{slot + 1}</span>
-                    <span className="slot-cost">{costStr}</span>
-                  </div>
-                  <div className="slot-info-area">
-                    <span className={`slot-tag pixel-text ${isCustom ? 'tag-custom' : 'tag-preset'}`}>
-                      [{isCustom ? 'CUSTOM' : 'PRESET'}]
-                    </span>
-                    <h4 className="slot-name">{slotName}</h4>
-                    <p className="slot-desc">{slotDesc}</p>
-                  </div>
-                  <div className="slot-anim-area">
-                    <div className="anim-grid"></div>
-                    <div style={{ width: '100%', height: '100%', position: 'relative', zIndex: 1, padding: 4 }}>
-                      <BulletPreview code={bulletCode} color={selectedChar.color} style={{ width: '100%', height: '100%' }} />
+          <div className="slots-layout" style={{ display: 'flex', flex: 1, gap: '15px', height: '100%', minHeight: 0 }}>
+            <div className="slots-container" style={{ flex: '1 1 50%', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', paddingRight: '5px' }}>
+              {[0, 1, 2].map(slot => {
+                const config = playerState.bulletConfigs[selectedId]?.[slot];
+                const preset = selectedChar.defaultBullets[slot];
+                const isCustom = config ? !config.useDefault : false;
+                const slotName = isCustom ? 'Custom_Algorithm.js' : (preset?.name || `Slot ${slot + 1}`);
+                const slotDesc = isCustom ? 'カスタム適応中' : (preset?.description || '');
+                const isSelected = selectedSlot === slot;
+                
+                return (
+                  <div 
+                    className={`slot-row compact-slot ${isSelected ? 'selected' : ''}`} 
+                    key={slot}
+                    onClick={() => setSelectedSlot(slot)}
+                    style={{ cursor: 'pointer', height: 'auto', minHeight: '60px' }}
+                  >
+                    <div className="slot-num-area" style={{ width: '40px' }}>
+                      <span className="slot-num" style={{ fontSize: '1.8rem' }}>{slot + 1}</span>
+                    </div>
+                    <div className="slot-info-area" style={{ padding: '5px 10px' }}>
+                      <span className={`slot-tag pixel-text ${isCustom ? 'tag-custom' : 'tag-preset'}`}>
+                        [{isCustom ? 'CUSTOM' : 'PRESET'}]
+                      </span>
+                      <h4 className="slot-name" style={{ fontSize: '1.2rem' }}>{slotName}</h4>
+                      <p className="slot-desc" style={{ fontSize: '0.75rem' }}>{slotDesc}</p>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+
+            <div className="slot-preview-area bracket-box" style={{ flex: '1 1 50%', border: '1px solid var(--orange-dark)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+              <div className="hud-overlay hud-tl" style={{ color: 'var(--orange-neon)' }}>ACTIVE_PREVIEW</div>
+              <div className="anim-grid" style={{ opacity: 0.2 }}></div>
+              <div style={{ flex: 1, position: 'relative', zIndex: 1, padding: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                <BulletPreview code={selectedBulletCode} color={selectedChar.color} style={{ width: '100%', height: '100%' }} />
+              </div>
+              <div style={{ padding: '5px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--orange-dim)', borderTop: '1px dashed var(--orange-dark)' }}>
+                {playerState.bulletConfigs[selectedId]?.[selectedSlot] && !playerState.bulletConfigs[selectedId]?.[selectedSlot].useDefault 
+                  ? '> EXECUTING CUSTOM SCRIPT' 
+                  : '> DEFAULT LOGIC RUNNING'}
+              </div>
+            </div>
           </div>
         </div>
       </section>
