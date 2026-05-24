@@ -128,7 +128,6 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
-            overflow: visible;
         }
         .carousel-track {
             position: absolute;
@@ -194,7 +193,7 @@
             padding: 15px;
             border: 1px solid var(--green-dark);
             border-radius: 4px;
-            overflow: hidden;
+            overflow-y: auto;
             animation: fadeInRight 0.5s ease;
         }
 
@@ -293,7 +292,7 @@
         .api-title { font-family: var(--font-pixel); font-size: 1.2rem; margin: 0 0 5px 0; color: var(--orange-neon); }
         .api-list {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); /* APIリスト被り対策 */
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); /* APIリスト被り徹底対策 */
             gap: 5px;
             list-style: none; padding: 0; margin: 0;
             font-size: 0.85rem;

@@ -37,9 +37,16 @@ const EditorScreen = () => {
       }}>
         
         {/* 上部フレームとアイコン (MenuScreenと完全一致) */}
-        <header className="top-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '2px solid var(--neon-green)', paddingTop: '0.5rem', position: 'relative' }}>
-          <div className="frame-label neon-text" style={{ fontSize: '0.75rem', letterSpacing: '0.1em', opacity: 0.8, marginLeft: '1rem', color: 'var(--neon-green)' }}>
-            SYS_TERMINAL: //ROOT/MENU/EDITOR
+        <header className="top-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '2px solid var(--neon-green)', paddingTop: '0.5rem', position: 'relative', minHeight: '60px', marginBottom: '1rem', flexShrink: 0 }}>
+          <div className="header-left" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+            <div className="frame-label neon-text" style={{ fontSize: '0.75rem', letterSpacing: '0.1em', opacity: 0.8, marginLeft: '1rem', color: 'var(--neon-green)' }}>
+              SYS_TERMINAL: //ROOT/MENU/EDITOR
+            </div>
+            {view === 'DASHBOARD' && (
+              <button className="back-btn" onClick={goBack} style={{ marginTop: '8px', marginLeft: '1rem', background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '0.9rem', padding: '2px 12px', cursor: 'pointer', textTransform: 'uppercase' }}>
+                [ ESC: BACK ]
+              </button>
+            )}
           </div>
 
           <div className="sys-icons" style={{ 
@@ -73,13 +80,6 @@ const EditorScreen = () => {
             </button>
           </div>
         </header>
-
-        {/* サブヘッダー (戻るボタンのみ) */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: '0 1rem', marginBottom: '1rem', flexShrink: 0 }}>
-          <button className="back-btn" onClick={goBack} style={{ background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem', padding: '4px 16px', cursor: 'pointer', textTransform: 'uppercase' }}>
-            [ ESC: BACK ]
-          </button>
-        </div>
 
       <div style={{
         flex: 1,
@@ -115,6 +115,18 @@ const EditorScreen = () => {
         )}
       </div>
       </div>
+      <style>{`
+        .top-frame::before, .top-frame::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            width: 10px;
+            height: 15px;
+            border-top: 2px solid var(--neon-green);
+        }
+        .top-frame::before { left: 0; border-left: 2px solid var(--neon-green); }
+        .top-frame::after { right: 0; border-right: 2px solid var(--neon-green); }
+      `}</style>
     </div>
   );
 };
