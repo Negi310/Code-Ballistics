@@ -36,20 +36,10 @@ const EditorScreen = () => {
         filter: 'drop-shadow(2px 0 0 rgba(255,0,0,0.6)) drop-shadow(-2px 0 0 rgba(0,255,255,0.6))'
       }}>
         
-        {/* 上部フレームとアイコン (MenuScreen準拠) */}
-        <header className="top-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '2px solid var(--neon-green)', paddingTop: '0.5rem', position: 'relative', marginBottom: '1rem', flexShrink: 0 }}>
-          <div className="header-left" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-            <div className="frame-label neon-text" style={{ fontSize: '0.75rem', letterSpacing: '0.1em', opacity: 0.8, marginLeft: '1rem', color: 'var(--neon-green)' }}>
-              SYS_TERMINAL: //ROOT/MENU/EDITOR
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginLeft: '1rem', marginTop: '4px' }}>
-              <span style={{ color: 'var(--color-green)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem' }}>[{view === 'DASHBOARD' ? 'HULL_DASHBOARD' : view === 'SCRIPT' ? 'LOGIC_OVERRIDE' : 'CAMO_PAINTER'}]</span>
-              {view !== 'DASHBOARD' ? (
-                <button className="back-btn" onClick={goBack} style={{ background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '0.9rem', padding: '0px 8px', cursor: 'pointer', textTransform: 'uppercase' }}>
-                  [ ESC: BACK ]
-                </button>
-              ) : null}
-            </div>
+        {/* 上部フレームとアイコン (MenuScreenと完全一致) */}
+        <header className="top-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '2px solid var(--neon-green)', paddingTop: '0.5rem', position: 'relative' }}>
+          <div className="frame-label neon-text" style={{ fontSize: '0.75rem', letterSpacing: '0.1em', opacity: 0.8, marginLeft: '1rem', color: 'var(--neon-green)' }}>
+            SYS_TERMINAL: //ROOT/MENU/EDITOR
           </div>
 
           <div className="sys-icons" style={{ 
@@ -83,6 +73,16 @@ const EditorScreen = () => {
             </button>
           </div>
         </header>
+
+        {/* サブヘッダー (画面名と戻るボタン) */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 1rem', marginBottom: '1rem', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <span style={{ color: 'var(--color-green)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem' }}>[{view === 'DASHBOARD' ? 'HULL_DASHBOARD' : view === 'SCRIPT' ? 'LOGIC_OVERRIDE' : 'CAMO_PAINTER'}]</span>
+          </div>
+          <button className="back-btn" onClick={goBack} style={{ background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '0.9rem', padding: '2px 12px', cursor: 'pointer', textTransform: 'uppercase' }}>
+            [ ESC: BACK ]
+          </button>
+        </div>
 
       <div style={{
         flex: 1,

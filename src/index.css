@@ -63,7 +63,7 @@ body {
   position: fixed;
   top: 0; left: 0; width: 100vw; height: 100vh;
   pointer-events: none;
-  z-index: 100;
+  z-index: 9999;
 }
 
 .crt-overlay::before {
@@ -74,7 +74,7 @@ body {
   background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), 
               linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
   background-size: 100% 3px, 3px 100%;
-  z-index: 101;
+  z-index: 10000;
   pointer-events: none;
 }
 
@@ -84,7 +84,7 @@ body {
   position: absolute;
   top: 0; left: 0; bottom: 0; right: 0;
   background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.2) 100%);
-  z-index: 102;
+  z-index: 10001;
   animation: flicker 0.15s infinite;
   pointer-events: none;
 }
