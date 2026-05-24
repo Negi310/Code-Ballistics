@@ -21,32 +21,40 @@ const EditorScreen = () => {
   }, [selectedId]);
 
   return (
-    <div className="screen" style={{ justifyContent: 'flex-start', overflow: 'hidden' }}>
-      <div className="bg-dot-matrix" />
+    <div className="screen" style={{ background: 'var(--color-bg-primary)', overflow: 'hidden' }}>
+      <div className="bg-grid" />
       <div className="bg-vignette" />
       <div className="crt-overlay"></div>
 
-      {/* Terminal top bar */}
-      <div style={{
-        width: '100%', zIndex: 2, flexShrink: 0,
-        borderBottom: '1px solid rgba(0,255,65,0.15)',
-        background: '#000d00',
-        padding: '8px 16px',
-        display: 'flex', alignItems: 'center', gap: 16,
-        fontFamily: 'var(--font-title)', fontSize: '1.2rem',
+      <div className="app-container" style={{ 
+        display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '1.5rem 2rem', 
+        position: 'relative', zIndex: 9995, overflow: 'hidden',
+        filter: 'drop-shadow(2px 0 0 rgba(255,0,0,0.6)) drop-shadow(-2px 0 0 rgba(0,255,255,0.6))'
       }}>
-        {view === 'DASHBOARD' ? (
-          <button className="back-btn" style={{ position: 'static', padding: '2px 12px', border: '1px solid var(--color-green)' }} onClick={goBack}>[ ESC ] ABORT</button>
-        ) : null}
-        <span style={{ color: '#005015' }}>system_admin@tactical_terminal:~/config</span>
-        <span style={{ color: 'var(--color-green)', marginLeft: 8 }}>
-          [{view === 'DASHBOARD' ? 'HULL_DASHBOARD' : view === 'SCRIPT' ? 'LOGIC_OVERRIDE' : 'CAMO_PAINTER'}]
-        </span>
-      </div>
+        
+        {/* 上部フレームとアイコン (MenuScreen準拠) */}
+        <header className="top-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '2px solid var(--neon-green)', paddingTop: '0.5rem', position: 'relative', marginBottom: '1rem', flexShrink: 0 }}>
+          <div className="header-left" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+            <div className="frame-label neon-text" style={{ fontSize: '0.85rem', letterSpacing: '0.1em', color: 'var(--color-cyan)' }}>
+              SYS_TERMINAL: //ROOT/MENU/EDITOR
+            </div>
+            {view === 'DASHBOARD' ? (
+              <button className="back-btn" onClick={goBack} style={{ marginTop: '8px', background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem', padding: '2px 12px', cursor: 'pointer', textTransform: 'uppercase' }}>
+                [ ESC: BACK ]
+              </button>
+            ) : null}
+          </div>
 
-      <div className="terminal-container" style={{
-        minHeight: 0,
-        padding: '24px 16px'
+          <div style={{ display: 'flex', gap: '1rem', color: 'var(--color-green)', fontFamily: 'var(--font-pixel)', fontSize: '1.2rem' }}>
+            <span>[{view === 'DASHBOARD' ? 'HULL_DASHBOARD' : view === 'SCRIPT' ? 'LOGIC_OVERRIDE' : 'CAMO_PAINTER'}]</span>
+          </div>
+        </header>
+
+      <div style={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: 0
       }}>
         {view === 'DASHBOARD' && (
           <DashboardView
@@ -74,6 +82,7 @@ const EditorScreen = () => {
             }}
           />
         )}
+      </div>
       </div>
     </div>
   );

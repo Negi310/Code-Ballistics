@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CODE: Ballistics - Editor Screen</title>
+    <!-- ピクセルフォントと等幅フォント -->
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* ターミナル・ネオンカラーパレット（優先順位順） */
+            /* 1. メイン：ターミナルグリーン */
+            --green-neon: #00ff41;
+            --green-dim: rgba(0, 255, 65, 0.3);
+            --green-dark: rgba(0, 255, 65, 0.1);
+            
+            /* 2. サブ1：水色（シアン） */
+            --cyan-neon: #00f3ff;
+            --cyan-dim: rgba(0, 243, 255, 0.3);
+            --cyan-dark: rgba(0, 243, 255, 0.1);
+            
+            /* 3. サブ2：オレンジ */
+            --orange-neon: #ff9900;
+            --orange-dim: rgba(255, 153, 0, 0.3);
+            --orange-dark: rgba(255, 153, 0, 0.1);
+
+            /* 4. サブ3：紫（パープル） */
+            --purple-neon: #b026ff;
+            --purple-dim: rgba(176, 38, 255, 0.3);
+
+            /* 警告用：赤 */
+            --red-alert: #ff003c;
+            
+            --bg-base: #02060a;
+            --bg-panel: rgba(2, 8, 15, 0.7);
+
+            /* フォント */
+            --font-pixel: 'VT323', monospace;
+            --font-mono: 'Share Tech Mono', monospace;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-base);
+            color: var(--green-neon);
+            font-family: var(--font-mono);
+            overflow: hidden;
+            user-select: none;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ----------------------------------
+           エフェクトレイヤー
+        ---------------------------------- */
+        /* CRTモニターエフェクト（走査線＋ビネット） */
+        .crt-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 1000;
+            background: 
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%) 0 0 / 100% 4px,
+                radial-gradient(circle at center, transparent 60%, rgba(0,0,0,0.8) 100%);
+            animation: flicker 0.15s infinite;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.95; }
+            50% { opacity: 1; }
+            100% { opacity: 0.98; }
+        }
+
+        /* ミリタリー風ドットマトリクス背景 (グリーンベース) */
+        .dot-matrix-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+            background-image: radial-gradient(var(--green-dark) 1px, transparent 1px);
+            background-size: 8px 8px;
+            opacity: 0.6;
+        }
+
+        /* ----------------------------------
+           ユーティリティクラス
+        ---------------------------------- */
+        .pixel-text { font-family: var(--font-pixel); }
+        .text-green { color: var(--green-neon); text-shadow: 0 0 5px var(--green-dim); }
+        .text-cyan { color: var(--cyan-neon); text-shadow: 0 0 5px var(--cyan-dim); }
+        .text-orange { color: var(--orange-neon); text-shadow: 0 0 5px var(--orange-dim); }
+        .text-purple { color: var(--purple-neon); text-shadow: 0 0 5px var(--purple-dim); }
+        .text-red { color: var(--red-alert); text-shadow: 0 0 5px rgba(255,0,60,0.5); }
+        
+        .glow-box {
+            background: var(--bg-panel);
+            backdrop-filter: blur(4px);
+            border: 1px solid var(--green-dark);
+            box-shadow: inset 0 0 20px rgba(0, 255, 65, 0.05);
+        }
+
+        /* ミリタリー風ターゲット（照準）L字枠線 (基本グリーン) */
+        .bracket-box {
+            position: relative;
+            padding: 15px;
+        }
+        .bracket-box::before, .bracket-box::after {
+            content: ''; position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none;
+        }
+        .bracket-box::before {
+            background: 
+                linear-gradient(to right, var(--green-neon) 2px, transparent 2px) 0 0,
+                linear-gradient(to bottom, var(--green-neon) 2px, transparent 2px) 0 0,
+                linear-gradient(to left, var(--green-neon) 2px, transparent 2px) 100% 0,
+                linear-gradient(to bottom, var(--green-neon) 2px, transparent 2px) 100% 0;
+            background-size: 15px 15px; background-repeat: no-repeat;
+        }
+        .bracket-box::after {
+            background: 
+                linear-gradient(to right, var(--green-neon) 2px, transparent 2px) 0 100%,
+                linear-gradient(to top, var(--green-neon) 2px, transparent 2px) 0 100%,
+                linear-gradient(to left, var(--green-neon) 2px, transparent 2px) 100% 100%,
+                linear-gradient(to top, var(--green-neon) 2px, transparent 2px) 100% 100%;
+            background-size: 15px 15px; background-repeat: no-repeat;
+        }
+        /* オレンジブラケット */
+        .bracket-box.orange-brackets::before, .bracket-box.orange-brackets::after {
+            background-image: 
+                linear-gradient(to right, var(--orange-neon) 2px, transparent 2px), linear-gradient(to bottom, var(--orange-neon) 2px, transparent 2px),
+                linear-gradient(to left, var(--orange-neon) 2px, transparent 2px), linear-gradient(to bottom, var(--orange-neon) 2px, transparent 2px);
+        }
+        .bracket-box.orange-brackets::after {
+            background-image: 
+                linear-gradient(to right, var(--orange-neon) 2px, transparent 2px), linear-gradient(to top, var(--orange-neon) 2px, transparent 2px),
+                linear-gradient(to left, var(--orange-neon) 2px, transparent 2px), linear-gradient(to top, var(--orange-neon) 2px, transparent 2px);
+        }
+
+        /* ----------------------------------
+           レイアウト
+        ---------------------------------- */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 1.5rem 2rem;
+            position: relative;
+            z-index: 10;
+            box-sizing: border-box;
+        }
+
+        /* ヘッダー */
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-top: 2px solid var(--green-neon);
+            padding-top: 0.5rem;
+            position: relative;
+            margin-bottom: 1rem;
+        }
+        .top-header::before, .top-header::after {
+            content: ""; position: absolute; top: 0; width: 10px; height: 10px; border-top: 2px solid var(--green-neon);
+        }
+        .top-header::before { left: 0; border-left: 2px solid var(--green-neon); }
+        .top-header::after { right: 0; border-right: 2px solid var(--green-neon); }
+
+        .header-left {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .sys-path {
+            font-size: 0.85rem;
+            letter-spacing: 0.1em;
+            color: var(--cyan-neon);
+        }
+        .btn-back {
+            margin-top: 8px;
+            background: transparent;
+            border: 1px solid var(--orange-neon);
+            color: var(--orange-neon);
+            font-family: var(--font-pixel);
+            font-size: 1.2rem;
+            padding: 2px 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            box-shadow: inset 0 0 5px rgba(255,153,0,0.2);
+        }
+        .btn-back:hover {
+            background: var(--orange-neon);
+            color: var(--bg-base);
+            box-shadow: 0 0 10px var(--orange-neon);
+        }
+
+        /* メインコンテンツ（左右ペイン） */
+        .main-editor-layout {
+            display: flex;
+            flex: 1;
+            gap: 2rem;
+            overflow: hidden;
+        }
+
+        /* --- 左ペイン: ハンガー (osu!lazer風リスト) --- */
+        .panel-left {
+            flex: 0 0 420px; /* 幅を広げた */
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .panel-title {
+            font-size: 1.5rem;
+            margin: 0 0 1rem 0;
+            border-bottom: 1px dashed var(--green-dim);
+            padding-bottom: 5px;
+        }
+        
+        .carousel-container {
+            flex: 1;
+            position: relative;
+            perspective: 800px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: visible;
+        }
+        .carousel-track {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+        }
+
+        /* 機体リストアイテム */
+        .frame-card {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 95%; /* 枠を少し広げた */
+            height: 85px; /* 高さも微増 */
+            margin-top: -42.5px;
+            background: linear-gradient(90deg, rgba(0, 255, 65, 0.05), transparent);
+            border: 1px solid var(--green-dim);
+            border-left: 4px solid var(--green-dark);
+            padding: 10px 15px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                        opacity 0.4s ease, 
+                        border-color 0.3s ease;
+            transform-origin: left center;
+        }
+        .frame-card:hover {
+            border-color: var(--green-neon);
+        }
+        .frame-card.selected {
+            border-left-color: var(--orange-neon);
+            background: linear-gradient(90deg, rgba(255, 153, 0, 0.15), transparent);
+            box-shadow: 0 0 15px rgba(255,153,0,0.2);
+            z-index: 10;
+        }
+        .frame-card.selected .fc-name { color: var(--orange-neon); }
+
+        .fc-icon {
+            width: 55px; height: 55px;
+            background: rgba(0,0,0,0.5);
+            border: 1px dashed var(--green-dim);
+            margin-right: 15px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 2rem;
+            color: var(--green-dark);
+        }
+        .frame-card.selected .fc-icon { color: var(--orange-neon); border-color: var(--orange-neon); text-shadow: 0 0 5px var(--orange-neon);}
+        
+        .fc-info { flex: 1; }
+        .fc-name { margin: 0; font-size: 1.8rem; line-height: 1; }
+        .fc-desc { margin: 5px 0 0 0; font-size: 0.8rem; opacity: 0.8; font-family: var(--font-mono); color: var(--cyan-neon); }
+
+        /* --- 右ペイン: 機体詳細＆兵装エディタ --- */
+        .panel-right {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            animation: fadeInRight 0.5s ease;
+        }
+
+        @keyframes fadeInRight { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* 詳細エリア (上部) */
+        .mech-details-section {
+            display: flex;
+            gap: 1.5rem;
+            height: 220px;
+        }
+        
+        .visual-display {
+            flex: 0 0 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .mech-viewport {
+            flex: 1;
+            background: repeating-linear-gradient(
+                45deg,
+                rgba(0, 255, 65, 0.03),
+                rgba(0, 255, 65, 0.03) 10px,
+                transparent 10px,
+                transparent 20px
+            );
+            display: flex; justify-content: center; align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        /* 機体のドット絵風プレビュー */
+        .pixel-sprite {
+            font-size: 5rem;
+            line-height: 1;
+            text-shadow: 0 0 10px var(--green-neon);
+            animation: hoverFloat 3s ease-in-out infinite;
+        }
+        @keyframes hoverFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        
+        /* 汎用ボタン */
+        .btn-action {
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid var(--green-neon);
+            color: var(--green-neon);
+            font-family: var(--font-pixel);
+            font-size: 1.2rem;
+            padding: 5px 15px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+        .btn-action:hover {
+            background: var(--green-neon); color: var(--bg-base); box-shadow: 0 0 10px var(--green-neon);
+        }
+        
+        /* メインアクション用ボタン (オレンジ) */
+        .btn-action.primary {
+            border-color: var(--orange-neon); color: var(--orange-neon); background: rgba(255,153,0,0.1);
+        }
+        .btn-action.primary:hover {
+            background: var(--orange-neon); color: var(--bg-base); box-shadow: 0 0 10px var(--orange-neon);
+        }
+
+        /* テスト用ボタン (紫) */
+        .btn-action.test-btn {
+            border-color: var(--purple-neon); color: var(--purple-neon); background: rgba(176, 38, 255, 0.1);
+        }
+        .btn-action.test-btn:hover {
+            background: var(--purple-neon); color: var(--bg-base); box-shadow: 0 0 10px var(--purple-neon);
+        }
+
+        .data-display {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .data-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            border-bottom: 2px solid var(--green-neon);
+            padding-bottom: 5px; margin-bottom: 10px;
+        }
+        .mech-name-lrg { font-size: 3.5rem; margin: 0; line-height: 1; text-shadow: 0 0 8px var(--green-dim); }
+        .mech-type-tag { font-size: 1rem; background: var(--green-dark); padding: 2px 8px; border: 1px solid var(--green-dim); color: var(--cyan-neon); }
+        
+        .mech-desc { font-size: 0.95rem; line-height: 1.4; opacity: 0.9; margin-bottom: 15px; }
+
+        .api-section {
+            flex: 1;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--green-dark);
+            padding: 10px;
+        }
+        .api-title { font-family: var(--font-pixel); font-size: 1.2rem; margin: 0 0 5px 0; color: var(--orange-neon); }
+        .api-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            list-style: none; padding: 0; margin: 0;
+            font-size: 0.85rem;
+        }
+        .api-list li {
+            background: rgba(0, 243, 255, 0.05);
+            padding: 2px 5px;
+            border-left: 2px solid var(--cyan-dim);
+            font-family: var(--font-mono);
+            color: var(--cyan-neon);
+        }
+        .api-list li::before { content: '>'; margin-right: 5px; opacity: 0.5; color: var(--green-neon); }
+
+        /* 兵装・コードスロット (下部) */
+        .loadout-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .loadout-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 10px;
+        }
+        .section-title { font-size: 1.8rem; margin: 0; display: flex; align-items: center; gap: 10px; }
+        .warning-text { font-size: 0.8rem; color: var(--red-alert); animation: blink 2s infinite; font-family: var(--font-mono); }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        .slots-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .slot-row {
+            display: flex;
+            height: 33%;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid var(--green-dark);
+            border-left: 4px solid var(--green-dim);
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .slot-row:hover {
+            border-left-color: var(--green-neon);
+            background: rgba(0, 255, 65, 0.05);
+        }
+        .slot-row::after {
+            /* スキャンラインエフェクト */
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to bottom, transparent, rgba(0,255,65,0.05), transparent);
+            animation: scanline 3s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes scanline { 0% { transform: translateY(-100%); } 100% { transform: translateY(100%); } }
+
+        .slot-num-area {
+            width: 60px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            border-right: 1px dashed var(--green-dark);
+            background: rgba(0, 255, 65, 0.02);
+        }
+        .slot-num { font-family: var(--font-pixel); font-size: 2.5rem; color: var(--green-dim); line-height: 1;}
+        .slot-cost { font-size: 0.7rem; color: var(--orange-neon); }
+
+        .slot-info-area {
+            flex: 1;
+            padding: 10px 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .slot-tag { 
+            display: inline-block; font-size: 0.75rem; padding: 1px 4px; margin-bottom: 3px; border: 1px solid currentColor;
+            align-self: flex-start;
+        }
+        .tag-preset { color: var(--cyan-neon); } /* Presetは水色 */
+        .tag-custom { color: var(--orange-neon); } /* Customはオレンジ */
+        
+        .slot-name { font-family: var(--font-pixel); font-size: 1.6rem; margin: 0; line-height: 1.2; color: var(--green-neon); }
+        .slot-desc { font-size: 0.85rem; opacity: 0.8; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .slot-anim-area {
+            width: 150px;
+            border-left: 1px dashed var(--green-dark);
+            position: relative;
+            background: radial-gradient(circle at center, rgba(0,255,65,0.05) 0%, transparent 70%);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+        
+        /* 弾の簡易アニメーション（CSS） */
+        .anim-grid {
+            position: absolute; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(var(--green-dark) 1px, transparent 1px),
+                linear-gradient(90deg, var(--green-dark) 1px, transparent 1px);
+            background-size: 10px 10px; opacity: 0.5;
+        }
+        .anim-player, .anim-target { position: absolute; width: 6px; height: 6px; }
+        .anim-player { left: 10px; background: var(--green-neon); box-shadow: 0 0 5px var(--green-neon); }
+        .anim-target { right: 10px; background: var(--red-alert); box-shadow: 0 0 5px var(--red-alert); }
+        
+        .bullet {
+            position: absolute; width: 4px; height: 2px; background: var(--orange-neon);
+            box-shadow: 0 0 4px var(--orange-neon);
+            left: 15px;
+            opacity: 0;
+        }
+
+        /* アニメーションパターン */
+        .anim-linear .bullet { animation: fireLinear 2s infinite; background: var(--cyan-neon); box-shadow: 0 0 4px var(--cyan-neon); }
+        @keyframes fireLinear {
+            0% { transform: translateX(0); opacity: 1; }
+            50% { transform: translateX(110px); opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        .anim-wave .bullet { animation: fireWave 2s infinite; background: var(--purple-neon); box-shadow: 0 0 4px var(--purple-neon); }
+        @keyframes fireWave {
+            0% { transform: translate(0, 0); opacity: 1; }
+            10% { transform: translate(20px, -15px); }
+            30% { transform: translate(60px, 15px); }
+            50% { transform: translate(110px, 0); opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .anim-heavy .bullet { width: 8px; height: 8px; border-radius: 50%; animation: fireHeavy 3s infinite; }
+        @keyframes fireHeavy {
+            0%, 20% { transform: translateX(0) scale(0.5); opacity: 0.5; } /* チャージ */
+            25% { transform: translateX(0) scale(1.5); opacity: 1; }
+            60% { transform: translateX(110px) scale(1.5); opacity: 1; }
+            61%, 100% { opacity: 0; }
+        }
+
+        /* ダミーのHUDテキスト */
+        .hud-overlay {
+            position: absolute; pointer-events: none;
+            font-size: 0.6rem; opacity: 0.5; font-family: var(--font-mono); color: var(--green-neon);
+        }
+        .hud-tl { top: 10px; left: 10px; }
+        .hud-br { bottom: 10px; right: 10px; text-align: right; }
+
+    </style>
+</head>
+<body>
+
+    <!-- エフェクトレイヤー -->
+    <div class="dot-matrix-bg"></div>
+    <div class="crt-overlay"></div>
+
+    <div class="app-container">
+        <!-- ヘッダー -->
+        <header class="top-header">
+            <div class="header-left">
+                <div class="sys-path">SYS_TERMINAL: //ROOT/MENU/EDITOR</div>
+                <button class="btn-back" onclick="alert('Returning to Main Menu...')">[ ESC: BACK ]</button>
+            </div>
+            <!-- 右上アイコン -->
+            <div style="display: flex; gap: 1rem; color: var(--green-neon); font-family: var(--font-pixel); font-size: 1.2rem;">
+                <span style="cursor:pointer">[ACCOUNT]</span>
+                <span style="cursor:pointer">[SETTINGS]</span>
+            </div>
+        </header>
+
+        <!-- メインエディタレイアウト -->
+        <main class="main-editor-layout">
+            
+            <!-- 左側: 機体リスト (ハンガー枠拡大・スライダー削除) -->
+            <section class="panel-left">
+                <h2 class="panel-title pixel-text text-green">[ AVAILABLE HANGARS ]</h2>
+                <div class="carousel-container" id="carousel-container">
+                    <div class="carousel-track" id="carousel-track">
+                        <!-- JSで動的生成 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右側: 機体詳細と兵装 -->
+            <section class="panel-right" id="detail-panel">
+                <!-- 上部: 詳細 -->
+                <div class="mech-details-section glow-box bracket-box">
+                    <div class="hud-overlay hud-tl">UNIT_DATA_LINK<br>STATUS: ACTIVE</div>
+                    
+                    <div class="visual-display">
+                        <div class="mech-viewport bracket-box">
+                            <div class="pixel-sprite" id="mech-sprite">✈️</div>
+                            <div class="hud-overlay hud-br" style="color:var(--orange-neon)">[TARGETING_LOGIC_ACTIVE]</div>
+                        </div>
+                        <button class="btn-action" style="width: 100%;">[ SKIN EDITOR ]</button>
+                    </div>
+                    
+                    <div class="data-display">
+                        <div class="data-header">
+                            <div>
+                                <h3 class="mech-name-lrg pixel-text text-green" id="mech-name">X-7 "PHANTOM"</h3>
+                                <div class="mech-type-tag" id="mech-type">TYPE: STEALTH / HIGH MOBILITY</div>
+                            </div>
+                            <div class="pixel-text text-orange" style="font-size: 1.5rem;">[ LV.12 ]</div>
+                        </div>
+                        <p class="mech-desc" id="mech-desc">
+                            機動力に特化した軽量フレーム。装甲は薄いが、回避判定が極めて小さく設定されている。
+                            近距離でのドッグファイトや、弾幕の隙間を縫うようなマニュアル操作に適性を示す。
+                        </p>
+                        <div class="api-section">
+                            <h4 class="api-title">[ AVAILABLE API HOOKS ]</h4>
+                            <ul class="api-list" id="api-list">
+                                <li>Enemy.X</li><li>Enemy.Y</li><li>Enemy.Speed</li>
+                                <li>Self.HP</li><li>Self.X</li><li>Box.Dist</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 下部: 兵装スロット -->
+                <div class="loadout-section glow-box bracket-box orange-brackets">
+                    <div class="loadout-header">
+                        <h3 class="section-title pixel-text text-orange">
+                            [ TACTICAL LOADOUT: BALLISTICS ]
+                            <span class="warning-text">[SEC_SYS_OVERRIDE]</span>
+                        </h3>
+                        
+                        <!-- ボタン群（TESTボタン追加） -->
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn-action test-btn">[ TEST RUN ]</button>
+                            <button class="btn-action primary">[ SCRIPT EDITOR ]</button>
+                        </div>
+                    </div>
+                    
+                    <div class="slots-container" id="slots-container">
+                        <!-- スロット要素はJSで生成 -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // --- データ定義 ---
+        const frameData = [
+            { 
+                id: 'f1', sprite: '👾', name: 'X-7 "PHANTOM"', type: 'STEALTH / LIGHT', 
+                desc: '機動力に特化した軽量フレーム。装甲は薄いが、回避判定が極めて小さく設定されている。近接での軽量コード連打に適する。',
+                apis: ['Enemy.X', 'Enemy.Y', 'Enemy.Speed', 'Self.HP', 'Self.X', 'Box.Dist'],
+                slots: [
+                    { num: 1, type: 'PRESET', tagClass: 'tag-preset', name: 'Basic Pulse', cost: 'COST: 12', desc: '直線的に飛ぶ低威力のパルス弾。', anim: 'anim-linear' },
+                    { num: 2, type: 'CUSTOM', tagClass: 'tag-custom', name: 'Sine Wave .js', cost: 'COST: 45', desc: 'サインカーブを描きながら敵を追尾するコード。', anim: 'anim-wave' },
+                    { num: 3, type: 'CUSTOM', tagClass: 'tag-custom', name: 'Nuke_Logic.py', cost: 'COST: 120', desc: '長時間の詠唱後、広範囲を制圧する重爆撃。', anim: 'anim-heavy' }
+                ]
+            },
+            { 
+                id: 'f2', sprite: '🤖', name: 'G-3 "BASTION"', type: 'ARMOR / HEAVY', 
+                desc: '重装甲・低機動の要塞型フレーム。重いコードを詠唱する際のペナルティを軽減する特殊パッシブを持つ。',
+                apis: ['Enemy.X', 'Enemy.HP', 'Box.HP', 'Self.Shield', 'Arena.Phase'],
+                slots: [
+                    { num: 1, type: 'CUSTOM', tagClass: 'tag-custom', name: 'Homing_V2', cost: 'COST: 30', desc: '敵のY座標を監視し続ける誘導弾。', anim: 'anim-wave' },
+                    { num: 2, type: 'PRESET', tagClass: 'tag-preset', name: 'Flak Cannon', cost: 'COST: 55', desc: '途中で分裂し面制圧を行う。', anim: 'anim-linear' },
+                    { num: 3, type: 'PRESET', tagClass: 'tag-preset', name: 'Aegis Shield', cost: 'COST: 80', desc: '前方に防壁を展開する特殊ロジック。', anim: 'anim-heavy' }
+                ]
+            },
+            { 
+                id: 'f3', sprite: '🛸', name: 'V-0 "GLITCH"', type: 'ELECTRONIC / ANOMALY', 
+                desc: '規格外のハッキング機体。変数[Box.HP]の直接操作など、通常フレームでは許可されていないAPIにアクセス可能。',
+                apis: ['Enemy.Code', 'Box.Overwrite', 'Time.Scale', 'Self.X', 'Self.Y'],
+                slots: [
+                    { num: 1, type: 'CUSTOM', tagClass: 'tag-custom', name: 'Null Pointer', cost: 'COST: 10', desc: '軽量かつ見えにくい異常弾。', anim: 'anim-linear' },
+                    { num: 2, type: 'CUSTOM', tagClass: 'tag-custom', name: 'Box_Steal.sh', cost: 'COST: 60', desc: 'リソースボックスを強制奪取する。', anim: 'anim-wave' },
+                    { num: 3, type: 'CUSTOM', tagClass: 'tag-custom', name: 'LogicBomb()', cost: 'COST: 99', desc: '空間圧縮をトリガーに起爆する。', anim: 'anim-heavy' }
+                ]
+            },
+            { 
+                id: 'f4', sprite: '🚀', name: 'S-1 "STRIKER"', type: 'ASSAULT / BALANCED', 
+                desc: '軍の標準支給品。攻守のバランスが良く、初期から安定したコードスロット容量を持つ。',
+                apis: ['Enemy.X', 'Enemy.Y', 'Box.Dist', 'Self.HP', 'Weapon.Heat'],
+                slots: [
+                    { num: 1, type: 'PRESET', tagClass: 'tag-preset', name: 'Assault Rifle', cost: 'COST: 15', desc: '標準的な連射弾。', anim: 'anim-linear' },
+                    { num: 2, type: 'PRESET', tagClass: 'tag-preset', name: 'Missile Pod', cost: 'COST: 40', desc: '緩やかに追尾するミサイル。', anim: 'anim-wave' },
+                    { num: 3, type: 'CUSTOM', tagClass: 'tag-custom', name: 'Overclock.c', cost: 'COST: 75', desc: '自身の移動速度を一時的に引き上げる。', anim: 'anim-linear' }
+                ]
+            }
+        ];
+
+        let currentIndex = 0;
+        const track = document.getElementById('carousel-track');
+
+        // --- 左ペイン（リスト）の生成 ---
+        function initCarousel() {
+            track.innerHTML = '';
+            frameData.forEach((data, index) => {
+                const card = document.createElement('div');
+                card.className = 'frame-card pixel-text';
+                card.innerHTML = `
+                    <div class="fc-icon">${data.sprite}</div>
+                    <div class="fc-info">
+                        <h3 class="fc-name">${data.name}</h3>
+                        <p class="fc-desc">${data.type}</p>
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    currentIndex = index;
+                    updateCarousel();
+                });
+                track.appendChild(card);
+            });
+            updateCarousel();
+        }
+
+        // osu!lazer風の立体スクロール計算
+        function updateCarousel() {
+            const cards = document.querySelectorAll('.frame-card');
+            
+            cards.forEach((card, index) => {
+                const diff = index - currentIndex;
+                
+                // 選択中
+                if (diff === 0) {
+                    card.className = 'frame-card pixel-text selected';
+                    card.style.transform = `translateY(0) translateZ(0) scale(1) translateX(10px)`;
+                    card.style.opacity = '1';
+                } else {
+                    card.className = 'frame-card pixel-text';
+                    // 距離に応じたY軸オフセット、奥へのZ移動、縮小、フェード
+                    const yOffset = diff * 80; // 上下の間隔
+                    const zOffset = Math.abs(diff) * -150;
+                    const scale = 1 - (Math.abs(diff) * 0.05);
+                    const opacity = 1 - (Math.abs(diff) * 0.3);
+                    const xCurve = Math.abs(diff) * -15; // 奥に行くほど左にカーブ
+                    
+                    card.style.transform = `translateY(${yOffset}px) translateZ(${zOffset}px) translateX(${xCurve}px) scale(${scale}) rotateX(${diff * -10}deg)`;
+                    card.style.opacity = opacity > 0 ? opacity : 0;
+                    card.style.pointerEvents = opacity > 0.2 ? 'auto' : 'none';
+                }
+            });
+
+            // 右ペインの詳細情報を更新
+            updateDetails(frameData[currentIndex]);
+        }
+
+        // --- 右ペインの更新 ---
+        function updateDetails(data) {
+            // パネル全体の再アニメーション用トリック
+            const panel = document.getElementById('detail-panel');
+            panel.style.animation = 'none';
+            panel.offsetHeight; // trigger reflow
+            panel.style.animation = 'fadeInRight 0.3s ease';
+
+            document.getElementById('mech-sprite').textContent = data.sprite;
+            document.getElementById('mech-name').textContent = data.name;
+            document.getElementById('mech-type').textContent = `TYPE: ${data.type}`;
+            document.getElementById('mech-desc').textContent = data.desc;
+
+            const apiList = document.getElementById('api-list');
+            apiList.innerHTML = '';
+            data.apis.forEach(api => {
+                const li = document.createElement('li');
+                li.textContent = api;
+                apiList.appendChild(li);
+            });
+
+            const slotsContainer = document.getElementById('slots-container');
+            slotsContainer.innerHTML = '';
+            data.slots.forEach(slot => {
+                const slotHTML = `
+                    <div class="slot-row">
+                        <div class="slot-num-area">
+                            <span class="slot-num">${slot.num}</span>
+                            <span class="slot-cost">${slot.cost}</span>
+                        </div>
+                        <div class="slot-info-area">
+                            <span class="slot-tag ${slot.tagClass} pixel-text">[${slot.type}]</span>
+                            <h4 class="slot-name">${slot.name}</h4>
+                            <p class="slot-desc">${slot.desc}</p>
+                        </div>
+                        <div class="slot-anim-area">
+                            <div class="anim-grid"></div>
+                            <div class="anim-player"></div>
+                            <div class="anim-target"></div>
+                            <div class="${slot.anim}">
+                                <div class="bullet"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                slotsContainer.insertAdjacentHTML('beforeend', slotHTML);
+            });
+        }
+
+        // マウスホイールでのスクロール操作
+        document.getElementById('carousel-container').addEventListener('wheel', (e) => {
+            if (e.deltaY > 0 && currentIndex < frameData.length - 1) {
+                currentIndex++;
+                updateCarousel();
+            } else if (e.deltaY < 0 && currentIndex > 0) {
+                currentIndex--;
+                updateCarousel();
+            }
+        });
+
+        // 初期化実行
+        initCarousel();
+
+    </script>
+</body>
+</html>
