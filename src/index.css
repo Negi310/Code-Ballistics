@@ -3,11 +3,17 @@
 @import "./styles/screens.css";
 
 :root {
-  background-color: #050510;
-  color: #e8eaf6;
-  font-family: 'DotGothic16', monospace;
+  background-color: #03080c;
+  color: #00ff41;
+  font-family: 'Share Tech Mono', monospace;
   line-height: 1.5;
   font-weight: 400;
+
+  /* Retro CRT Cyberpunk Theme Variables */
+  --neon-green: #00ff41;
+  --neon-green-dim: rgba(0, 255, 65, 0.3);
+  --neon-green-dark: rgba(0, 255, 65, 0.1);
+  --bg-color: #03080c;
 }
 
 * {
@@ -21,10 +27,67 @@ body {
   min-width: 320px;
   min-height: 100vh;
   overflow: hidden;
+  background-color: var(--bg-color);
+  color: var(--neon-green);
 }
 
 #root {
   width: 100vw;
   height: 100vh;
   position: relative;
+}
+
+/* ----------------------------------
+   CRTモニターエフェクト
+---------------------------------- */
+.crt-overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100vw; height: 100vh;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.crt-overlay::before {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0; left: 0; bottom: 0; right: 0;
+  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+              linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+  background-size: 100% 3px, 3px 100%;
+  z-index: 101;
+  pointer-events: none;
+}
+
+.crt-overlay::after {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0; left: 0; bottom: 0; right: 0;
+  background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.6) 100%);
+  z-index: 102;
+  animation: flicker 0.15s infinite;
+  pointer-events: none;
+}
+
+@keyframes flicker {
+  0% { opacity: 0.95; }
+  50% { opacity: 1; }
+  100% { opacity: 0.98; }
+}
+
+/* ----------------------------------
+   発光（グロウ）スタイル
+---------------------------------- */
+.neon-text {
+  text-shadow: 0 0 2px var(--neon-green), 0 0 8px var(--neon-green-dim);
+}
+
+.neon-text-intense {
+  text-shadow: 0 0 5px var(--neon-green), 0 0 15px var(--neon-green), 0 0 30px var(--neon-green-dim);
+}
+
+.neon-border {
+  box-shadow: 0 0 5px var(--neon-green-dim), inset 0 0 5px var(--neon-green-dim);
+  border: 1px solid var(--neon-green);
 }
