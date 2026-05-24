@@ -64,10 +64,10 @@ const MenuScreen = () => {
       <div className="bg-grid" />
       <div className="bg-vignette" />
 
-      {/* 🌟 統合コンパクトシングルターミナル (画面に対して完璧なバランスの横幅1200pxにスケールアップ) */}
+      {/* 🌟 統合コンパクトシングルターミナル (画面に対して完璧なバランスの横幅1400pxにスケールアップ) */}
       <div className="corner-container" style={{
         zIndex: 2,
-        width: 1200,              // 🌟 横幅を 1024px ➜ 1200px に広げて映画館のような大画面臨場感を演出！
+        width: 1400,              // 🌟 横幅を 1200px ➜ 1400px に拡張し、極上の2カラムレイアウトを実現！
         background: 'rgba(16, 23, 44, 0.92)',
         border: '1px solid var(--color-border)',
         display: 'flex',
@@ -103,7 +103,7 @@ const MenuScreen = () => {
         </div>
 
         {/* 2. ターミナルメインコンテンツ */}
-        <div style={{ padding: '32px 48px 28px', display: 'flex', flexDirection: 'column', gap: 28 }}>
+        <div style={{ padding: '36px 56px 32px', display: 'flex', flexDirection: 'column', gap: 36 }}>
           
           {/* A. タイトルエリア (少し大きくスケールアップ) */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
@@ -131,16 +131,19 @@ const MenuScreen = () => {
             </div>
           </div>
 
-          {/* B. メインメニューボタン群 (ゆったりと押しやすい大きさに最適化) */}
-          <div className="corner-container" style={{
-            display: 'flex',
-            flexDirection: 'column',
-            border: '1px solid var(--color-border)',
-            background: 'rgba(20, 28, 52, 0.8)',
-            width: '100%',
-            overflow: 'hidden',
-            boxShadow: 'inset 0 0 10px rgba(0,0,0,0.5)',
-          }}>
+          {/* 🌟 2カラムレイアウトコンテナ */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 48, alignItems: 'stretch' }}>
+
+            {/* B. 左カラム: メインメニューボタン群 */}
+            <div className="corner-container" style={{
+              display: 'flex',
+              flexDirection: 'column',
+              border: '1px solid var(--color-border)',
+              background: 'rgba(20, 28, 52, 0.8)',
+              width: '100%',
+              overflow: 'hidden',
+              boxShadow: 'inset 0 0 10px rgba(0,0,0,0.5)',
+            }}>
             <Corners color="rgba(169, 202, 222, 0.25)" />
             
             {menuItems.map(item => {
@@ -205,11 +208,11 @@ const MenuScreen = () => {
                 </button>
               );
             })}
-          </div>
+            </div>
 
-          {/* C. 下部サブダッシュボード (ギャップを広げ、ゆったりと超美麗にレイアウト) */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 40 }}>
-            
+            {/* C. 右カラム: ダッシュボード (ACTIVE FRAME と BATTLE LOG を縦に配置) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 24, justifyContent: 'space-between' }}>
+              
             {/* 左側: ACTIVE FRAME (選択中の機体) */}
             <button
               onClick={() => navigate('editor', { characterId: activeChar.id, view: 'DASHBOARD' })}
@@ -309,8 +312,9 @@ const MenuScreen = () => {
               </div>
             </div>
 
-          </div>
+            </div>
 
+          </div>
         </div>
 
         {/* 3. ターミナルウインドウ・フッター (TIPSティッカー) */}
