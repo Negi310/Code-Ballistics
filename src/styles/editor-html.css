@@ -140,7 +140,7 @@
         .frame-card {
             position: absolute;
             top: 50%;
-            left: 0;
+            left: 20px;
             width: 92%; /* 100%から縮小し、translateX時のはみ出し防止 */
             height: 110px; /* 超巨大化から少し縮小して画面収め */
             margin-top: -55px;

@@ -58,7 +58,7 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
               const yOffset = diff * 150; // Expanded spacing
               const scale = 1 - (Math.abs(diff) * 0.1);
               const opacity = 1 - (Math.abs(diff) * 0.3); // Slower fade
-              const xCurve = Math.abs(diff) * -20; // Less extreme curve
+              const xCurve = Math.abs(diff) * 20; // Less extreme curve
 
               return (
                 <div
