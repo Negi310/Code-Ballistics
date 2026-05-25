@@ -712,7 +712,7 @@
                     const zOffset = Math.abs(diff) * -150;
                     const scale = 1 - (Math.abs(diff) * 0.05);
                     const opacity = 1 - (Math.abs(diff) * 0.3);
-                    const xCurve = Math.abs(diff) * -15; // 奥に行くほど左にカーブ
+                    const xCurve = Math.abs(diff) * 15; // 奥に行くほど右にカーブ
                     
                     card.style.transform = `translateY(${yOffset}px) translateZ(${zOffset}px) translateX(${xCurve}px) scale(${scale}) rotateX(${diff * -10}deg)`;
                     card.style.opacity = opacity > 0 ? opacity : 0;
