@@ -5,12 +5,12 @@
 /* --- Design Tokens --- */
 :root {
   /* Backgrounds — Elegant Dark Navy Space Terminal (#97) */
-  --color-bg-primary:   #0d1326;
-  --color-bg-secondary: #131a32;
-  --color-bg-panel:     #10172e;
-  --color-bg-card:      #16203d;
-  --color-bg-hover:     #222e54;
-  --color-bg-glass:     rgba(13, 19, 38, 0.85);
+  --color-bg-primary:   #121a31;
+  --color-bg-secondary: #18213b;
+  --color-bg-panel:     #16203a;
+  --color-bg-card:      #1d2948;
+  --color-bg-hover:     #283761;
+  --color-bg-glass:     rgba(18, 26, 49, 0.82);
 
   /* Terminal slate & navy blue-grey (明るさを向上させ、背景とのコントラストを劇的に改善) */
   --color-text-slate:       #b8cedc; /* #8faab8 から視認性大幅アップのライトシルバーに変更 */
@@ -91,7 +91,7 @@ body.crt-active .crt-transform-wrap::before {
   background-size: 150px 150px;
   /* ノイズ高速蠢き ＋ フリッカー */
   animation: crt-noise 0.12s steps(4) infinite, crt-flicker 0.15s infinite;
-  opacity: 0.055; /* うっすらと重ねることで、全体の可読性を保ちつつザラザラ感を大幅に強化 */
+  opacity: 0.032; /* ノイズを抑えてベースの明るさを保つ */
 }
 
 /* 3. 最前面エフェクトレイヤー：ベゼル ＋ ビネット ＋ 反射 ＋ 最前面走査線ビーム - CRTアクティブ時のみ適用 */
@@ -108,20 +108,20 @@ body.crt-active .crt-transform-wrap::after {
       0deg,
       rgba(13, 19, 38, 0) 0px,
       rgba(13, 19, 38, 0) 1px,
-      rgba(0, 0, 0, 0.18) 1px,
-      rgba(0, 0, 0, 0.18) 3px
+      rgba(0, 0, 0, 0.1) 1px,
+      rgba(0, 0, 0, 0.1) 3px
     ),
     /* 2. 縦にゆっくり動く走査ビームの影（完全復元） */
     linear-gradient(
       rgba(18, 16, 16, 0) 40%, 
-      rgba(0, 0, 0, 0.15) 50%,
+      rgba(0, 0, 0, 0.08) 50%,
       rgba(18, 16, 16, 0) 60%
     ),
     /* 3. 物理ベゼル枠境界のごく薄い影（見やすさ最優先のため暗化グラデーションをほぼ完全廃止） */
     radial-gradient(
       circle at center, 
       transparent 90%, 
-      rgba(3, 5, 10, 0.35) 97%, 
+      rgba(3, 5, 10, 0.22) 97%, 
       #03050a 100%
     ),
     /* 4. ブラウン管ガラス of Spherical reflection / glare */
@@ -136,17 +136,17 @@ body.crt-active .crt-transform-wrap::after {
   
   /* インセットシャドウを極限まで薄くし、周辺の文字の明るさと可読性を最大化 */
   box-shadow: 
-    inset 0 0 15px rgba(0, 0, 0, 0.4),
-    inset 0 0 30px rgba(0, 0, 0, 0.2);
+    inset 0 0 10px rgba(0, 0, 0, 0.22),
+    inset 0 0 18px rgba(0, 0, 0, 0.1);
   /* 蛍光体にじみ表現（ブルーム）とごく僅かなアナログぼかしを表現 */
   /* GPUプロセスの致命的なハングアップを防ぐため、非常に負荷の高い全画面 backdrop-filter は無効化します */
   /* backdrop-filter: contrast(1.02) brightness(1.05) saturate(1.01) blur(0.2px); */
 }
 
 @keyframes crt-flicker {
-  0% { opacity: 0.05; }
-  50% { opacity: 0.025; }
-  100% { opacity: 0.015; }
+  0% { opacity: 0.028; }
+  50% { opacity: 0.018; }
+  100% { opacity: 0.012; }
 }
 
 @keyframes crt-sweep {
@@ -218,9 +218,9 @@ body.crt-active .screen {
   
   /* 立体的なベゼルの落とし込み影を強化し、画面の「樽型クリップ形状」を極めてシャープに際立たせる */
   box-shadow: 
-    0 15px 45px rgba(0, 0, 0, 0.98), /* 外枠への強力な落とし込み影 */
+    0 10px 28px rgba(0, 0, 0, 0.78), /* 外枠への落とし込み影を弱める */
     0 0 0 2px rgba(112, 144, 160, 0.12), /* 物理ベゼルの内側エッジハイライト */
-    inset 0 0 10px rgba(0, 0, 0, 0.2), /* 画面の端（外側）の視認性を高めるため、内側エッジ影をさらに極薄化 */
+    inset 0 0 8px rgba(0, 0, 0, 0.12), /* 画面の端（外側）の視認性を高めるため、内側エッジ影をさらに極薄化 */
     inset 0 0 60px rgba(0, 255, 65, 0.005); /* 蛍光体のほのかな微細グロー */
 }
 
@@ -237,14 +237,14 @@ body.crt-active .screen::after {
   background: radial-gradient(
     circle at center,
     rgba(0, 0, 0, 0) 60%,
-    rgba(0, 0, 0, 0.05) 85%,
-    rgba(0, 0, 0, 0.10) 100%
+    rgba(0, 0, 0, 0.025) 85%,
+    rgba(0, 0, 0, 0.05) 100%
   );
   
   /* 画面端（外側）が暗くなりすぎるのを防ぐため、インセットシャドウを大幅に縮小・極薄化 */
   box-shadow: 
-    inset 0 0 15px rgba(0, 0, 0, 0.15),
-    inset 0 0 35px rgba(0, 0, 0, 0.10);
+    inset 0 0 10px rgba(0, 0, 0, 0.08),
+    inset 0 0 24px rgba(0, 0, 0, 0.05);
   
   /* 乗算（multiply）で背後のグリッドや文字と滑らかにブレンド */
   mix-blend-mode: multiply;
@@ -287,9 +287,17 @@ body.crt-active .screen::after {
 .bg-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.8) 100%);
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.02) 0%, transparent 34%, rgba(0, 0, 0, 0.46) 100%);
   pointer-events: none;
   z-index: 9998 !important;
+}
+
+body.crt-active .screen .bg-vignette {
+  opacity: 0.42;
+}
+
+body.crt-active .screen--editor .bg-vignette {
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.02) 0%, rgba(0, 0, 0, 0) 46%, rgba(0, 0, 0, 0.14) 100%);
 }
 
 .terminal-container {
@@ -404,8 +412,8 @@ body.crt-active .screen::after {
    ============================================================ */
 .back-btn {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: 24px;
+  left: 4px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -678,6 +686,169 @@ body.crt-active .screen::after {
     animation: bootPulse 3s infinite;
 }
 
+.app-container--bloom {
+  filter:
+    brightness(1.03)
+    contrast(1.1)
+    saturate(1.16)
+    drop-shadow(2px 0 0 rgba(255, 0, 0, 0.55))
+    drop-shadow(-2px 0 0 rgba(0, 255, 255, 0.55));
+}
+
+body.crt-active .screen--editor .app-container--bloom {
+  filter:
+    brightness(1.05)
+    contrast(1.12)
+    saturate(1.18)
+    drop-shadow(2px 0 0 rgba(255, 0, 0, 0.5))
+    drop-shadow(-2px 0 0 rgba(0, 255, 255, 0.5));
+}
+
+.screen--ui-glow .frame-label,
+.screen--ui-glow .version-info,
+.screen--ui-glow .icon-label,
+.screen--ui-glow .panel-title,
+.screen--ui-glow .section-title,
+.screen--ui-glow .mech-name-lrg,
+.screen--ui-glow .slot-name,
+.screen--ui-glow .api-title {
+  text-shadow:
+    0 0 12px rgba(51, 255, 119, 0.7),
+    0 0 30px rgba(51, 255, 119, 0.3);
+}
+
+.screen--ui-glow .icon-btn,
+.screen--ui-glow .back-btn {
+  filter: drop-shadow(0 0 10px rgba(51, 255, 119, 0.32));
+}
+
+.screen--ui-glow .glass-panel,
+.screen--ui-glow .panel-right,
+.screen--ui-glow .panel-left,
+.screen--ui-glow .glow-box,
+.screen--ui-glow .slot-row,
+.screen--ui-glow .frame-card,
+.screen--ui-glow .api-section,
+.screen--ui-glow .slot-preview-area {
+  box-shadow:
+    inset 0 0 0 1px rgba(51, 255, 119, 0.22),
+    inset 0 0 26px rgba(51, 255, 119, 0.16),
+    inset 0 0 48px rgba(51, 255, 119, 0.09);
+}
+
+.screen--ui-glow .bracket-box::before,
+.screen--ui-glow .bracket-box::after {
+  filter:
+    drop-shadow(0 0 7px rgba(51, 255, 119, 0.62))
+    drop-shadow(0 0 16px rgba(51, 255, 119, 0.24));
+}
+
+.screen--ui-glow .menu-btn,
+.screen--ui-glow .btn-action,
+.screen--ui-glow .neon-btn--emerald,
+.screen--ui-glow .frame-label,
+.screen--ui-glow .version-info,
+.screen--ui-glow .panel-title,
+.screen--ui-glow .mech-name-lrg,
+.screen--ui-glow .slot-name,
+.screen--ui-glow .api-title,
+.screen--ui-glow .text-green,
+.screen--ui-glow .debug-terminal__line--success,
+.screen--ui-glow .status-progress-bar__fill--emerald {
+  text-shadow:
+    0 0 12px rgba(51, 255, 119, 0.82),
+    0 0 32px rgba(51, 255, 119, 0.34);
+}
+
+.screen--ui-glow .menu-btn,
+.screen--ui-glow .btn-action {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 0 0 1px rgba(51, 255, 119, 0.22),
+    inset 0 0 10px rgba(51, 255, 119, 0.08);
+}
+
+.screen--ui-glow .menu-btn:hover,
+.screen--ui-glow .btn-action:hover,
+.screen--ui-glow .neon-btn--emerald:hover {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(51, 255, 119, 0.34),
+    inset 0 0 14px rgba(51, 255, 119, 0.12);
+}
+
+.screen--menu .boot-logs {
+  text-shadow: 0 0 10px rgba(51, 255, 119, 0.28);
+}
+
+.screen--menu .menu-btn {
+  text-shadow:
+    0 0 4px rgba(255, 255, 255, 0.12),
+    0 0 8px rgba(255, 255, 255, 0.05);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 0 10px rgba(255, 255, 255, 0.04);
+}
+
+.screen--menu .menu-btn:hover {
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 0 12px rgba(255, 255, 255, 0.06);
+}
+
+.screen--menu .menu-btn-cyan,
+.screen--menu .menu-btn-green,
+.screen--menu .menu-btn-amber,
+.screen--menu .menu-btn-purple {
+  filter: saturate(1.2) contrast(1.08);
+}
+
+.screen--editor .text-green,
+.screen--editor .frame-label,
+.screen--editor .panel-title,
+.screen--editor .section-title,
+.screen--editor .mech-name-lrg,
+.screen--editor .slot-name,
+.screen--editor .api-title,
+.screen--editor .slot-row.selected .slot-num,
+.screen--editor .slot-row.selected .slot-name,
+.screen--editor .frame-card.selected .fc-name,
+.screen--editor .pixel-sprite,
+.screen--editor .icon-btn,
+.screen--editor .neon-btn--emerald {
+  filter: drop-shadow(0 0 12px rgba(51, 255, 119, 0.74));
+}
+
+.screen--editor .slot-row.selected,
+.screen--editor .frame-card.selected {
+  box-shadow:
+    inset 0 0 0 1px rgba(51, 255, 119, 0.42),
+    inset 0 0 28px rgba(51, 255, 119, 0.28),
+    0 0 14px rgba(51, 255, 119, 0.14);
+}
+
+.screen--editor .panel-right,
+.screen--editor .glow-box,
+.screen--editor .slot-preview-area,
+.screen--editor .api-section {
+  box-shadow:
+    inset 0 0 0 1px rgba(51, 255, 119, 0.28),
+    inset 0 0 20px rgba(51, 255, 119, 0.12),
+    inset 0 0 32px rgba(51, 255, 119, 0.05);
+}
+
+.screen--editor .btn-action,
+.screen--editor .neon-btn--emerald,
+.screen--editor .back-btn {
+  text-shadow:
+    0 0 14px rgba(51, 255, 119, 0.86),
+    0 0 34px rgba(51, 255, 119, 0.3);
+}
+
 .top-frame::before, .top-frame::after {
     content: "";
     position: absolute;
@@ -691,7 +862,7 @@ body.crt-active .screen::after {
 
 @keyframes bootPulse {
   0% { opacity: 1; }
-  50% { opacity: 0.8; }
+  50% { opacity: 0.94; }
   100% { opacity: 1; }
 }
 
@@ -874,5 +1045,3 @@ body.crt-active .screen::after {
   border-color: var(--bracket-hover-color, var(--color-text-slate-light));
   filter: drop-shadow(0 0 4px var(--bracket-hover-color, var(--color-text-slate-light)));
 }
-
-

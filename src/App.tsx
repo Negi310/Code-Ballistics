@@ -14,7 +14,11 @@ const ScreenRouter = () => {
   const { currentScreen } = useNavigation();
 
   useEffect(() => {
-    const isCrtActive = currentScreen === 'title' || currentScreen === 'menu' || currentScreen === 'pixiMock';
+    const isCrtActive =
+      currentScreen === 'title' ||
+      currentScreen === 'menu' ||
+      currentScreen === 'editor' ||
+      currentScreen === 'pixiMock';
     if (isCrtActive) {
       document.body.classList.add('crt-active');
     } else {

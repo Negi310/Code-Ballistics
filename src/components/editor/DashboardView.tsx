@@ -67,7 +67,7 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
                   onClick={() => onSelect(char.id)}
                   style={{
                     transform: isSelected 
-                      ? `translateY(0) scale(1.1) translateX(15px)` 
+                      ? `translateY(0) scale(1.06) translateX(-8px)` 
                       : `translateY(${yOffset}px) translateX(${xCurve}px) scale(${scale})`,
                     opacity: opacity > 0 ? opacity : 0,
                     pointerEvents: opacity > 0 ? 'auto' : 'none',
@@ -94,10 +94,10 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
       </section>
 
       {/* ─── RIGHT: Unit Details + Slots + Actions ─── */}
-      <section className="panel-right" id="detail-panel" key={selectedId}>
+      <section className="panel-right" id="detail-panel" key={selectedId} style={{ minHeight: 0 }}>
         
         {/* 上部: 詳細 */}
-        <div className="mech-details-section glow-box bracket-box">
+        <div className="mech-details-section glow-box bracket-box" style={{ flexShrink: 0 }}>
           <div className="hud-overlay hud-tl">UNIT_DATA_LINK<br/>STATUS: ACTIVE</div>
           
           <div className="visual-display">
@@ -140,7 +140,7 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
         </div>
 
         {/* 下部: 兵装スロット */}
-        <div className="loadout-section glow-box bracket-box orange-brackets">
+        <div className="loadout-section glow-box bracket-box orange-brackets" style={{ minHeight: 0 }}>
           <div className="loadout-header" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
               <h3 className="section-title pixel-text text-orange" style={{ fontSize: '1.5rem' }}>
@@ -185,13 +185,13 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
               })}
             </div>
 
-            <div className="slot-preview-area bracket-box" style={{ flex: '1 1 50%', border: '1px solid var(--orange-dark)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+            <div className="slot-preview-area bracket-box" style={{ flex: '1 1 50%', minHeight: 0, border: '1px solid var(--orange-dark)', position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               <div className="hud-overlay hud-tl" style={{ color: 'var(--orange-neon)' }}>ACTIVE_PREVIEW</div>
               <div className="anim-grid" style={{ opacity: 0.2 }}></div>
-              <div style={{ flex: 1, position: 'relative', zIndex: 1, padding: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <div style={{ flex: 1, minHeight: 0, position: 'relative', zIndex: 1, padding: '18px 10px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 <BulletPreview code={selectedBulletCode} color={selectedChar.color} style={{ width: '100%', height: '100%' }} />
               </div>
-              <div style={{ padding: '5px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--orange-dim)', borderTop: '1px dashed var(--orange-dark)' }}>
+              <div style={{ flexShrink: 0, padding: '5px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--orange-dim)', borderTop: '1px dashed var(--orange-dark)' }}>
                 {playerState.bulletConfigs[selectedId]?.[selectedSlot] && !playerState.bulletConfigs[selectedId]?.[selectedSlot].useDefault 
                   ? '> EXECUTING CUSTOM SCRIPT' 
                   : '> DEFAULT LOGIC RUNNING'}

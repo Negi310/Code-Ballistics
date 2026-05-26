@@ -25,15 +25,14 @@ const EditorScreen = () => {
   }, [selectedId]);
 
   return (
-    <div className="screen" style={{ background: 'var(--color-bg-primary)', overflow: 'hidden' }}>
+    <div className="screen screen--editor screen--ui-glow" style={{ background: 'var(--color-bg-primary)', overflow: 'hidden' }}>
       <div className="bg-grid" />
       <div className="bg-vignette" />
       <div className="crt-overlay"></div>
 
-      <div className="app-container" style={{ 
+      <div className="app-container app-container--bloom" style={{ 
         display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '3rem 17.5vw', 
-        position: 'relative', zIndex: 9995, overflow: 'hidden',
-        filter: 'drop-shadow(2px 0 0 rgba(255,0,0,0.6)) drop-shadow(-2px 0 0 rgba(0,255,255,0.6))'
+        position: 'relative', zIndex: 9995, overflow: 'hidden'
       }}>
         
         {/* 上部フレームとアイコン (MenuScreenと完全一致) */}

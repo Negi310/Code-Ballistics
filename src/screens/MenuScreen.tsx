@@ -113,16 +113,15 @@ const MenuScreen = () => {
   const iconLabelStyle = { fontSize: '0.6rem', marginTop: '4px', textTransform: 'uppercase' } as React.CSSProperties;
 
   return (
-    <div className="screen" style={{ cursor: phase === 'wait' ? 'pointer' : 'default', background: 'var(--color-bg-primary)', overflow: 'hidden' }}>
+    <div className="screen screen--menu screen--ui-glow" style={{ cursor: phase === 'wait' ? 'pointer' : 'default', background: 'var(--color-bg-primary)', overflow: 'hidden' }}>
       <div className="bg-grid" />
       <div className="bg-vignette" />
       <div className="crt-overlay"></div>
 
       {/* zIndexを9995にしてブルーム貫通 ＋ 全体にドロップシャドウでRGBシフト（色収差）エフェクトを適用 */}
-      <div className="app-container" style={{ 
+      <div className="app-container app-container--bloom" style={{ 
         display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '3rem 17.5vw', 
-        position: 'relative', zIndex: 9995, overflow: 'hidden',
-        filter: 'drop-shadow(2px 0 0 rgba(255,0,0,0.6)) drop-shadow(-2px 0 0 rgba(0,255,255,0.6))'
+        position: 'relative', zIndex: 9995, overflow: 'hidden'
       }}>
         
         {/* 上部フレームとアイコン */}
@@ -194,7 +193,15 @@ const MenuScreen = () => {
                 ))}
                 
                 {phase === 'wait' && (
-                  <div style={{ marginTop: '1rem', color: blink ? '#00ff41' : 'transparent', transition: 'color 0.05s', textAlign: 'center', letterSpacing: '4px' }}>
+                  <div className="boot-prompt" style={{
+                    marginTop: '1rem',
+                    color: '#00ff41',
+                    opacity: blink ? 1 : 0,
+                    textShadow: blink ? '0 0 12px rgba(0,255,65,0.7), 0 0 24px rgba(0,255,65,0.25)' : 'none',
+                    transition: 'opacity 0.05s linear, text-shadow 0.05s linear',
+                    textAlign: 'center',
+                    letterSpacing: '4px'
+                  }}>
                     ▶ PRESS ANY KEY TO CONTINUE
                   </div>
                 )}
@@ -242,7 +249,6 @@ const MenuScreen = () => {
           v0.3.7_alpha
         </div>
       </div>
-      
       {/* 画面固有のCSS（擬似要素やアニメーション） */}
       <style>{`
         .top-frame::before, .top-frame::after {
