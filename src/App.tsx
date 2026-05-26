@@ -17,7 +17,9 @@ const ScreenRouter = () => {
     const isCrtActive =
       currentScreen === 'title' ||
       currentScreen === 'menu' ||
+      currentScreen === 'charSelect' ||
       currentScreen === 'editor' ||
+      currentScreen === 'settings' ||
       currentScreen === 'pixiMock';
     if (isCrtActive) {
       document.body.classList.add('crt-active');

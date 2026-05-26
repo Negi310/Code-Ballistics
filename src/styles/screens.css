@@ -697,20 +697,20 @@ body.crt-active .screen--editor .bg-vignette {
 
 .screen--editor .app-container--bloom {
   filter:
-    brightness(1.01)
-    contrast(1.04)
-    saturate(1.06)
-    drop-shadow(1px 0 0 rgba(255, 0, 0, 0.26))
-    drop-shadow(-1px 0 0 rgba(0, 255, 255, 0.26));
+    brightness(1.03)
+    contrast(1.1)
+    saturate(1.16)
+    drop-shadow(2px 0 0 rgba(255, 0, 0, 0.55))
+    drop-shadow(-2px 0 0 rgba(0, 255, 255, 0.55));
 }
 
 body.crt-active .screen--editor .app-container--bloom {
   filter:
-    brightness(1.02)
-    contrast(1.05)
-    saturate(1.08)
-    drop-shadow(1px 0 0 rgba(255, 0, 0, 0.24))
-    drop-shadow(-1px 0 0 rgba(0, 255, 255, 0.24));
+    brightness(1.03)
+    contrast(1.1)
+    saturate(1.16)
+    drop-shadow(2px 0 0 rgba(255, 0, 0, 0.55))
+    drop-shadow(-2px 0 0 rgba(0, 255, 255, 0.55));
 }
 
 .screen--ui-glow .frame-label,
@@ -790,6 +790,96 @@ body.crt-active .screen--editor .app-container--bloom {
   text-shadow: 0 0 10px rgba(51, 255, 119, 0.28);
 }
 
+.screen--menu .frame-label,
+.screen--menu .icon-label,
+.screen--menu .icon-btn {
+  color: var(--neon-green) !important;
+  text-shadow:
+    0 0 12px rgba(51, 255, 119, 0.1),
+    0 0 30px rgba(51, 255, 119, 0.3) !important;
+}
+
+.screen--menu .icon-btn:hover,
+.screen--editor .icon-btn:hover {
+  opacity: 1 !important;
+  transform: translateY(-2px);
+  filter: drop-shadow(0 0 12px rgba(51, 255, 119, 0.42));
+}
+
+.screen--menu .icon-btn:hover .icon-label,
+.screen--editor .icon-btn:hover .icon-label {
+  text-shadow:
+    0 0 12px rgba(51, 255, 119, 0.72),
+    0 0 30px rgba(51, 255, 119, 0.34) !important;
+}
+
+.screen--menu .icon-btn:active,
+.screen--editor .icon-btn:active {
+  transform: translateY(1px);
+}
+
+.btn-glitch-active {
+  animation: btnGlitch 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  pointer-events: none;
+}
+
+@keyframes btnGlitch {
+  0% { transform: translate(0); }
+  20% { transform: translate(-2px, 2px); }
+  40% { transform: translate(-2px, -2px); }
+  60% { transform: translate(2px, 2px); }
+  80% { transform: translate(2px, -2px); }
+  100% { transform: translate(0); }
+}
+
+.menu-btn-cyan  { --btn-color: var(--color-cyan);  --btn-dim: rgba(29,255,226,0.3);  --btn-bg: rgba(29,255,226,0.02); }
+.menu-btn-green { --btn-color: var(--color-green); --btn-dim: rgba(51,255,119,0.3);  --btn-bg: rgba(51,255,119,0.02); }
+.menu-btn-amber { --btn-color: var(--color-amber); --btn-dim: rgba(255,196,37,0.3);  --btn-bg: rgba(255,196,37,0.02); }
+.menu-btn-purple { --btn-color: #bd00ff; --btn-dim: rgba(189,0,255,0.3); --btn-bg: rgba(189,0,255,0.02); }
+
+.menu-btn {
+  background: var(--btn-bg, rgba(0, 255, 65, 0.02));
+  color: var(--btn-color, var(--neon-green));
+  font-family: 'VT323', monospace;
+  font-size: 2.5rem;
+  padding: 0.8rem 2.8rem;
+  border: 2px solid var(--btn-color, var(--neon-green));
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.075s ease-in-out;
+  box-shadow: 0 0 8px var(--btn-dim, var(--neon-green-dim)), inset 0 0 8px var(--btn-dim, var(--neon-green-dim));
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.menu-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: var(--btn-color, var(--neon-green));
+  transition: left 0.2s ease-in-out;
+  z-index: -1;
+}
+
+.menu-btn:hover {
+  color: var(--color-bg-primary);
+  text-shadow: none;
+  box-shadow: 0 0 15px var(--btn-color, var(--neon-green)), inset 0 0 15px var(--btn-color, var(--neon-green));
+  transform: translateY(-2px);
+}
+
+.menu-btn:hover::before {
+  left: 0;
+}
+
+.menu-btn:active {
+  transform: translateY(1px);
+}
+
 .screen--menu .menu-btn {
   text-shadow:
     0 0 4px rgba(255, 255, 255, 0.12),
@@ -816,6 +906,37 @@ body.crt-active .screen--editor .app-container--bloom {
   filter: saturate(1.2) contrast(1.08);
 }
 
+.screen--editor .menu-btn {
+  text-shadow:
+    0 0 6px var(--btn-dim, rgba(255, 255, 255, 0.12)),
+    0 0 12px var(--btn-dim, rgba(255, 255, 255, 0.05));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--btn-color, var(--neon-green)) 34%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--btn-color, var(--neon-green)) 18%, transparent),
+    0 0 10px color-mix(in srgb, var(--btn-color, var(--neon-green)) 22%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--btn-color, var(--neon-green)) 16%, transparent);
+  outline: none !important;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.screen--editor .menu-btn:hover {
+  text-shadow:
+    0 0 6px color-mix(in srgb, var(--btn-color, var(--neon-green)) 34%, white);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--btn-color, var(--neon-green)) 44%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--btn-color, var(--neon-green)) 24%, transparent),
+    0 0 14px color-mix(in srgb, var(--btn-color, var(--neon-green)) 34%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--btn-color, var(--neon-green)) 22%, transparent);
+}
+
+.screen--editor .menu-btn-cyan,
+.screen--editor .menu-btn-green,
+.screen--editor .menu-btn-amber,
+.screen--editor .menu-btn-purple {
+  filter: saturate(1.2) contrast(1.08);
+}
+
 .screen--editor {
   --editor-green: #7cff9e;
   --editor-green-dim: rgba(124, 255, 158, 0.14);
@@ -829,7 +950,6 @@ body.crt-active .screen--editor .app-container--bloom {
   --editor-panel-fill: rgba(101, 247, 255, 0.035);
 }
 
-.screen--editor .frame-label,
 .screen--editor .panel-left .panel-title,
 .screen--editor .api-list,
 .screen--editor .api-list li,
@@ -840,11 +960,11 @@ body.crt-active .screen--editor .app-container--bloom {
 }
 
 .screen--editor .mech-name-lrg,
-.screen--editor .slot-row.selected .slot-name,
-.screen--editor .frame-card.selected .fc-name,
 .screen--editor .text-green {
-  color: var(--editor-green) !important;
-  text-shadow: 0 0 4px var(--editor-green-dim);
+  color: var(--neon-green) !important;
+  text-shadow:
+    0 0 12px rgba(51, 255, 119, 0.7),
+    0 0 30px rgba(51, 255, 119, 0.3);
 }
 
 .screen--editor .loadout-section .section-title,
@@ -879,6 +999,10 @@ body.crt-active .screen--editor .app-container--bloom {
   border-left-color: var(--editor-green);
 }
 
+.screen--editor .slot-row:hover {
+  border-left-color: rgba(124, 255, 158, 0.58);
+}
+
 .screen--editor .slot-preview-area {
   border-color: rgba(195, 148, 255, 0.38) !important;
 }
@@ -896,7 +1020,6 @@ body.crt-active .screen--editor .app-container--bloom {
   border-color: rgba(195, 148, 255, 0.5);
 }
 
-.screen--editor .frame-label,
 .screen--editor .panel-title,
 .screen--editor .section-title,
 .screen--editor .slot-name,
@@ -912,27 +1035,43 @@ body.crt-active .screen--editor .app-container--bloom {
 }
 
 .screen--editor .text-green,
-.screen--editor .frame-label,
 .screen--editor .panel-title,
 .screen--editor .section-title,
 .screen--editor .mech-name-lrg,
 .screen--editor .slot-name,
 .screen--editor .api-title,
-.screen--editor .slot-row.selected .slot-num,
-.screen--editor .slot-row.selected .slot-name,
-.screen--editor .frame-card.selected .fc-name,
 .screen--editor .pixel-sprite,
 .screen--editor .icon-btn,
 .screen--editor .neon-btn--emerald {
   filter: none;
 }
 
-.screen--editor .slot-row.selected,
+.screen--editor .slot-row.selected .slot-num {
+  color: var(--editor-green);
+  text-shadow: 0 0 5px rgba(255, 244, 224, 0.2);
+}
+
+.screen--editor .frame-label,
+.screen--editor .icon-label,
+.screen--editor .icon-btn {
+  color: var(--neon-green) !important;
+  text-shadow:
+    0 0 12px rgba(51, 255, 119, 0.7),
+    0 0 30px rgba(51, 255, 119, 0.3) !important;
+}
+
 .screen--editor .frame-card.selected {
   box-shadow:
     inset 0 0 0 1px rgba(124, 255, 158, 0.24),
     inset 0 0 12px rgba(101, 247, 255, 0.06),
     0 0 4px rgba(255, 209, 92, 0.05);
+}
+
+.screen--editor .slot-row.selected {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 224, 0.2),
+    inset 0 0 10px rgba(255, 228, 186, 0.07),
+    0 0 4px rgba(255, 228, 186, 0.04);
 }
 
 .screen--editor .panel-right,
@@ -948,9 +1087,80 @@ body.crt-active .screen--editor .app-container--bloom {
 }
 
 .screen--editor .btn-action,
-.screen--editor .neon-btn--emerald,
-.screen--editor .back-btn {
+.screen--editor .neon-btn--emerald {
   text-shadow: 0 0 4px var(--editor-cyan-dim);
+}
+
+.screen--editor .editor-menu-btn {
+  font-size: 1.7rem;
+  padding: 0.58rem 1.45rem;
+  line-height: 1;
+  letter-spacing: 0.09em;
+}
+
+.screen--editor .editor-menu-btn--block {
+  width: 100%;
+}
+
+.screen--editor .editor-menu-btn--wide {
+  min-width: 258px;
+  padding-inline: 2.2rem;
+}
+
+.screen--editor .editor-menu-btn--test {
+  align-self: center;
+  width: 52%;
+  min-width: 250px;
+  max-width: 360px;
+  font-size: 2.15rem;
+  padding-block: 0.95rem;
+}
+
+.screen--editor .editor-menu-btn--back {
+  font-size: 1.22rem;
+  padding: 0.2rem 1rem;
+}
+
+.screen--editor .back-btn {
+  filter: none !important;
+  color: var(--btn-color, var(--color-amber)) !important;
+  background: rgba(255, 196, 37, 0.02) !important;
+  border-color: var(--btn-color, var(--color-amber)) !important;
+  transform: none !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--btn-color, var(--neon-green)) 34%, transparent),
+    inset 0 0 8px color-mix(in srgb, var(--btn-color, var(--neon-green)) 16%, transparent) !important;
+}
+
+.screen--editor .back-btn::before {
+  display: none !important;
+  background: var(--btn-color, var(--color-amber)) !important;
+  opacity: 0.9;
+}
+
+.screen--editor .back-btn:hover,
+.screen--editor .back-btn:active,
+.screen--editor .back-btn:focus,
+.screen--editor .back-btn:focus-visible {
+  filter: none !important;
+  outline: none !important;
+  color: var(--btn-color, var(--color-amber)) !important;
+  background: rgba(255, 196, 37, 0.08) !important;
+  border-color: var(--btn-color, var(--color-amber)) !important;
+  transform: none !important;
+  box-shadow:
+    0 0 4px color-mix(in srgb, var(--btn-color, var(--color-amber)) 18%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--btn-color, var(--neon-green)) 38%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--btn-color, var(--neon-green)) 14%, transparent) !important;
+}
+
+.screen--editor .menu-btn:focus,
+.screen--editor .menu-btn:focus-visible,
+.screen--editor .back-btn:focus,
+.screen--editor .back-btn:focus-visible {
+  outline: none;
+  box-shadow: none !important;
+  border-color: var(--btn-color, var(--neon-green));
 }
 
 .top-frame::before, .top-frame::after {

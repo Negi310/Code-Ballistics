@@ -6,11 +6,26 @@ export interface PlayerBulletConfig {
   customCode: string;
 }
 
+export interface SavedSkinPreset {
+  id: string;
+  name: string;
+  pixelData: number[];
+  updatedAt: number;
+}
+
+export interface CharacterSkinState {
+  color?: number;
+  shape?: string;
+  pixelData?: number[];
+  activeSkinId?: string | null;
+  savedSkins?: SavedSkinPreset[];
+}
+
 export interface PlayerState {
   selectedCharacterId: string;
   bulletConfigs: Record<string, PlayerBulletConfig[]>; // characterId -> 3 slots
   savedCodes: Record<string, { id: string, name: string, code: string }[]>; // characterId -> saved custom codes
-  customSkins: Record<string, { color?: number; shape?: string; pixelData?: number[] }>; // characterId -> skin overrides
+  customSkins: Record<string, CharacterSkinState>; // characterId -> skin overrides and saved variants
   savedColors?: number[]; // user saved custom colors
   settings: {
     bgmVolume: number;

@@ -11,6 +11,32 @@ const EditorScreen = () => {
   const { goBack, params } = useNavigation();
   const [view, setView] = useState<'DASHBOARD' | 'SCRIPT' | 'PAINT'>(params.view || 'DASHBOARD');
   const [selectedId, setSelectedId] = useState(() => params.characterId || loadPlayerState().selectedCharacterId || characters[0].id);
+  const containerPadding = view === 'PAINT'
+    ? '2.15rem 12vw 2.25rem'
+    : view === 'SCRIPT'
+      ? '2.6rem 15vw 2.75rem'
+      : '3rem 17.5vw';
+  const rootPath = params.mode === 'online'
+    ? '//ROOT/MENU/ONLINE'
+    : params.mode === 'offline'
+      ? '//ROOT/MENU/OFFLINE'
+      : '//ROOT/MENU/EDITOR';
+  const screenPath = view === 'PAINT'
+    ? `${rootPath}/SKIN_EDITOR`
+    : view === 'SCRIPT'
+      ? `${rootPath}/CODE_EDITOR`
+      : rootPath;
+  const handleTopBack = () => {
+    if (params.view === 'SCRIPT' || params.view === 'PAINT') {
+      goBack();
+      return;
+    }
+    if (view === 'SCRIPT' || view === 'PAINT') {
+      setView('DASHBOARD');
+      return;
+    }
+    goBack();
+  };
 
   const iconBtnStyle = { display: 'flex', flexDirection: 'column', alignItems: 'center', background: 'none', border: 'none', color: 'var(--neon-green)', cursor: 'pointer', transition: 'all 0.2s', opacity: 0.8 } as React.CSSProperties;
   const svgStyle = { width: 24, height: 24 } as React.CSSProperties;
@@ -31,7 +57,7 @@ const EditorScreen = () => {
       <div className="crt-overlay"></div>
 
       <div className="app-container app-container--bloom" style={{ 
-        display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '3rem 17.5vw', 
+        display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: containerPadding, 
         position: 'relative', zIndex: 9995, overflow: 'hidden'
       }}>
         
@@ -39,13 +65,15 @@ const EditorScreen = () => {
         <header className="top-frame" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '2px solid var(--neon-green)', paddingTop: '0.5rem', position: 'relative', minHeight: '60px', marginBottom: '1rem', flexShrink: 0 }}>
           <div className="header-left" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
             <div className="frame-label neon-text" style={{ fontSize: '0.75rem', letterSpacing: '0.1em', opacity: 0.8, marginLeft: '1rem', color: 'var(--neon-green)' }}>
-              SYS_TERMINAL: //ROOT/MENU/EDITOR
+              SYS_TERMINAL: {screenPath}
             </div>
-            {view === 'DASHBOARD' && (
-              <button className="back-btn" onClick={goBack} style={{ marginTop: '8px', marginLeft: '1rem', background: 'transparent', border: '1px solid var(--color-amber)', color: 'var(--color-amber)', fontFamily: 'var(--font-pixel)', fontSize: '0.9rem', padding: '2px 12px', cursor: 'pointer', textTransform: 'uppercase' }}>
-                [ ESC: BACK ]
-              </button>
-            )}
+            <button
+              className="back-btn menu-btn menu-btn-amber editor-menu-btn editor-menu-btn--back"
+              onClick={handleTopBack}
+              style={{ marginTop: '-16px', marginLeft: '1rem' }}
+            >
+              ESC BACK
+            </button>
           </div>
 
           <div className="sys-icons" style={{ 
@@ -97,19 +125,12 @@ const EditorScreen = () => {
         {view === 'SCRIPT' && (
           <ScriptView
             selectedId={selectedId}
-            onBack={() => {
-              if (params.view === 'SCRIPT') goBack();
-              else setView('DASHBOARD');
-            }}
           />
         )}
         {view === 'PAINT' && (
           <PaintView
             selectedId={selectedId}
-            onBack={() => {
-              if (params.view === 'PAINT') goBack();
-              else setView('DASHBOARD');
-            }}
+            onBack={handleTopBack}
           />
         )}
       </div>
