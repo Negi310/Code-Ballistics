@@ -154,7 +154,7 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
           </div>
           
           <div className="slots-layout" style={{ display: 'flex', flex: 1, gap: '15px', height: '100%', minHeight: 0 }}>
-            <div className="slots-container" style={{ flex: '1 1 50%', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', paddingRight: '5px' }}>
+            <div className="slots-container" style={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', paddingRight: '5px' }}>
               {[0, 1, 2].map(slot => {
                 const config = playerState.bulletConfigs[selectedId]?.[slot];
                 const preset = selectedChar.defaultBullets[slot];
@@ -185,7 +185,7 @@ export const DashboardView = ({ selectedId, onSelect, onGoScript, onGoPaint }: D
               })}
             </div>
 
-            <div className="slot-preview-area bracket-box" style={{ flex: '1 1 50%', minHeight: 0, border: '1px solid var(--orange-dark)', position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div className="slot-preview-area bracket-box" style={{ flex: '0 1 30%', minWidth: '260px', maxWidth: '340px', minHeight: 0, border: '1px solid var(--orange-dark)', position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               <div className="hud-overlay hud-tl" style={{ color: 'var(--orange-neon)' }}>ACTIVE_PREVIEW</div>
               <div className="anim-grid" style={{ opacity: 0.2 }}></div>
               <div style={{ flex: 1, minHeight: 0, position: 'relative', zIndex: 1, padding: '18px 10px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>

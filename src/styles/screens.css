@@ -695,13 +695,22 @@ body.crt-active .screen--editor .bg-vignette {
     drop-shadow(-2px 0 0 rgba(0, 255, 255, 0.55));
 }
 
+.screen--editor .app-container--bloom {
+  filter:
+    brightness(1.01)
+    contrast(1.04)
+    saturate(1.06)
+    drop-shadow(1px 0 0 rgba(255, 0, 0, 0.26))
+    drop-shadow(-1px 0 0 rgba(0, 255, 255, 0.26));
+}
+
 body.crt-active .screen--editor .app-container--bloom {
   filter:
-    brightness(1.05)
-    contrast(1.12)
-    saturate(1.18)
-    drop-shadow(2px 0 0 rgba(255, 0, 0, 0.5))
-    drop-shadow(-2px 0 0 rgba(0, 255, 255, 0.5));
+    brightness(1.02)
+    contrast(1.05)
+    saturate(1.08)
+    drop-shadow(1px 0 0 rgba(255, 0, 0, 0.24))
+    drop-shadow(-1px 0 0 rgba(0, 255, 255, 0.24));
 }
 
 .screen--ui-glow .frame-label,
@@ -807,6 +816,101 @@ body.crt-active .screen--editor .app-container--bloom {
   filter: saturate(1.2) contrast(1.08);
 }
 
+.screen--editor {
+  --editor-green: #7cff9e;
+  --editor-green-dim: rgba(124, 255, 158, 0.14);
+  --editor-cyan: #65f7ff;
+  --editor-cyan-dim: rgba(101, 247, 255, 0.2);
+  --editor-amber: #ffd15c;
+  --editor-amber-dim: rgba(255, 209, 92, 0.22);
+  --editor-violet: #c394ff;
+  --editor-violet-dim: rgba(195, 148, 255, 0.18);
+  --editor-panel-line: rgba(101, 247, 255, 0.2);
+  --editor-panel-fill: rgba(101, 247, 255, 0.035);
+}
+
+.screen--editor .frame-label,
+.screen--editor .panel-left .panel-title,
+.screen--editor .api-list,
+.screen--editor .api-list li,
+.screen--editor .mech-type-tag,
+.screen--editor .tag-preset {
+  color: var(--editor-cyan) !important;
+  text-shadow: 0 0 4px var(--editor-cyan-dim);
+}
+
+.screen--editor .mech-name-lrg,
+.screen--editor .slot-row.selected .slot-name,
+.screen--editor .frame-card.selected .fc-name,
+.screen--editor .text-green {
+  color: var(--editor-green) !important;
+  text-shadow: 0 0 4px var(--editor-green-dim);
+}
+
+.screen--editor .loadout-section .section-title,
+.screen--editor .api-title,
+.screen--editor .text-orange,
+.screen--editor .hud-br,
+.screen--editor .slot-cost {
+  color: var(--editor-amber) !important;
+  text-shadow: 0 0 4px var(--editor-amber-dim);
+}
+
+.screen--editor .slot-preview-area .hud-overlay,
+.screen--editor .test-btn {
+  color: var(--editor-violet) !important;
+  text-shadow: 0 0 4px var(--editor-violet-dim);
+}
+
+.screen--editor .panel-right,
+.screen--editor .panel-left,
+.screen--editor .glow-box,
+.screen--editor .api-section,
+.screen--editor .slot-preview-area {
+  border-color: var(--editor-panel-line);
+  background-color: var(--editor-panel-fill);
+}
+
+.screen--editor .slot-row {
+  border-color: rgba(101, 247, 255, 0.16);
+}
+
+.screen--editor .slot-row.selected {
+  border-left-color: var(--editor-green);
+}
+
+.screen--editor .slot-preview-area {
+  border-color: rgba(195, 148, 255, 0.38) !important;
+}
+
+.screen--editor .api-section {
+  border-color: rgba(255, 209, 92, 0.24);
+}
+
+.screen--editor .btn-action.primary {
+  color: var(--editor-amber);
+  border-color: rgba(255, 209, 92, 0.48);
+}
+
+.screen--editor .btn-action.test-btn {
+  border-color: rgba(195, 148, 255, 0.5);
+}
+
+.screen--editor .frame-label,
+.screen--editor .panel-title,
+.screen--editor .section-title,
+.screen--editor .slot-name,
+.screen--editor .api-title,
+.screen--editor .text-green,
+.screen--editor .icon-label {
+  text-shadow: none;
+}
+
+.screen--editor .bracket-box::before,
+.screen--editor .bracket-box::after {
+  filter: none;
+}
+
 .screen--editor .text-green,
 .screen--editor .frame-label,
 .screen--editor .panel-title,
@@ -820,33 +924,33 @@ body.crt-active .screen--editor .app-container--bloom {
 .screen--editor .pixel-sprite,
 .screen--editor .icon-btn,
 .screen--editor .neon-btn--emerald {
-  filter: drop-shadow(0 0 12px rgba(51, 255, 119, 0.74));
+  filter: none;
 }
 
 .screen--editor .slot-row.selected,
 .screen--editor .frame-card.selected {
   box-shadow:
-    inset 0 0 0 1px rgba(51, 255, 119, 0.42),
-    inset 0 0 28px rgba(51, 255, 119, 0.28),
-    0 0 14px rgba(51, 255, 119, 0.14);
+    inset 0 0 0 1px rgba(124, 255, 158, 0.24),
+    inset 0 0 12px rgba(101, 247, 255, 0.06),
+    0 0 4px rgba(255, 209, 92, 0.05);
 }
 
 .screen--editor .panel-right,
+.screen--editor .panel-left,
 .screen--editor .glow-box,
+.screen--editor .slot-row,
+.screen--editor .frame-card,
 .screen--editor .slot-preview-area,
 .screen--editor .api-section {
   box-shadow:
-    inset 0 0 0 1px rgba(51, 255, 119, 0.28),
-    inset 0 0 20px rgba(51, 255, 119, 0.12),
-    inset 0 0 32px rgba(51, 255, 119, 0.05);
+    inset 0 0 0 1px rgba(101, 247, 255, 0.12),
+    inset 0 0 10px rgba(101, 247, 255, 0.035);
 }
 
 .screen--editor .btn-action,
 .screen--editor .neon-btn--emerald,
 .screen--editor .back-btn {
-  text-shadow:
-    0 0 14px rgba(51, 255, 119, 0.86),
-    0 0 34px rgba(51, 255, 119, 0.3);
+  text-shadow: 0 0 4px var(--editor-cyan-dim);
 }
 
 .top-frame::before, .top-frame::after {
