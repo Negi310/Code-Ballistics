@@ -1,5 +1,23 @@
 # CODE: Ballistics
 
+## Electron デスクトップ版
+
+```bash
+# Electron 開発起動
+npm run desktop:dev
+
+# 本番ビルドを Electron で起動
+npm run desktop
+
+# Windows 用の unpacked アプリを生成
+npm run desktop:pack
+
+# Windows インストーラーを生成
+npm run desktop:dist
+```
+
+生成物は `release/` に出力されます。
+
 ![CODE: Ballistics Logo](https://raw.githubusercontent.com/Negi310/Code-Ballistics/main/src/assets/hero.png)
 
 **CODE: Ballistics** は、弾丸の挙動をJavaScript（DSL）で記述して戦う、1vs1の対戦型コード・シューティングゲームです。
