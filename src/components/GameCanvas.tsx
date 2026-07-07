@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { GameEngine } from '../game/core/GameEngine';
-import type { GameEngineConfig } from '../game/core/GameEngine';
+import type { GameEngineConfig, GameStateSnapshot } from '../game/core/GameEngine';
 
 export interface GameCanvasRef {
   fireBullet: (slot?: number) => void;
@@ -17,38 +17,41 @@ interface GameCanvasProps {
   room?: string;
   opponentData?: any;
   isPreview?: boolean;
-  onStateUpdate?: (state: any) => void;
+  onStateUpdate?: (state: GameStateSnapshot) => void;
   onGameOver?: (winner: 'player' | 'enemy') => void;
 }
 
-const GAME_WIDTH = 800;
+const GAME_WIDTH = 1040;
 const GAME_HEIGHT = 1000;
 
-const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({ 
-  playerCodes, 
-  isRunning, 
-  playerColor, 
-  playerShape, 
+const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
+  playerCodes,
+  isRunning,
+  playerColor,
+  playerShape,
   playerPixelData,
-  room, 
+  room,
   opponentData,
   isPreview,
   onStateUpdate,
-  onGameOver
+  onGameOver,
 }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const gameEngineRef = useRef<GameEngine | null>(null);
   const initedRef = useRef(false);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState({ x: 1, y: 1 });
 
   const updateScale = useCallback(() => {
     if (!wrapperRef.current) return;
     const availW = wrapperRef.current.clientWidth;
     const availH = wrapperRef.current.clientHeight;
-    const scaleX = availW / GAME_WIDTH;
-    const scaleY = availH / GAME_HEIGHT;
-    setScale(Math.min(scaleX, scaleY, 1)); // 1以上には拡大しない
+    const scaleY = Math.max(availH / GAME_HEIGHT, 0.01);
+    const scaleX = Math.max(availW / GAME_WIDTH, 0.01);
+    setScale({
+      x: scaleX,
+      y: scaleY,
+    });
   }, []);
 
   useEffect(() => {
@@ -59,20 +62,14 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
 
   useImperativeHandle(ref, () => ({
     fireBullet: (slot?: number) => {
-      if (gameEngineRef.current) {
-        gameEngineRef.current.fireBullet(slot);
-      }
+      gameEngineRef.current?.fireBullet(slot);
     },
     setCompression: (val: number) => {
-      if (gameEngineRef.current) {
-        gameEngineRef.current.setCompression(val);
-      }
+      gameEngineRef.current?.setCompression(val);
     },
     updateSkin: (pixelData: number[], color?: number, shape?: string) => {
-      if (gameEngineRef.current) {
-        gameEngineRef.current.updatePlayerSkin(pixelData, color, shape);
-      }
-    }
+      gameEngineRef.current?.updatePlayerSkin(pixelData, color, shape);
+    },
   }));
 
   useEffect(() => {
@@ -83,14 +80,14 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
     gameEngineRef.current = ge;
 
     const config: GameEngineConfig = {
-      playerColor, 
-      playerShape: playerShape as any, 
+      playerColor,
+      playerShape: playerShape as any,
       playerPixelData,
-      room, 
+      room,
       opponentData,
       isPreview,
       onStateUpdate,
-      onGameOver
+      onGameOver,
     };
 
     ge.init(containerRef.current, config).catch(console.error);
@@ -103,12 +100,11 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
   }, []);
 
   useEffect(() => {
-    if (gameEngineRef.current) {
-      if (isRunning) {
-        gameEngineRef.current.start(playerCodes);
-      } else {
-        gameEngineRef.current.pause();
-      }
+    if (!gameEngineRef.current) return;
+    if (isRunning) {
+      gameEngineRef.current.start(playerCodes);
+    } else {
+      gameEngineRef.current.pause();
     }
   }, [isRunning, playerCodes]);
 
@@ -118,18 +114,22 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
       style={{
         width: '100%',
         height: '100%',
+        position: 'relative',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        background: '#0a0a0a',
+        background: 'transparent',
         overflow: 'hidden',
       }}
     >
       <div
         style={{
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
           width: `${GAME_WIDTH}px`,
           height: `${GAME_HEIGHT}px`,
-          transform: `scale(${scale})`,
+          transform: `translate(-50%, -50%) scale(${scale.x}, ${scale.y})`,
           transformOrigin: 'center center',
           flexShrink: 0,
         }}

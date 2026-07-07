@@ -1,29 +1,30 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { characters, SLOTS_REQUIREMENTS } from '../../data/characters';
-import { loadPlayerState, savePlayerState } from '../../data/playerState';
+import { getBulletCode, loadPlayerState, savePlayerState } from '../../data/playerState';
 import CodeEditor from '../CodeEditor';
 import { ApiDocsModal } from './ApiDocsModal';
+import { BulletPreview } from './BulletPreview';
 
 interface ScriptViewProps {
   selectedId: string;
-  onBack: () => void;
 }
 
-export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
-  const [, setForceRender] = useState(0);
+export const ScriptView = ({ selectedId }: ScriptViewProps) => {
+  const [refreshTick, setRefreshTick] = useState(0);
   const playerState = loadPlayerState();
-  const char = characters.find(c => c.id === selectedId) || characters[0];
+  const char = characters.find((c) => c.id === selectedId) || characters[0];
   const savedCodes = playerState.savedCodes?.[selectedId] || [];
 
   const [editingCode, setEditingCode] = useState('');
-  const [editingName, setEditingName] = useState('New Custom Code');
+  const [editingName, setEditingName] = useState('New Algorithm');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [compileError, setCompileError] = useState<string | null>(null);
   const [isDocsOpen, setIsDocsOpen] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState(0);
 
   useEffect(() => {
     try {
-      // Validate syntax by attempting to create a function
+      // Validate syntax for immediate operator feedback.
       new Function('context', editingCode);
       setCompileError(null);
     } catch (err: any) {
@@ -31,19 +32,27 @@ export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
     }
   }, [editingCode]);
 
-  const handleDragStart = (e: React.DragEvent, data: any) => {
+  const currentPreviewCode = useMemo(
+    () => getBulletCode(loadPlayerState(), selectedId, selectedSlot),
+    [selectedId, selectedSlot, refreshTick]
+  );
+
+  const handleDragStart = (e: React.DragEvent, data: unknown) => {
     e.dataTransfer.setData('application/json', JSON.stringify(data));
+    const dragImage = new Image();
+    dragImage.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+    e.dataTransfer.setDragImage(dragImage, 0, 0);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault(); // necessary to allow dropping
+    e.preventDefault();
   };
 
   const handleDrop = (e: React.DragEvent, slotIndex: number) => {
     e.preventDefault();
     const dataStr = e.dataTransfer.getData('application/json');
     if (!dataStr) return;
-    const data = JSON.parse(dataStr);
+    const data = JSON.parse(dataStr) as { type: 'preset' | 'custom'; presetIndex?: number; code?: string };
 
     const codeString = data.code || '';
     const req = SLOTS_REQUIREMENTS[slotIndex];
@@ -58,18 +67,19 @@ export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
       state.bulletConfigs[selectedId] = [
         { useDefault: true, presetIndex: 0, customCode: '' },
         { useDefault: true, presetIndex: 1, customCode: '' },
-        { useDefault: true, presetIndex: 2, customCode: '' }
+        { useDefault: true, presetIndex: 2, customCode: '' },
       ];
     }
 
     if (data.type === 'preset') {
-      state.bulletConfigs[selectedId][slotIndex] = { useDefault: true, presetIndex: data.presetIndex, customCode: '' };
+      state.bulletConfigs[selectedId][slotIndex] = { useDefault: true, presetIndex: data.presetIndex || 0, customCode: '' };
     } else {
-      state.bulletConfigs[selectedId][slotIndex] = { useDefault: false, presetIndex: 0, customCode: data.code };
+      state.bulletConfigs[selectedId][slotIndex] = { useDefault: false, presetIndex: 0, customCode: data.code || '' };
     }
 
     savePlayerState(state);
-    setForceRender(prev => prev + 1);
+    setSelectedSlot(slotIndex);
+    setRefreshTick((prev) => prev + 1);
   };
 
   const handleCreateNew = () => {
@@ -78,16 +88,16 @@ export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
     setEditingCode('// Write your algorithm here\n');
   };
 
-  const handleEditSaved = (saved: any) => {
+  const handleEditSaved = (saved: { id: string; name: string; code: string }) => {
     setEditingId(saved.id);
     setEditingName(saved.name);
     setEditingCode(saved.code);
   };
 
-  const handleClonePreset = (b: any) => {
+  const handleClonePreset = (preset: { name: string; code: string }) => {
     setEditingId(null);
-    setEditingName(b.name + ' (Copy)');
-    setEditingCode(b.code);
+    setEditingName(`${preset.name} Copy`);
+    setEditingCode(preset.code);
   };
 
   const handleSaveCode = () => {
@@ -96,7 +106,7 @@ export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
     if (!state.savedCodes[selectedId]) state.savedCodes[selectedId] = [];
 
     if (editingId) {
-      const idx = state.savedCodes[selectedId].findIndex(c => c.id === editingId);
+      const idx = state.savedCodes[selectedId].findIndex((code) => code.id === editingId);
       if (idx !== -1) {
         state.savedCodes[selectedId][idx] = { id: editingId, name: editingName, code: editingCode };
       }
@@ -106,151 +116,199 @@ export const ScriptView = ({ selectedId, onBack }: ScriptViewProps) => {
       setEditingId(newId);
     }
     savePlayerState(state);
-    setForceRender(prev => prev + 1);
+    setRefreshTick((prev) => prev + 1);
   };
 
   const handleDeleteCode = (id: string) => {
     const state = loadPlayerState();
     if (state.savedCodes?.[selectedId]) {
-      state.savedCodes[selectedId] = state.savedCodes[selectedId].filter(c => c.id !== id);
+      state.savedCodes[selectedId] = state.savedCodes[selectedId].filter((code) => code.id !== id);
       savePlayerState(state);
-      setForceRender(prev => prev + 1);
+      setRefreshTick((prev) => prev + 1);
       if (editingId === id) handleCreateNew();
     }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, height: '100%', overflow: 'hidden' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
-        <button className="neon-btn neon-btn--rose" onClick={onBack}>← BACK TO HANGAR</button>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--color-accent-emerald)', letterSpacing: 2 }}>
-          ALGORITHM INTEGRATION
+    <div style={{ display: 'grid', gridTemplateColumns: '300px minmax(0, 1fr)', gap: '16px', height: '100%', minHeight: 0 }}>
+      <section className="panel-left glow-box bracket-box" style={{ minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div style={{ marginBottom: '14px' }}>
+          <h3 className="panel-title pixel-text text-green" style={{ margin: 0, paddingBottom: 0 }}>[ CODE INVENTORY ]</h3>
         </div>
-        <div style={{ width: 150 }} /> {/* spacer */}
-      </div>
 
-      {/* Top: 3 Drop Targets (Slots) */}
-      <div style={{ display: 'flex', gap: 16, flexShrink: 0 }}>
-        {[0, 1, 2].map(slot => {
-          const req = SLOTS_REQUIREMENTS[slot];
-          const config = playerState.bulletConfigs[selectedId]?.[slot];
-          const isCustom = config ? !config.useDefault : false;
-          const presetName = char.defaultBullets[config?.presetIndex || 0]?.name;
-          const name = isCustom ? 'CUSTOM CODE' : presetName;
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', height: 'calc(100% - 56px)', minHeight: 0 }}>
+          <button className="menu-btn menu-btn-cyan editor-menu-btn editor-menu-btn--block editor-menu-btn--terminal" onClick={handleCreateNew}>
+            NEW CODE
+          </button>
+          <button className="menu-btn menu-btn-purple editor-menu-btn editor-menu-btn--block editor-menu-btn--terminal" onClick={() => setIsDocsOpen(true)}>
+            API REFERENCE
+          </button>
 
-          return (
-            <div
-              key={slot}
-              onDragOver={handleDragOver}
-              onDrop={(e) => handleDrop(e, slot)}
-              className="glass-panel"
-              style={{
-                flex: 1, padding: 16, border: '2px dashed rgba(0,229,255,0.4)',
-                background: 'rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 8,
-                transition: 'all 0.2s', minHeight: 100
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 12, color: 'var(--color-accent-cyan)', fontFamily: 'var(--font-mono)' }}>SLOT {slot + 1}</span>
-                <span style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>{req.maxLines} LINES MAX</span>
+          <div className="api-section" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="pixel-text text-cyan" style={{ fontSize: '0.95rem' }}>[ FACTORY PRESETS ]</div>
+            {char.defaultBullets.map((preset, index) => (
+              <div
+                key={`preset-${index}`}
+                draggable
+                onDragStart={(e) => handleDragStart(e, { type: 'preset', presetIndex: index, code: preset.code })}
+                className="slot-row"
+                style={{ cursor: 'grab', minHeight: '84px' }}
+              >
+                <div className="slot-num-area" style={{ width: '36px' }}>
+                  <span className="slot-num" style={{ fontSize: '1.2rem' }}>{index + 1}</span>
+                </div>
+                <div className="slot-info-area" style={{ padding: '8px 10px' }}>
+                  <span className="slot-tag pixel-text tag-preset">PRESET</span>
+                  <h4 className="slot-name" style={{ fontSize: '1rem' }}>{preset.name}</h4>
+                  <p className="slot-desc" style={{ fontSize: '0.72rem' }}>{preset.description}</p>
+                </div>
+                <button
+                  className="menu-btn menu-btn-green editor-menu-btn editor-menu-btn--terminal"
+                  style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem', alignSelf: 'center', marginRight: '8px' }}
+                  onClick={(e) => { e.stopPropagation(); handleClonePreset(preset); }}
+                >
+                  CLONE
+                </button>
               </div>
-              <div style={{ fontSize: 16, fontWeight: 'bold', color: 'var(--color-text-primary)' }}>{name}</div>
-              <div style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>DRAG CODE HERE TO EQUIP</div>
+            ))}
+
+            <div className="pixel-text text-orange" style={{ fontSize: '0.95rem', marginTop: '4px' }}>[ CUSTOM ARCHIVE ]</div>
+            {savedCodes.length === 0 && (
+              <div className="pixel-text" style={{ fontSize: '0.85rem', opacity: 0.75 }}>NO SAVED CODE</div>
+            )}
+            {savedCodes.map((code) => (
+              <div
+                key={code.id}
+                draggable
+                onDragStart={(e) => handleDragStart(e, { type: 'custom', id: code.id, code: code.code })}
+                className={`slot-row ${editingId === code.id ? 'selected' : ''}`}
+                style={{ cursor: 'grab', minHeight: '92px' }}
+              >
+                <div className="slot-num-area" style={{ width: '36px' }}>
+                  <span className="slot-num" style={{ fontSize: '1rem' }}>C</span>
+                </div>
+                <div className="slot-info-area" style={{ padding: '8px 10px' }}>
+                  <span className="slot-tag pixel-text tag-custom">CUSTOM</span>
+                  <h4 className="slot-name" style={{ fontSize: '1rem' }}>{code.name}</h4>
+                  <p className="slot-desc" style={{ fontSize: '0.72rem' }}>{code.code.split('\n').length} LINES</p>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', justifyContent: 'center', paddingRight: '8px' }}>
+                  <button
+                    className="menu-btn menu-btn-cyan editor-menu-btn"
+                    style={{ fontSize: '0.82rem', padding: '0.25rem 0.55rem' }}
+                    onClick={(e) => { e.stopPropagation(); handleEditSaved(code); }}
+                  >
+                    EDIT
+                  </button>
+                  <button
+                    className="menu-btn menu-btn-amber editor-menu-btn"
+                    style={{ fontSize: '0.82rem', padding: '0.25rem 0.55rem' }}
+                    onClick={(e) => { e.stopPropagation(); handleDeleteCode(code.id); }}
+                  >
+                    DEL
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="panel-right" style={{ minHeight: 0 }}>
+        <div className="mech-details-section glow-box bracket-box" style={{ flexShrink: 0, minHeight: '176px' }}>
+          <div className="visual-display">
+            <div className="mech-viewport bracket-box">
+              <div className="hud-overlay hud-tl hud-overlay--compact">ACTIVE VIEW<br />SCRIPT LINK</div>
+              <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '12px' }}>
+                <BulletPreview code={currentPreviewCode} color={char.color} style={{ width: '100%', height: '100%' }} />
+              </div>
             </div>
-          );
-        })}
-      </div>
-
-      {/* Main Bottom: Code List + Editor */}
-      <div style={{ display: 'flex', gap: 16, flex: 1, minHeight: 0 }}>
-        
-        {/* Left: Code List */}
-        <div className="glass-panel" style={{ flex: '0 0 300px', display: 'flex', flexDirection: 'column', gap: 16, padding: 16, overflowY: 'auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, color: 'var(--color-text-muted)', letterSpacing: 1 }}>CODE INVENTORY</div>
-            <button className="neon-btn neon-btn--cyan" style={{ padding: '4px 8px', fontSize: 10 }} onClick={handleCreateNew}>+ NEW</button>
-          </div>
-          
-          <div style={{ fontSize: 10, color: 'var(--color-accent-emerald)', borderBottom: '1px solid rgba(16,185,129,0.3)', paddingBottom: 4 }}>PRESETS</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {char.defaultBullets.map((b, i) => (
-              <div
-                key={`preset-${i}`}
-                draggable
-                onDragStart={(e) => handleDragStart(e, { type: 'preset', presetIndex: i, code: b.code })}
-                style={{
-                  padding: 12, border: '2px solid rgba(16,185,129,0.2)', background: 'rgba(0,0,0,0.2)',
-                  cursor: 'grab', display: 'flex', flexDirection: 'column', gap: 4
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ fontSize: 13, color: 'var(--color-accent-emerald)', fontWeight: 'bold' }}>{b.name}</div>
-                  <button onClick={(e) => { e.stopPropagation(); handleClonePreset(b); }} style={{ background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 12 }}>CLONE</button>
-                </div>
-                <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>{b.code.split('\n').length} Lines</div>
-              </div>
-            ))}
           </div>
 
-          <div style={{ fontSize: 10, color: 'var(--color-accent-amber)', borderBottom: '1px solid rgba(245,158,11,0.3)', paddingBottom: 4, marginTop: 8 }}>CUSTOM</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {savedCodes.map(c => (
-              <div
-                key={c.id}
-                draggable
-                onDragStart={(e) => handleDragStart(e, { type: 'custom', id: c.id, code: c.code })}
-                style={{
-                  padding: 12, border: editingId === c.id ? '2px solid var(--color-accent-amber)' : '2px solid rgba(245,158,11,0.2)', 
-                  background: 'rgba(0,0,0,0.2)', cursor: 'grab', display: 'flex', flexDirection: 'column', gap: 6
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ fontSize: 13, color: 'var(--color-accent-amber)', fontWeight: 'bold' }}>{c.name}</div>
-                  <button onClick={(e) => { e.stopPropagation(); handleEditSaved(c); }} style={{ background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 12 }}>✎</button>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>{c.code.split('\n').length} Lines</div>
-                  <button onClick={(e) => { e.stopPropagation(); handleDeleteCode(c.id); }} style={{ background: 'transparent', border: 'none', color: 'var(--color-accent-rose)', cursor: 'pointer', fontSize: 10 }}>DEL</button>
-                </div>
+          <div className="data-display">
+            <div className="data-header">
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h3 className="mech-name-lrg pixel-text text-green">{char.name}</h3>
+                <div className="mech-type-tag" style={{ display: 'inline-block' }}>ALGORITHM LINKER</div>
               </div>
-            ))}
+              <div className="pixel-text text-orange" style={{ fontSize: '1rem', whiteSpace: 'nowrap' }}>[ JS ]</div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1 }}>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <label className="pixel-text text-cyan" style={{ fontSize: '0.9rem', minWidth: '112px' }}>CODE NAME</label>
+                <input
+                  value={editingName}
+                  onChange={(e) => setEditingName(e.target.value)}
+                  style={{
+                    flex: 1,
+                    background: 'rgba(0, 0, 0, 0.35)',
+                    border: '1px solid rgba(101, 247, 255, 0.24)',
+                    color: 'var(--neon-green)',
+                    fontFamily: 'var(--font-pixel)',
+                    fontSize: '1.15rem',
+                    padding: '10px 12px',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+
+              <div className="api-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', flexShrink: 0 }}>
+                {SLOTS_REQUIREMENTS.map((req, index) => {
+                  const config = playerState.bulletConfigs[selectedId]?.[index];
+                  const isCustom = config ? !config.useDefault : false;
+                  const presetName = char.defaultBullets[config?.presetIndex || 0]?.name;
+                  const name = isCustom ? 'CUSTOM CODE' : presetName;
+
+                  return (
+                    <div
+                      key={index}
+                      className={`slot-row ${selectedSlot === index ? 'selected' : ''}`}
+                      onClick={() => setSelectedSlot(index)}
+                      onDragOver={handleDragOver}
+                      onDrop={(e) => handleDrop(e, index)}
+                      style={{ minHeight: '112px', cursor: 'pointer' }}
+                    >
+                      <div className="slot-num-area" style={{ width: '42px' }}>
+                        <span className="slot-num" style={{ fontSize: '1.45rem' }}>{index + 1}</span>
+                      </div>
+                      <div className="slot-info-area" style={{ padding: '8px 10px' }}>
+                        <span className={`slot-tag pixel-text ${isCustom ? 'tag-custom' : 'tag-preset'}`}>
+                          {isCustom ? 'CUSTOM' : 'PRESET'}
+                        </span>
+                        <h4 className="slot-name" style={{ fontSize: '1rem' }}>{name}</h4>
+                        <p className="slot-desc" style={{ fontSize: '0.72rem' }}>{req.maxLines} LINES MAX</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Right: Code Editor */}
-        <div className="glass-panel" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: 16, overflow: 'hidden' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <input 
-                value={editingName} 
-                onChange={e => setEditingName(e.target.value)}
-                style={{ background: 'transparent', border: 'none', borderBottom: '1px solid rgba(0,229,255,0.3)', color: 'var(--color-text-primary)', fontFamily: 'var(--font-display)', fontSize: 16, outline: 'none', padding: 4, width: 200 }}
-              />
-              <button className="neon-btn neon-btn--amber" style={{ padding: '4px 12px', fontSize: 12 }} onClick={() => setIsDocsOpen(true)}>
-                📖 API DOCS
+        <div className="loadout-section glow-box bracket-box orange-brackets" style={{ minHeight: 0, flex: 1 }}>
+          <div className="loadout-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+            <h3 className="section-title pixel-text text-orange" style={{ fontSize: '1.45rem' }}>[ LIVE SCRIPT EDITOR ]</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <div className="pixel-text text-cyan" style={{ fontSize: '0.9rem' }}>
+                {compileError ? 'SYNTAX FAULT DETECTED' : 'DRAG PRESET OR CUSTOM CODE INTO ANY SLOT TO LINK IT.'}
+              </div>
+              <button className="menu-btn menu-btn-green editor-menu-btn editor-menu-btn--terminal" onClick={handleSaveCode}>
+                {editingId ? 'UPDATE CODE' : 'SAVE CODE'}
               </button>
             </div>
-            <button className="neon-btn neon-btn--cyan" onClick={handleSaveCode}>
-              {editingId ? '💾 UPDATE ALGORITHM' : '💾 SAVE NEW ALGORITHM'}
-            </button>
           </div>
-          <div style={{ flex: 1, border: '2px solid rgba(0,229,255,0.3)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ flex: 1, minHeight: 0 }}>
-              <CodeEditor 
-                code={editingCode} 
-                onChange={setEditingCode} 
-              />
+
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+            <div style={{ flex: 1, minHeight: 0, border: '1px solid rgba(101, 247, 255, 0.22)', background: 'rgba(0,0,0,0.32)', overflow: 'hidden' }}>
+              <CodeEditor code={editingCode} onChange={setEditingCode} />
             </div>
-            {compileError && (
-              <div style={{ padding: '8px 12px', background: 'rgba(244, 63, 94, 0.2)', borderTop: '1px solid var(--color-accent-rose)', color: 'var(--color-accent-rose)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
-                ⚠ SYNTAX ERROR: {compileError}
-              </div>
-            )}
           </div>
         </div>
-      </div>
-      <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={char.allowedAPIs} />
+      </section>
+
+      <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={char.allowedAPIs} characterName={char.name} />
     </div>
   );
 };

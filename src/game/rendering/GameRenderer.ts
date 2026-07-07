@@ -26,8 +26,10 @@ export class GameRenderer {
       width,
       height,
       backgroundColor: 0x0a0a0a,
-      resolution: window.devicePixelRatio || 1,
+      backgroundAlpha: 0,
+      resolution: 1,
       autoDensity: true,
+      antialias: false,
     });
     container.appendChild(this.app.canvas);
     this.spriteManager = new SpriteManager(this.app);

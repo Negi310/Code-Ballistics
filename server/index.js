@@ -2,6 +2,7 @@ import express from 'express';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
+import { fileURLToPath } from 'url';
 
 const app = express();
 app.use(cors());
@@ -64,7 +65,20 @@ io.on('connection', (socket) => {
   });
 });
 
-const PORT = process.env.PORT || 3001;
-server.listen(PORT, () => {
-  console.log(`Backend server listening on port ${PORT}`);
-});
+export function startServer(port = process.env.PORT || 3001) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, () => {
+      server.off('error', reject);
+      console.log(`Backend server listening on port ${port}`);
+      resolve(server);
+    });
+  });
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  startServer().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

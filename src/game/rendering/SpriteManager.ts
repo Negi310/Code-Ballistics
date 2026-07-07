@@ -127,10 +127,47 @@ export class SpriteManager {
     let g = this.sprites.get(bullet.id);
     if (!g) {
       g = new Graphics();
-      g.circle(0, 0, bullet.width / 2).fill(bullet.isPlayerOwned ? 0x60a5fa : 0xf43f5e);
       this.sprites.set(bullet.id, g);
       this.app.stage.addChild(g);
     }
+    g.clear();
+
+    const primaryColor = bullet.isPlayerOwned ? 0x22d3ee : 0xff5a6b;
+    const coreColor = bullet.isPlayerOwned ? 0xe0f2fe : 0xffedd5;
+    const speed = Math.sqrt(bullet.vx * bullet.vx + bullet.vy * bullet.vy);
+    const trailLength = Math.max(12, Math.min(30, speed * 3.2));
+    const angle = Math.atan2(bullet.vy, bullet.vx);
+    const tailX = -Math.cos(angle) * trailLength;
+    const tailY = -Math.sin(angle) * trailLength;
+    const radius = bullet.width / 2;
+    const trailPoints = bullet.trailPoints;
+
+    if (trailPoints.length > 1) {
+      for (let i = 1; i < trailPoints.length; i++) {
+        const prev = trailPoints[i - 1];
+        const next = trailPoints[i];
+        const progress = i / (trailPoints.length - 1);
+        const alpha = 0.08 + progress * 0.2;
+        const width = Math.max(1.5, radius * (0.22 + progress * 0.22));
+
+        g.moveTo(prev.x - bullet.x, prev.y - bullet.y)
+          .lineTo(next.x - bullet.x, next.y - bullet.y)
+          .stroke({ color: primaryColor, width, alpha, cap: 'round' });
+      }
+    }
+
+    g.moveTo(0, 0)
+      .lineTo(tailX, tailY)
+      .stroke({ color: primaryColor, width: radius + 4, alpha: 0.16, cap: 'round' });
+
+    g.moveTo(0, 0)
+      .lineTo(tailX * 0.82, tailY * 0.82)
+      .stroke({ color: primaryColor, width: radius * 0.72, alpha: 0.58, cap: 'round' });
+
+    g.circle(0, 0, radius + 3).fill({ color: primaryColor, alpha: 0.18 });
+    g.circle(0, 0, radius).fill(primaryColor).stroke({ color: coreColor, width: 2, alpha: 0.95 });
+    g.circle(0, 0, Math.max(2.4, radius * 0.42)).fill(coreColor);
+
     g.position.set(bullet.x, bullet.y);
   }
 
@@ -151,9 +188,24 @@ export class SpriteManager {
     let g = this.sprites.get(box.id);
     if (!g) {
       g = new Graphics();
-      g.rect(-box.width / 2, -box.height / 2, box.width, box.height).fill(0xeab308);
       this.sprites.set(box.id, g);
       this.app.stage.addChild(g);
+    }
+    g.clear();
+    const remainingHits = Math.max(1, Math.ceil(box.hp / 10));
+    const halfW = box.width / 2;
+    const halfH = box.height / 2;
+    g.roundRect(-halfW, -halfH, box.width, box.height, 2).fill(0x161009).stroke({ color: 0xeab308, width: 2 });
+
+    const pipWidth = 8;
+    const pipHeight = 4;
+    const gap = 3;
+    const totalWidth = pipWidth * 5 + gap * 4;
+    const startX = -totalWidth / 2;
+    for (let i = 0; i < 5; i++) {
+      const filled = i < remainingHits;
+      g.rect(startX + i * (pipWidth + gap), 2, pipWidth, pipHeight)
+        .fill(filled ? 0xffd54a : 0x3b2b12);
     }
     g.position.set(box.x, box.y);
   }

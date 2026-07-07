@@ -15,8 +15,8 @@ export function createResourceBoxState(x: number, y: number, vx: number): Resour
     active: true,
     x,
     y,
-    width: 60,
-    height: 30,
+    width: 48,
+    height: 48,
     hp: 50,
     vx,
   };

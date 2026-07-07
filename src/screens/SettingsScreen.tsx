@@ -13,97 +13,123 @@ const SettingsScreen = () => {
   };
 
   const binds = [
-    { action: 'Move Left',     key: '← / A' },
-    { action: 'Move Right',    key: '→ / D' },
-    { action: 'Fire Slot 1',   key: 'Q' },
-    { action: 'Fire Slot 2',   key: 'W' },
-    { action: 'Fire Slot 3',   key: 'E' },
-    { action: 'Fire Selected', key: 'Space' },
+    { action: 'MOVE LEFT', key: 'LEFT / A' },
+    { action: 'MOVE RIGHT', key: 'RIGHT / D' },
+    { action: 'FIRE SLOT 01', key: 'Q' },
+    { action: 'FIRE SLOT 02', key: 'W' },
+    { action: 'FIRE SLOT 03', key: 'E' },
+    { action: 'FIRE SELECTED', key: 'SPACE' },
+  ];
+
+  const sliderRows = [
+    { label: 'BGM VOLUME', key: 'bgmVolume' as const, value: state.settings.bgmVolume, colorClass: 'settings-meter__value--cyan' },
+    { label: 'SE VOLUME', key: 'seVolume' as const, value: state.settings.seVolume, colorClass: 'settings-meter__value--green' },
   ];
 
   return (
-    <div className="screen screen--scrollable">
+    <div className="screen screen--settings screen--ui-glow" style={{ background: 'var(--color-bg-primary)', overflow: 'hidden' }}>
       <div className="bg-grid" />
       <div className="bg-vignette" />
-      <button className="back-btn" onClick={goBack}>← BACK</button>
+      <div className="crt-overlay" />
 
-      <div style={{
-        zIndex: 1, width: '100%', maxWidth: 720,
-        padding: '56px 32px 48px',
-        display: 'flex', flexDirection: 'column', gap: 1,
-        fontFamily: 'var(--font-mono)',
-      }}>
-        {/* Header */}
-        <div style={{
-          borderBottom: '1px solid rgba(0,255,65,0.2)',
-          paddingBottom: 8, marginBottom: 16,
-          fontSize: 11, color: '#00a827', letterSpacing: 3,
-        }}>
-          ▷ OPTIONS — SYSTEM CONFIGURATION
-        </div>
-
-        {/* Volume */}
-        <div style={{ border: '1px solid rgba(0,255,65,0.12)', background: '#010901', padding: 20, marginBottom: 1 }}>
-          <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 16 }}>▷ AUDIO</div>
-
-          {[
-            { label: 'BGM VOLUME', key: 'bgmVolume' as const, value: state.settings.bgmVolume },
-            { label: 'SE VOLUME',  key: 'seVolume'  as const, value: state.settings.seVolume  },
-          ].map(s => (
-            <div key={s.key} style={{ marginBottom: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span style={{ fontSize: 11, color: '#00a827', letterSpacing: 1 }}>{s.label}</span>
-                <span style={{ fontSize: 11, color: '#00ff41' }}>{Math.round(s.value * 100)}%</span>
-              </div>
-              <input
-                type="range" min={0} max={1} step={0.01}
-                className="slider"
-                value={s.value}
-                onChange={e => updateSetting(s.key, parseFloat(e.target.value))}
-              />
-            </div>
-          ))}
-        </div>
-
-        {/* Key bindings */}
-        <div style={{ border: '1px solid rgba(0,255,65,0.12)', background: '#010901', padding: 20, marginBottom: 1 }}>
-          <div style={{ fontSize: 9, color: '#005015', letterSpacing: 2, marginBottom: 12 }}>▷ KEY BINDINGS</div>
-          {binds.map(b => (
-            <div key={b.action} style={{
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              padding: '6px 0', borderBottom: '1px solid rgba(0,255,65,0.06)',
-            }}>
-              <span style={{ fontSize: 11, color: '#00a827' }}>{b.action}</span>
-              <span style={{
-                fontSize: 11, color: '#00ff41',
-                border: '1px solid rgba(0,255,65,0.3)',
-                padding: '2px 12px', letterSpacing: 1,
-              }}>
-                {b.key}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Danger zone */}
-        <div style={{ border: '1px solid rgba(255,49,49,0.15)', background: '#010901', padding: 20 }}>
-          <div style={{ fontSize: 9, color: '#ff3131', letterSpacing: 2, marginBottom: 12 }}>▷ DANGER ZONE</div>
-          <button
-            className="neon-btn neon-btn--rose"
-            style={{ width: '100%', fontSize: 11, color: '#ff3131', borderColor: 'rgba(255,49,49,0.4)' }}
-            onClick={() => {
-              if (window.confirm('すべての設定とカスタムコードをリセットしますか？')) {
-                localStorage.clear();
-                window.location.reload();
-              }
-            }}
-          >
-            RESET ALL DATA
-          </button>
-          <div style={{ fontSize: 9, color: '#005015', marginTop: 8, textAlign: 'center' }}>
-            ※不具合がある場合は一度リセットをお試しください
+      <div className="app-container app-container--bloom settings-shell">
+        <header className="top-frame settings-header">
+          <div className="settings-header__left">
+            <div className="frame-label neon-text settings-header__path">SYS_TERMINAL: //ROOT/SETTINGS</div>
+            <button className="back-btn menu-btn menu-btn-amber settings-back-btn" onClick={goBack}>
+              ESC BACK
+            </button>
           </div>
-        </div>
+          <div className="settings-header__status">
+            <div className="settings-header__status-label">PROFILE STATUS</div>
+            <div className="settings-header__status-value">STABLE</div>
+          </div>
+        </header>
+
+        <main className="settings-layout">
+          <section className="settings-hero glow-box bracket-box">
+            <div className="settings-hero__copy">
+              <div className="settings-kicker">CONFIGURATION ARRAY</div>
+              <h1 className="settings-title">SYSTEM SETTINGS</h1>
+              <p className="settings-copy">音量、操作系、データ管理を現在の CRT UI と同じ視覚言語で一箇所に集約します。</p>
+            </div>
+            <div className="settings-hero__meta">
+              <div className="settings-hero__meta-row"><span>SYNC</span><strong>ACTIVE</strong></div>
+              <div className="settings-hero__meta-row"><span>PROFILE</span><strong>LOCAL PILOT</strong></div>
+              <div className="settings-hero__meta-row"><span>BACKUP</span><strong>ENABLED</strong></div>
+            </div>
+          </section>
+
+          <section className="settings-grid">
+            <div className="settings-panel settings-panel--primary glow-box bracket-box">
+              <div className="settings-panel__header">
+                <span>AUDIO CALIBRATION</span>
+                <span className="settings-panel__tag">LIVE</span>
+              </div>
+
+              <div className="settings-stack">
+                {sliderRows.map((item) => (
+                  <div key={item.key} className="settings-slider-row">
+                    <div className="settings-slider-row__meta">
+                      <span>{item.label}</span>
+                      <span className={`settings-meter__value ${item.colorClass}`}>{Math.round(item.value * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      className="settings-slider"
+                      value={item.value}
+                      onChange={(e) => updateSetting(item.key, parseFloat(e.target.value))}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="settings-hint">
+                <span className="settings-hint__title">SIGNAL NOTE</span>
+                <span>音量は即時保存され、次回起動時にも同じ設定値が適用されます。</span>
+              </div>
+            </div>
+
+            <div className="settings-column">
+              <div className="settings-panel settings-panel--secondary glow-box bracket-box">
+                <div className="settings-panel__header">
+                  <span>KEY BINDINGS</span>
+                  <span className="settings-panel__tag settings-panel__tag--cyan">STATIC</span>
+                </div>
+                <div className="settings-bind-list">
+                  {binds.map((bind) => (
+                    <div key={bind.action} className="settings-bind-row">
+                      <span>{bind.action}</span>
+                      <span className="settings-bind-key">{bind.key}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="settings-panel settings-panel--danger glow-box bracket-box">
+                <div className="settings-panel__header">
+                  <span>DANGER ZONE</span>
+                  <span className="settings-panel__tag settings-panel__tag--danger">HIGH RISK</span>
+                </div>
+                <p className="settings-danger-copy">保存済み設定、スキン、カスタムコードをすべて初期化します。不具合時の最終手段として使用してください。</p>
+                <button
+                  className="neon-btn neon-btn--red settings-danger-btn"
+                  onClick={() => {
+                    if (window.confirm('すべての設定とカスタムコードをリセットしますか？')) {
+                      localStorage.clear();
+                      window.location.reload();
+                    }
+                  }}
+                >
+                  RESET ALL DATA
+                </button>
+              </div>
+            </div>
+          </section>
+        </main>
       </div>
     </div>
   );

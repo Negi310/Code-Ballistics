@@ -1,4 +1,4 @@
-﻿import type { BulletState } from '../entities/BulletState';
+import type { BulletState, BulletTurretConfig } from '../entities/BulletState';
 import type { ParticleState } from '../entities/ParticleState';
 import {
   createBulletState, resetBulletState,
@@ -18,15 +18,43 @@ export class EntityManager {
     x: number, y: number,
     isPlayerOwned: boolean,
     targetId: string | null,
-    compiledFn: BulletState['compiledFn']
+    compiledFn: BulletState['compiledFn'],
+    variant: number = 0,
+    canEmitChildren: boolean = true,
+    lifeFrames: number | null = null,
+    turretConfig: BulletTurretConfig | null = null,
   ): BulletState {
     const bullet = this.bulletPool.pop();
     if (bullet) {
-      resetBulletState(bullet, x, y, isPlayerOwned, targetId, compiledFn);
+      resetBulletState(
+        bullet,
+        x,
+        y,
+        isPlayerOwned,
+        targetId,
+        compiledFn,
+        variant,
+        canEmitChildren,
+        lifeFrames,
+        turretConfig,
+      );
       state.bullets.push(bullet);
       return bullet;
     }
-    return this.addToState(state.bullets, createBulletState(x, y, isPlayerOwned, targetId, compiledFn));
+    return this.addToState(
+      state.bullets,
+      createBulletState(
+        x,
+        y,
+        isPlayerOwned,
+        targetId,
+        compiledFn,
+        variant,
+        canEmitChildren,
+        lifeFrames,
+        turretConfig,
+      ),
+    );
   }
 
   /** BulletをGameStateから削除してPoolに返却 */
