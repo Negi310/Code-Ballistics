@@ -126,10 +126,10 @@ export const PaintView = ({ selectedId, onBack }: PaintViewProps) => {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', height: 'calc(100% - 56px)', minHeight: 0 }}>
-          <button className="menu-btn menu-btn-purple editor-menu-btn editor-menu-btn--block" onClick={handleStartNewSkin}>
+          <button className="menu-btn menu-btn-purple editor-menu-btn editor-menu-btn--block editor-menu-btn--terminal" onClick={handleStartNewSkin}>
             NEW SKIN
           </button>
-          <button className="menu-btn menu-btn-cyan editor-menu-btn editor-menu-btn--block" onClick={handleDuplicateCurrent}>
+          <button className="menu-btn menu-btn-cyan editor-menu-btn editor-menu-btn--block editor-menu-btn--terminal" onClick={handleDuplicateCurrent}>
             DUPLICATE
           </button>
 
@@ -236,8 +236,8 @@ export const PaintView = ({ selectedId, onBack }: PaintViewProps) => {
           <div className="loadout-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
             <h3 className="section-title pixel-text text-orange" style={{ fontSize: '1.22rem' }}>[ PIXEL MATRIX EDITOR ]</h3>
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button className="menu-btn menu-btn-purple editor-menu-btn" onClick={handleReset}>RESET</button>
-              <button className="menu-btn menu-btn-green editor-menu-btn" onClick={handleSave}>SAVE SKIN</button>
+              <button className="menu-btn menu-btn-purple editor-menu-btn editor-menu-btn--terminal" onClick={handleReset}>RESET</button>
+              <button className="menu-btn menu-btn-green editor-menu-btn editor-menu-btn--terminal" onClick={handleSave}>SAVE SKIN</button>
             </div>
           </div>
 
@@ -280,7 +280,7 @@ export const PaintView = ({ selectedId, onBack }: PaintViewProps) => {
                 />
               </div>
 
-              <button className="menu-btn menu-btn-cyan editor-menu-btn" style={{ fontSize: '0.9rem', padding: '0.42rem 0.55rem' }} onClick={handleSaveColor}>
+              <button className="menu-btn menu-btn-cyan editor-menu-btn editor-menu-btn--terminal" style={{ fontSize: '0.9rem', padding: '0.42rem 0.55rem' }} onClick={handleSaveColor}>
                 SAVE COLOR
               </button>
             </div>

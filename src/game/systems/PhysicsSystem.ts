@@ -6,6 +6,7 @@ import type { ResourceBoxState } from '../entities/ResourceBoxState';
 import type { ResourceState } from '../entities/ResourceState';
 
 export class PhysicsSystem {
+  private static readonly BULLET_TRAIL_MAX_POINTS = 7;
   private grid = new SpatialHashGrid(80);
   private eventBus: EventBus;
 
@@ -27,16 +28,21 @@ export class PhysicsSystem {
     }
     for (const box of state.resourceBoxes) {
       box.x += box.vx;
-      if (box.x < 0) box.x = world.w;
-      if (box.x > world.w) box.x = 0;
+      const halfWidth = box.width / 2;
+      const movedOutLeft = box.vx < 0 && box.x < -halfWidth;
+      const movedOutRight = box.vx > 0 && box.x > world.w + halfWidth;
+      if (movedOutLeft || movedOutRight) {
+        toDestroyBoxes.push(box);
+      }
     }
     for (const res of state.resources) {
       res.y += res.vy;
       res.rotation += 0.05;
     }
 
-    // --- 弾の移動 ---
+    // --- 弾の移動 --- 
     for (const bullet of state.bullets) {
+      this.pushTrailPoint(bullet);
       bullet.x += bullet.vx;
       bullet.y += bullet.vy;
     }
@@ -50,6 +56,11 @@ export class PhysicsSystem {
 
     // --- 弾の衝突判定 ---
     for (const bullet of state.bullets) {
+      if (bullet.lifeFrames !== null && bullet.frameCount >= bullet.lifeFrames) {
+        toDestroyBullets.push(bullet);
+        continue;
+      }
+
       if (bullet.y < 0 || bullet.y > world.h) {
         toDestroyBullets.push(bullet);
         continue;
@@ -110,6 +121,24 @@ export class PhysicsSystem {
     const dx = a.x - b.x;
     const dy = a.y - b.y;
     return Math.sqrt(dx * dx + dy * dy) < (a.width / 2 + b.width / 2);
+  }
+
+  private pushTrailPoint(bullet: BulletState): void {
+    const points = bullet.trailPoints;
+    const lastPoint = points[points.length - 1];
+    if (!lastPoint) {
+      points.push({ x: bullet.x, y: bullet.y });
+      return;
+    }
+
+    const dx = bullet.x - lastPoint.x;
+    const dy = bullet.y - lastPoint.y;
+    if (dx * dx + dy * dy < 4) return;
+
+    points.push({ x: bullet.x, y: bullet.y });
+    if (points.length > PhysicsSystem.BULLET_TRAIL_MAX_POINTS) {
+      points.shift();
+    }
   }
 }
 

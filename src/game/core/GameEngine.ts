@@ -30,17 +30,28 @@ export interface GameStateSnapshot {
   enemyHp: number;
   playerCharge: number;
   playerCost: number;
+  playerSlotCosts: number[];
   selectedSlot: number;
   unlockedSlots: number;
+  enemyCharge: number;
+  enemyCost: number;
+  enemySlotCosts: number[];
+  enemySelectedSlot: number;
+  enemyUnlockedSlots: number;
   compression: number;
 }
 
 
 
 export class GameEngine {
-  private readonly WORLD_WIDTH = 800;
+  private readonly WORLD_WIDTH = 1040;
   private readonly WORLD_HEIGHT = 1000;
   private readonly FIXED_TIME_STEP = 1000 / 60;
+  private readonly RESOURCE_BOX_TARGET_COUNT = 3;
+  private readonly RESOURCE_BOX_SPAWN_Y_JITTER = 110;
+  private readonly RESOURCE_BOX_SPEED_MIN = 0.7;
+  private readonly RESOURCE_BOX_SPEED_MAX = 1.05;
+  private readonly RESOURCE_DROP_SPEED = 2.15;
 
   private eventBus: EventBus;
   private state: GameState;
@@ -96,8 +107,7 @@ export class GameEngine {
     );
 
     // 最初のリソースボックスを生成
-    const box = createResourceBoxState(0, this.WORLD_HEIGHT / 2, 2);
-    this.state.resourceBoxes.push(box);
+    this.ensureResourceBoxes();
 
     // Renderer 初期化
     await this.renderer.init(container, this.WORLD_WIDTH, this.WORLD_HEIGHT, this.eventBus, this.entityManager);
@@ -275,22 +285,23 @@ export class GameEngine {
     }
     for (const box of toDestroy.boxes) {
       this.renderer.removeSprite(box.id);
-      const isPlayerTarget = box.lastHitByPlayer ?? true;
-      const vy = isPlayerTarget ? 4 : -4;
       const idx = state.resourceBoxes.indexOf(box);
       if (idx !== -1) state.resourceBoxes.splice(idx, 1);
-      const res = createResourceState(box.x, box.y, vy, isPlayerTarget);
-      state.resources.push(res);
-      this.entityManager.spawnExplosion(state, box.x, box.y, 0xeab308, 15);
-      // 次のボックスを生成
-      const newBox = createResourceBoxState(0, state.worldHeight / 2, 2);
-      state.resourceBoxes.push(newBox);
+      if (box.hp <= 0) {
+        const isPlayerTarget = box.lastHitByPlayer ?? true;
+        const vy = isPlayerTarget ? this.RESOURCE_DROP_SPEED : -this.RESOURCE_DROP_SPEED;
+        const res = createResourceState(box.x, box.y, vy, isPlayerTarget);
+        state.resources.push(res);
+        this.entityManager.spawnExplosion(state, box.x, box.y, 0xeab308, 15);
+      }
     }
     for (const res of toDestroy.resources) {
       this.renderer.removeSprite(res.id);
       const idx = state.resources.indexOf(res);
       if (idx !== -1) state.resources.splice(idx, 1);
     }
+
+    this.ensureResourceBoxes();
 
     // 4. 敵AI（オフラインのみ）
     if (!state.room) {
@@ -331,8 +342,14 @@ export class GameEngine {
       enemyHp: state.enemyShip.hp,
       playerCharge: state.playerShip.charge,
       playerCost: state.playerCosts[state.playerShip.selectedSlot],
+      playerSlotCosts: [...state.playerCosts],
       selectedSlot: state.playerShip.selectedSlot,
       unlockedSlots: state.playerShip.unlockedSlots,
+      enemyCharge: state.enemyShip.charge,
+      enemyCost: state.enemyCosts[state.enemyShip.selectedSlot] ?? 0,
+      enemySlotCosts: [...state.enemyCosts],
+      enemySelectedSlot: state.enemyShip.selectedSlot,
+      enemyUnlockedSlots: state.enemyUnlockedSlots,
       compression: state.compressionFactor,
     });
   }
@@ -347,7 +364,7 @@ export class GameEngine {
     const s = this.state;
     if (s.enemyShip.vx === 0) s.enemyShip.vx = s.enemyShip.speed;
     if (s.enemyShip.x <= 100) s.enemyShip.vx = s.enemyShip.speed;
-    if (s.enemyShip.x >= this.WORLD_WIDTH - 100) s.enemyShip.vx = -s.enemyShip.speed;
+    if (s.enemyShip.x >= s.worldWidth - 100) s.enemyShip.vx = -s.enemyShip.speed;
 
     // 敵のチャージが溜まっていない、かつ一定間隔で発射
     if (s.enemyShip.charge <= 0 && s.tick % Math.floor(120 / s.enemyUnlockedSlots) === 0) {
@@ -359,6 +376,7 @@ export class GameEngine {
 
   private fireEnemyBullet(slot: number): void {
     const s = this.state;
+    s.enemyShip.selectedSlot = slot;
     
     // コスト計算とチャージ設定
     const cost = s.enemyCosts[slot] ?? 0;
@@ -379,6 +397,21 @@ export class GameEngine {
     this.eventBus.emit('BULLET_FIRED', { bulletId: bullet.id, isPlayerOwned: false });
   }
 
+  private ensureResourceBoxes(): void {
+    while (this.state.resourceBoxes.length < this.RESOURCE_BOX_TARGET_COUNT) {
+      this.state.resourceBoxes.push(this.createRandomResourceBox());
+    }
+  }
+
+  private createRandomResourceBox() {
+    const spawnFromLeft = Math.random() < 0.5;
+    const speed = this.RESOURCE_BOX_SPEED_MIN + Math.random() * (this.RESOURCE_BOX_SPEED_MAX - this.RESOURCE_BOX_SPEED_MIN);
+    const x = spawnFromLeft ? -32 : this.WORLD_WIDTH + 32;
+    const y = this.WORLD_HEIGHT / 2 + (Math.random() * 2 - 1) * this.RESOURCE_BOX_SPAWN_Y_JITTER;
+    const vx = spawnFromLeft ? speed : -speed;
+    return createResourceBoxState(x, y, vx);
+  }
+
   private setupEventListeners(): void {
     this.eventBus.on('RESOURCE_COLLECTED', (payload) => {
       if (payload.isPlayerTarget) {
@@ -389,6 +422,7 @@ export class GameEngine {
       } else {
         if (this.state.enemyUnlockedSlots < 3) {
           this.state.enemyUnlockedSlots++;
+          this.state.enemyShip.unlockedSlots = this.state.enemyUnlockedSlots;
           this.eventBus.emit('SLOT_UNLOCKED', { slot: this.state.enemyUnlockedSlots - 1, isPlayer: false });
         }
       }

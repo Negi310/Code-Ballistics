@@ -161,7 +161,7 @@ export const DashboardView = ({
         <div className="loadout-section glow-box bracket-box orange-brackets" style={{ minHeight: 0 }}>
           <div className="loadout-header" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-              <h3 className="section-title pixel-text text-orange" style={{ fontSize: '1.5rem' }}>
+              <h3 className="section-title pixel-text text-orange" style={{ fontSize: '1.28rem' }}>
                 [ TACTICAL LOADOUT: BALLISTICS ]
               </h3>
               <div style={{ display: 'flex', gap: '10px' }}>
@@ -237,7 +237,7 @@ export const DashboardView = ({
         </div>
       </section>
 
-      <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={selectedChar.allowedAPIs} />
+      <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={selectedChar.allowedAPIs} characterName={selectedChar.name} />
     </div>
   );
 };

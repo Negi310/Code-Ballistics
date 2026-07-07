@@ -137,10 +137,10 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', height: 'calc(100% - 56px)', minHeight: 0 }}>
-          <button className="menu-btn menu-btn-cyan editor-menu-btn editor-menu-btn--block" onClick={handleCreateNew}>
+          <button className="menu-btn menu-btn-cyan editor-menu-btn editor-menu-btn--block editor-menu-btn--terminal" onClick={handleCreateNew}>
             NEW CODE
           </button>
-          <button className="menu-btn menu-btn-purple editor-menu-btn editor-menu-btn--block" onClick={() => setIsDocsOpen(true)}>
+          <button className="menu-btn menu-btn-purple editor-menu-btn editor-menu-btn--block editor-menu-btn--terminal" onClick={() => setIsDocsOpen(true)}>
             API REFERENCE
           </button>
 
@@ -163,7 +163,7 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
                   <p className="slot-desc" style={{ fontSize: '0.72rem' }}>{preset.description}</p>
                 </div>
                 <button
-                  className="menu-btn menu-btn-green editor-menu-btn"
+                  className="menu-btn menu-btn-green editor-menu-btn editor-menu-btn--terminal"
                   style={{ fontSize: '0.9rem', padding: '0.3rem 0.6rem', alignSelf: 'center', marginRight: '8px' }}
                   onClick={(e) => { e.stopPropagation(); handleClonePreset(preset); }}
                 >
@@ -294,7 +294,7 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
               <div className="pixel-text text-cyan" style={{ fontSize: '0.9rem' }}>
                 {compileError ? 'SYNTAX FAULT DETECTED' : 'DRAG PRESET OR CUSTOM CODE INTO ANY SLOT TO LINK IT.'}
               </div>
-              <button className="menu-btn menu-btn-green editor-menu-btn" onClick={handleSaveCode}>
+              <button className="menu-btn menu-btn-green editor-menu-btn editor-menu-btn--terminal" onClick={handleSaveCode}>
                 {editingId ? 'UPDATE CODE' : 'SAVE CODE'}
               </button>
             </div>
@@ -308,7 +308,7 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
         </div>
       </section>
 
-      <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={char.allowedAPIs} />
+      <ApiDocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} allowedAPIs={char.allowedAPIs} characterName={char.name} />
     </div>
   );
 };

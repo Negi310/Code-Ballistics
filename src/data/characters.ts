@@ -25,30 +25,53 @@ export interface Character {
   defaultBullets: BulletPreset[];
 }
 
-// Placeholder characters — API lists will be finalized when bullet code system is designed
+export const COMMON_ALLOWED_APIS = [
+  'Math',
+  'setVelocity',
+  'emitBullet',
+  'deployTurret',
+  'getEnemyX',
+  'getEnemyY',
+  'getX',
+  'getY',
+  'getTime',
+  'getVariant',
+  'sin',
+  'cos',
+  'abs',
+  'tan',
+  'atan2',
+  'sqrt',
+  'random',
+] as const;
+
 export const characters: Character[] = [
   {
     id: 'striker',
     name: 'Striker',
-    description: '高速直進弾に特化。シンプルかつ強力。',
+    description: 'シンプルで扱いやすい標準機。共通 API だけで素直な弾道を組みやすい。',
     color: 0x00e5ff,
     shape: 'triangle',
-    allowedAPIs: ['Math', 'setVelocity', 'getEnemyX', 'getEnemyY', 'getX', 'getY', 'getTime', 'sin', 'cos', 'abs', 'tan', 'atan2', 'sqrt', 'random'],
+    allowedAPIs: [...COMMON_ALLOWED_APIS],
     defaultBullets: [
-      { name: 'Straight', code: 'setVelocity(0, -10);', description: '超高速直進弾' },
-      { name: 'Twin', code: 'setVelocity(-1, -8); /* Twin Side A */ setVelocity(1, -8); /* Twin Side B */', description: '2連直進弾' },
-      { name: 'Homing', code: 'var ex=getEnemyX();var dx=ex-getX();setVelocity(dx*0.05,-5);', description: '追尾弾' },
+      { name: 'Straight', code: 'setVelocity(0, -10);', description: '高速の直進弾' },
+      {
+        name: 'Twin',
+        code: 'if (getTime() === 0 && getVariant() === 0) { emitBullet(-4, -8, 1); emitBullet(4, -8, 2); }\nif (getVariant() === 1) setVelocity(-4, -8);\nif (getVariant() === 2) setVelocity(4, -8);\nif (getVariant() === 0) setVelocity(0, -8);',
+        description: '左右へ分かれるフォーク弾',
+      },
+      { name: 'Homing', code: 'var ex=getEnemyX();var dx=ex-getX();setVelocity(dx*0.05,-5);', description: '簡易追尾弾' },
     ],
   },
   {
     id: 'phantom',
     name: 'Phantom',
-    description: 'トリッキーな軌道で敵を翻弄。',
+    description: 'トリッキーな軌道が得意な機体。波形やうねりで相手の回避を崩せる。',
     color: 0x8b5cf6,
     shape: 'diamond',
-    allowedAPIs: ['Math', 'setVelocity', 'getEnemyX', 'getEnemyY', 'getX', 'getY', 'getTime', 'sin', 'cos', 'abs', 'tan', 'atan2', 'sqrt', 'random'],
+    allowedAPIs: [...COMMON_ALLOWED_APIS],
     defaultBullets: [
-      { name: 'Wave', code: 'var t=getTime();setVelocity(sin(t*3)*4,-5);', description: '波動弾' },
+      { name: 'Wave', code: 'var t=getTime();setVelocity(sin(t*3)*4,-5);', description: '波打つ弾道' },
       { name: 'Spiral', code: 'var t=getTime();setVelocity(cos(t*2)*3,sin(t*2)*3-4);', description: '螺旋弾' },
       { name: 'Zigzag', code: 'var t=getTime();setVelocity(((t%20)<10?4:-4),-5);', description: 'ジグザグ弾' },
     ],
@@ -56,18 +79,30 @@ export const characters: Character[] = [
   {
     id: 'fortress',
     name: 'Fortress',
-    description: '重厚な弾幕で制圧する要塞型。',
+    description: '耐久と火力に寄せた重装機。追加ダメージ API と据え置きタレットで圧力をかける。',
     color: 0xf59e0b,
     shape: 'hexagon',
-    allowedAPIs: ['Math', 'setVelocity', 'getEnemyX', 'getEnemyY', 'getX', 'getY', 'getTime', 'sin', 'cos', 'abs', 'tan', 'atan2', 'sqrt', 'random', 'getDamage', 'setDamage'],
+    allowedAPIs: [...COMMON_ALLOWED_APIS, 'getDamage', 'setDamage'],
     defaultBullets: [
       { name: 'Heavy', code: 'setDamage(25);setVelocity(0,-3);', description: '高威力低速弾' },
-      { name: 'Barrage', code: 'setVelocity((Math.random()-0.5)*8,-4);', description: '弾幕' },
-      { name: 'Seeker', code: 'var ex=getEnemyX();var dx=ex-getX();setDamage(15);setVelocity(dx*0.08,-4);', description: '重追尾弾' },
+      {
+        name: 'Turret',
+        code: 'if (getTime() === 0 && getVariant() === 0) deployTurret(18, 120, 0, -8, 1, 14);\nif (getVariant() === 0) setVelocity(0, -2);\nif (getVariant() === 1) setVelocity(0, 0);',
+        description: '一定間隔で撃つ設置タレット',
+      },
+      { name: 'Seeker', code: 'var ex=getEnemyX();var dx=ex-getX();setDamage(15);setVelocity(dx*0.08,-4);', description: '誘導強化弾' },
     ],
   },
 ];
 
 export const getCharacterById = (id: string): Character | undefined => {
-  return characters.find(c => c.id === id);
+  return characters.find((c) => c.id === id);
+};
+
+export const getCharacterApiGroups = (allowedAPIs: string[]) => {
+  const common = COMMON_ALLOWED_APIS.filter((api) => allowedAPIs.includes(api));
+  const specific = allowedAPIs.filter(
+    (api) => !COMMON_ALLOWED_APIS.includes(api as (typeof COMMON_ALLOWED_APIS)[number]),
+  );
+  return { common, specific };
 };

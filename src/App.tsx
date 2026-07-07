@@ -20,6 +20,7 @@ const ScreenRouter = () => {
       currentScreen === 'charSelect' ||
       currentScreen === 'editor' ||
       currentScreen === 'settings' ||
+      currentScreen === 'battle' ||
       currentScreen === 'pixiMock';
     if (isCrtActive) {
       document.body.classList.add('crt-active');
