@@ -20,6 +20,7 @@ const ScreenRouter = () => {
       currentScreen === 'charSelect' ||
       currentScreen === 'editor' ||
       currentScreen === 'settings' ||
+      currentScreen === 'shop' ||
       currentScreen === 'battle' ||
       currentScreen === 'pixiMock';
     if (isCrtActive) {

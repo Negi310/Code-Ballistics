@@ -49,9 +49,16 @@ export class GameEngine {
   private readonly FIXED_TIME_STEP = 1000 / 60;
   private readonly RESOURCE_BOX_TARGET_COUNT = 3;
   private readonly RESOURCE_BOX_SPAWN_Y_JITTER = 110;
-  private readonly RESOURCE_BOX_SPEED_MIN = 0.7;
-  private readonly RESOURCE_BOX_SPEED_MAX = 1.05;
+  private readonly RESOURCE_BOX_SPEED_MIN = 0.55;
+  private readonly RESOURCE_BOX_SPEED_MAX = 1.65;
   private readonly RESOURCE_DROP_SPEED = 2.15;
+  private readonly RESOURCE_BOX_PROFILES = [
+    { hp: 10, durabilityLevel: 1, label: 'RAM' },
+    { hp: 20, durabilityLevel: 2, label: 'CACHE' },
+    { hp: 30, durabilityLevel: 3, label: 'BUS' },
+    { hp: 40, durabilityLevel: 4, label: 'NODE' },
+    { hp: 40, durabilityLevel: 4, label: 'CORE' },
+  ] as const;
 
   private eventBus: EventBus;
   private state: GameState;
@@ -302,6 +309,7 @@ export class GameEngine {
     }
 
     this.ensureResourceBoxes();
+    this.updateResourceBoxHitAnimation();
 
     // 4. 敵AI（オフラインのみ）
     if (!state.room) {
@@ -403,13 +411,31 @@ export class GameEngine {
     }
   }
 
+  private updateResourceBoxHitAnimation(): void {
+    for (const box of this.state.resourceBoxes) {
+      if (box.hitOffsetY === 0 && box.hitVelocityY === 0) continue;
+
+      box.hitOffsetY += box.hitVelocityY;
+      box.hitVelocityY += 0.65;
+
+      if (box.hitOffsetY >= 0) {
+        box.hitOffsetY = 0;
+        box.hitVelocityY = 0;
+      }
+    }
+  }
+
   private createRandomResourceBox() {
     const spawnFromLeft = Math.random() < 0.5;
     const speed = this.RESOURCE_BOX_SPEED_MIN + Math.random() * (this.RESOURCE_BOX_SPEED_MAX - this.RESOURCE_BOX_SPEED_MIN);
+    const activeLevels = new Set(this.state.resourceBoxes.map((box) => box.durabilityLevel));
+    const availableProfiles = this.RESOURCE_BOX_PROFILES.filter((profile) => !activeLevels.has(profile.durabilityLevel));
+    const profilePool = availableProfiles.length > 0 ? availableProfiles : this.RESOURCE_BOX_PROFILES;
+    const profile = profilePool[Math.floor(Math.random() * profilePool.length)];
     const x = spawnFromLeft ? -32 : this.WORLD_WIDTH + 32;
     const y = this.WORLD_HEIGHT / 2 + (Math.random() * 2 - 1) * this.RESOURCE_BOX_SPAWN_Y_JITTER;
     const vx = spawnFromLeft ? speed : -speed;
-    return createResourceBoxState(x, y, vx);
+    return createResourceBoxState(x, y, vx, profile.hp, profile.durabilityLevel, profile.label);
   }
 
   private setupEventListeners(): void {

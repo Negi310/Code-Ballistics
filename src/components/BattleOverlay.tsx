@@ -287,25 +287,27 @@ const CircularHud = ({
               {renderIcon(layout.slotIndex, fillColor, ready || active, !unlocked)}
               <text
                 x={reqPos.x - iconPos.x}
-                y={reqPos.y - iconPos.y}
+                y={reqPos.y - iconPos.y + 4}
                 textAnchor="middle"
                 className={`battle-wheel__req ${unlocked ? 'battle-wheel__req--ready' : ''}`}
                 fill={unlocked ? palette.accentStrong : 'rgba(255,255,255,0.34)'}
               >
                 REQ {layout.required.toString().padStart(2, '0')}
               </text>
-              {Array.from({ length: Math.max(layout.required, 1) }).map((_, reqIndex) => (
-                <rect
-                  key={reqIndex}
-                  x={(pipPos.x - iconPos.x) - ((Math.max(layout.required, 1) - 1) * 5.5) + reqIndex * 11 - 4}
-                  y={pipPos.y - iconPos.y}
-                  width="8"
-                  height="5"
-                  rx="0.4"
-                  fill={unlocked ? fillColor : 'rgba(255,255,255,0.14)'}
-                  opacity={unlocked ? 0.9 : 0.45}
-                />
-              ))}
+              <g transform={`translate(${pipPos.x - iconPos.x} ${pipPos.y - iconPos.y})`}>
+                {Array.from({ length: Math.max(layout.required, 1) }).map((_, reqIndex) => (
+                  <rect
+                    key={reqIndex}
+                    x={reqIndex * 8 - ((Math.max(layout.required, 1) - 1) * 4) - 3.5}
+                    y="-2.5"
+                    width="7"
+                    height="5"
+                    rx="0.4"
+                    fill={unlocked ? fillColor : 'rgba(255,255,255,0.14)'}
+                    opacity={unlocked ? 0.92 : 0.45}
+                  />
+                ))}
+              </g>
             </g>
           );
         })}

@@ -15,7 +15,7 @@ export type GameEventType =
 
 export interface GameEventPayloads {
   BULLET_FIRED: { bulletId: string; isPlayerOwned: boolean };
-  ENTITY_HIT: { bulletId: string; targetId: string; damage: number };
+  ENTITY_HIT: { bulletId: string; targetId: string; damage: number; x: number; y: number; color: number; isPlayerImpact: boolean };
   ENTITY_DESTROYED: { entityId: string; x: number; y: number; color: number; isPlayer: boolean };
   RESOURCE_COLLECTED: { entityId: string; isPlayerTarget: boolean };
   SLOT_UNLOCKED: { slot: number; isPlayer: boolean };

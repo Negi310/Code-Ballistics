@@ -74,14 +74,14 @@ export class PhysicsSystem {
 
         if (bullet.isPlayerOwned && target.id === state.enemyShip.id) {
           state.enemyShip.hp = 0;
-          this.eventBus.emit('ENTITY_HIT', { bulletId: bullet.id, targetId: target.id, damage: bullet.damage });
+          this.eventBus.emit('ENTITY_HIT', { bulletId: bullet.id, targetId: target.id, damage: bullet.damage, x: bullet.x, y: bullet.y, color: 0xff5a6b, isPlayerImpact: false });
           this.eventBus.emit('ENTITY_DESTROYED', { entityId: target.id, x: bullet.x, y: bullet.y, color: 0xf43f5e, isPlayer: false });
           hit = true;
           break;
         }
         if (!bullet.isPlayerOwned && target.id === state.playerShip.id) {
           state.playerShip.hp = 0;
-          this.eventBus.emit('ENTITY_HIT', { bulletId: bullet.id, targetId: target.id, damage: bullet.damage });
+          this.eventBus.emit('ENTITY_HIT', { bulletId: bullet.id, targetId: target.id, damage: bullet.damage, x: bullet.x, y: bullet.y, color: 0x22d3ee, isPlayerImpact: true });
           this.eventBus.emit('ENTITY_DESTROYED', { entityId: target.id, x: bullet.x, y: bullet.y, color: 0x10b981, isPlayer: true });
           hit = true;
           break;
@@ -90,7 +90,17 @@ export class PhysicsSystem {
           const box = target as ResourceBoxState;
           box.hp -= bullet.damage;
           box.lastHitByPlayer = bullet.isPlayerOwned;
-          this.eventBus.emit('ENTITY_HIT', { bulletId: bullet.id, targetId: box.id, damage: bullet.damage });
+          box.hitOffsetY = Math.min(box.hitOffsetY, 0);
+          box.hitVelocityY = -3.3;
+          this.eventBus.emit('ENTITY_HIT', {
+            bulletId: bullet.id,
+            targetId: box.id,
+            damage: bullet.damage,
+            x: bullet.x,
+            y: bullet.y,
+            color: bullet.isPlayerOwned ? 0xffc72c : 0xf15bff,
+            isPlayerImpact: bullet.isPlayerOwned,
+          });
           if (box.hp <= 0) {
             toDestroyBoxes.push(box);
             this.eventBus.emit('ENTITY_DESTROYED', { entityId: box.id, x: box.x, y: box.y, color: 0xeab308, isPlayer: false });
