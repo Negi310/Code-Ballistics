@@ -32,10 +32,13 @@ const statRows = [
 ] as const;
 
 const ShopScreen = () => {
-  const { goBack } = useNavigation();
+  const { goBack, navigate } = useNavigation();
   const [tab, setTab] = useState<'buy' | 'sell'>('buy');
   const [filter, setFilter] = useState<'all' | 'skin' | 'bullet'>('all');
   const [selectedItemId, setSelectedItemId] = useState<string>(mockItems[0]?.id ?? '');
+  const iconBtnStyle = { display: 'flex', flexDirection: 'column', alignItems: 'center', background: 'none', border: 'none', color: 'var(--neon-green)', cursor: 'pointer', transition: 'all 0.2s', opacity: 0.8 } as React.CSSProperties;
+  const svgStyle = { width: 24, height: 24 } as React.CSSProperties;
+  const iconLabelStyle = { fontSize: '0.6rem', marginTop: '4px', textTransform: 'uppercase' } as React.CSSProperties;
 
   const filteredItems = useMemo(
     () => mockItems.filter((item) => filter === 'all' || item.type === filter),
@@ -53,29 +56,52 @@ const ShopScreen = () => {
       <div className="app-container app-container--bloom shop-shell">
         <header className="top-frame shop-header">
           <div className="shop-header__left">
-            <div className="frame-label neon-text shop-header__path">SYS_TERMINAL: //ROOT/MENU/BLACK_MARKET</div>
+            <div className="frame-label neon-text shop-header__path">SYS_TERMINAL: //ROOT/MENU/SHOP</div>
             <button className="back-btn menu-btn menu-btn-amber shop-back-btn" onClick={goBack}>
               ESC ABORT
             </button>
           </div>
 
-          <div className="shop-header__center">
-            <div className="shop-header__title">BLACK MARKET EXCHANGE</div>
-            <div className="shop-header__subtitle">SCRIPT PACKS / HULL SKINS / TACTICAL MODULES</div>
-          </div>
-
-          <div className="shop-header__ticker">
-            {statRows.map(([label, value]) => (
-              <div key={label} className="shop-header__ticker-row">
-                <span>{label}</span>
-                <span>{value}</span>
-              </div>
-            ))}
+          <div className="sys-icons shop-header__icons">
+            <button className="icon-btn" style={iconBtnStyle}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span className="icon-label" style={iconLabelStyle}>Account</span>
+            </button>
+            <button className="icon-btn" style={iconBtnStyle} onClick={() => navigate('settings')}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              <span className="icon-label" style={iconLabelStyle}>Settings</span>
+            </button>
+            <button className="icon-btn" style={iconBtnStyle} onClick={goBack}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                <line x1="12" y1="2" x2="12" y2="12" />
+              </svg>
+              <span className="icon-label" style={iconLabelStyle}>Exit</span>
+            </button>
           </div>
         </header>
 
         <main className="shop-layout">
           <aside className="shop-sidebar glow-box bracket-box">
+            <section className="shop-hero glow-box bracket-box">
+              <div className="shop-header__title">TACTICAL EXCHANGE</div>
+              <div className="shop-header__subtitle">CURATED SKINS / SCRIPT PACKS / LOCAL MARKET FEED</div>
+              <div className="shop-header__ticker shop-header__ticker--inline">
+                {statRows.map(([label, value]) => (
+                  <div key={label} className="shop-header__ticker-row">
+                    <span>{label}</span>
+                    <span>{value}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
             <section className="shop-balance">
               <div className="shop-balance__label">CREDIT BUFFER</div>
               <div className="shop-balance__value">2,450 CC</div>

@@ -136,6 +136,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
 
   return (
     <div
+      className="api-docs-shell"
       style={{
         position: 'absolute',
         inset: 0,
@@ -143,94 +144,65 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
         background: 'rgba(1, 5, 10, 0.82)',
         backdropFilter: 'blur(6px)',
         display: 'flex',
-        alignItems: 'stretch',
+        alignItems: 'center',
         justifyContent: 'center',
         padding: '22px',
       }}
     >
       <div
-        className="panel-right glow-box bracket-box"
+        className="panel-right glow-box bracket-box api-docs-frame"
         style={{
           width: 'min(1120px, 100%)',
-          height: '100%',
-          maxHeight: '100%',
+          height: 'min(780px, 100%)',
           display: 'grid',
           gridTemplateRows: 'auto 1fr',
           gap: '14px',
           overflow: 'hidden',
         }}
       >
-        <div className="mech-details-section glow-box bracket-box" style={{ minHeight: 'unset', flexShrink: 0 }}>
-          <div className="visual-display" style={{ flexBasis: '220px' }}>
-            <div className="mech-viewport bracket-box">
-              <div className="hud-overlay hud-tl hud-overlay--compact">REFERENCE NODE<br />LINKED</div>
-              <div className="pixel-text text-green" style={{ fontSize: '3.2rem', letterSpacing: '0.08em' }}>
-                API
-              </div>
-              <div className="hud-overlay hud-br hud-overlay--compact" style={{ color: 'var(--orange-neon)' }}>
-                [ {allowedAPIs.length} METHODS ]
-              </div>
-            </div>
-            <button className="menu-btn menu-btn-amber editor-menu-btn editor-menu-btn--block" onClick={onClose}>
-              CLOSE
-            </button>
-          </div>
-
-          <div className="data-display">
+        <div className="mech-details-section glow-box bracket-box api-docs-overview" style={{ minHeight: 'unset', flexShrink: 0 }}>
+          <div className="data-display" style={{ width: '100%' }}>
             <div className="data-header">
               <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="frame-label neon-text" style={{ marginBottom: '0.5rem' }}>SYS_TERMINAL: //ROOT/API_REFERENCE</div>
                 <h3 className="mech-name-lrg pixel-text text-green">API REFERENCE</h3>
                 <div className="mech-type-tag" style={{ display: 'inline-block' }}>
                   {characterName ? `UNIT: ${characterName}` : 'EDITOR KNOWLEDGE MATRIX'}
                 </div>
               </div>
-              <div className="pixel-text text-orange" style={{ fontSize: '1rem', whiteSpace: 'nowrap' }}>[ LIVE DOCS ]</div>
+              <button className="menu-btn menu-btn-amber editor-menu-btn" onClick={onClose}>
+                CLOSE
+              </button>
             </div>
             <p className="mech-desc">
-              使える API を「全機体共通」と「機体固有」に分けて表示しています。タレット系の配置は
-              `deployTurret`、分岐弾は `emitBullet`、分岐先の制御は `getVariant` が中心です。
+              使える API を「全機体共通」と「機体固有」に分けて整理しています。弾の派生は `emitBullet`、設置物は `deployTurret`、
+              分岐制御は `getVariant` が軸です。
             </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {groupedApis.map((group) => (
-                <div key={group.label} className="api-section">
-                  <h4 className="api-title" style={{ marginBottom: '10px' }}>[ {group.label} ]</h4>
-                  <ul className="api-list" style={{ flexWrap: 'wrap', height: 'auto', rowGap: '6px' }}>
-                    {group.items.map((api) => (
-                      <li key={`${group.label}-${api}`}>{api}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '14px', minHeight: 0 }}>
-          <aside className="panel-left glow-box bracket-box" style={{ minHeight: 0, overflow: 'hidden' }}>
-            <h3 className="panel-title pixel-text text-green" style={{ marginTop: 0 }}>[ INDEX ]</h3>
-            <div className="api-section" style={{ height: 'calc(100% - 54px)', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div className="api-docs-grid" style={{ display: 'grid', gridTemplateColumns: '300px minmax(0, 1fr)', gap: '14px', minHeight: 0 }}>
+          <aside className="panel-left glow-box bracket-box api-docs-groups" style={{ minHeight: 0, overflow: 'hidden' }}>
+            <h3 className="panel-title pixel-text text-green" style={{ marginTop: 0 }}>[ AVAILABLE METHODS ]</h3>
+            <div className="api-section" style={{ height: 'calc(100% - 54px)', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {groupedApis.map((group) => (
-                <React.Fragment key={`index-${group.label}`}>
-                  <div className="pixel-text text-orange" style={{ fontSize: '0.88rem', letterSpacing: '0.12em', marginTop: '4px' }}>
+                <div key={`group-${group.label}`} className="api-docs-group">
+                  <div className="pixel-text text-orange" style={{ fontSize: '0.88rem', letterSpacing: '0.12em', marginTop: '4px', marginBottom: '8px' }}>
                     {group.label}
                   </div>
-                  {group.items.map((api) => (
-                    <div key={`${group.label}-${api}`} className="slot-row" style={{ minHeight: '70px' }}>
-                      <div className="slot-num-area" style={{ width: '36px' }}>
-                        <span className="slot-num" style={{ fontSize: '0.95rem' }}>{api.slice(0, 2).toUpperCase()}</span>
+                  <div className="api-list" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', height: 'auto' }}>
+                    {group.items.map((api) => (
+                      <div key={`${group.label}-${api}`} className="mech-type-tag api-docs-chip">
+                        {api}
                       </div>
-                      <div className="slot-info-area" style={{ padding: '8px 10px' }}>
-                        <span className="slot-tag pixel-text tag-preset">{group.label}</span>
-                        <h4 className="slot-name" style={{ fontSize: '0.98rem' }}>{api}</h4>
-                      </div>
-                    </div>
-                  ))}
-                </React.Fragment>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           </aside>
 
-          <section className="loadout-section glow-box bracket-box orange-brackets" style={{ minHeight: 0 }}>
+          <section className="loadout-section glow-box bracket-box orange-brackets api-docs-dossiers" style={{ minHeight: 0 }}>
             <div className="loadout-header" style={{ marginBottom: '10px' }}>
               <h3 className="section-title pixel-text text-orange" style={{ fontSize: '1.4rem' }}>[ METHOD DOSSIERS ]</h3>
             </div>

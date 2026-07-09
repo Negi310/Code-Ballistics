@@ -192,32 +192,104 @@ export class SpriteManager {
       this.app.stage.addChild(g);
     }
     g.clear();
-    const remainingHits = Math.max(1, Math.ceil(box.hp / 10));
+    const hpRatio = Math.max(0, Math.min(1, box.hp / Math.max(1, box.maxHp)));
     const halfW = box.width / 2;
     const halfH = box.height / 2;
-    g.roundRect(-halfW, -halfH, box.width, box.height, 2).fill(0x161009).stroke({ color: 0xeab308, width: 2 });
+    const paletteByLevel = [
+      { border: 0x22d3ee, inner: 0x0c1820, glow: 0x78ecff, socket: 0x9be7ff },
+      { border: 0x10b981, inner: 0x0c1915, glow: 0x7ddc9a, socket: 0x8cff63 },
+      { border: 0xf97316, inner: 0x1c130c, glow: 0xffb066, socket: 0xffcf6a },
+      { border: 0xd946ef, inner: 0x1b0f21, glow: 0xf0a6ff, socket: 0xffb4ff },
+    ] as const;
+    const palette = paletteByLevel[Math.max(0, Math.min(paletteByLevel.length - 1, box.durabilityLevel - 1))];
+    const boardColor = 0x0a1114;
+    const boardInnerColor = palette.inner;
+    const borderColor = palette.border;
+    const traceColor = palette.glow;
+    const padColor = palette.glow;
+    const meterColor = palette.socket;
+    const meterDimColor = 0x20311f;
+    const socketCount = 4;
+    const activeSockets = Math.max(1, Math.min(socketCount, box.durabilityLevel));
+    const litSockets = Math.max(0, Math.min(activeSockets, Math.ceil(hpRatio * activeSockets)));
 
-    const pipWidth = 8;
-    const pipHeight = 4;
-    const gap = 3;
-    const totalWidth = pipWidth * 5 + gap * 4;
-    const startX = -totalWidth / 2;
-    for (let i = 0; i < 5; i++) {
-      const filled = i < remainingHits;
-      g.rect(startX + i * (pipWidth + gap), 2, pipWidth, pipHeight)
-        .fill(filled ? 0xffd54a : 0x3b2b12);
+    g.moveTo(-halfW + 5, -halfH)
+      .lineTo(halfW, -halfH)
+      .lineTo(halfW, halfH)
+      .lineTo(-halfW, halfH)
+      .lineTo(-halfW, -halfH)
+      .closePath()
+      .fill(boardColor)
+      .stroke({ color: borderColor, width: 2 });
+
+    g.rect(-halfW + 5, -halfH + 5, box.width - 10, box.height - 10)
+      .fill(boardInnerColor);
+
+    const socketFrameWidth = 34;
+    const socketFrameHeight = 34;
+    const socketFrameX = -socketFrameWidth / 2;
+    const socketFrameY = -socketFrameHeight / 2;
+    g.roundRect(socketFrameX, socketFrameY, socketFrameWidth, socketFrameHeight, 2)
+      .fill({ color: 0x08100c, alpha: 0.9 })
+      .stroke({ color: borderColor, width: 1.2, alpha: 0.72 });
+
+    const socketSize = 11;
+    const socketGap = 4;
+    const socketStartX = socketFrameX + 4;
+    const socketStartY = socketFrameY + 4;
+    for (let i = 0; i < socketCount; i++) {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = socketStartX + col * (socketSize + socketGap);
+      const y = socketStartY + row * (socketSize + socketGap);
+      const enabled = i < activeSockets;
+      const lit = i < litSockets;
+      g.roundRect(x, y, socketSize, socketSize, 1.2)
+        .fill({ color: 0x0d1712, alpha: 0.98 })
+        .stroke({ color: traceColor, width: 0.8, alpha: 0.32 });
+      g.roundRect(x + 1.1, y + 1.1, socketSize - 2.2, socketSize - 2.2, 0.9)
+        .fill(!enabled ? 0x101010 : lit ? meterColor : meterDimColor);
+      if (lit) {
+        g.rect(x + 1.5, y + 1.4, socketSize - 3, 1.1).fill({ color: 0xeaffcf, alpha: 0.4 });
+      }
     }
-    g.position.set(box.x, box.y);
+
+    for (let i = 0; i < 6; i++) {
+      const padY = -halfH + 8 + i * 6;
+      g.rect(-halfW - 2, padY, 2, 3).fill({ color: padColor, alpha: 0.9 });
+      g.rect(halfW, padY, 2, 3).fill({ color: padColor, alpha: 0.9 });
+    }
+
+    const bumpAmount = Math.min(Math.abs(box.hitOffsetY) / 8, 0.12);
+    g.scale.set(1 - bumpAmount * 0.18, 1 + bumpAmount * 0.14);
+    g.position.set(box.x, box.y + box.hitOffsetY);
   }
 
   private syncResource(res: ResourceState): void {
     let g = this.sprites.get(res.id);
     if (!g) {
       g = new Graphics();
-      g.star(0, 0, 5, 10, 5).fill(0xeab308);
       this.sprites.set(res.id, g);
       this.app.stage.addChild(g);
     }
+    g.clear();
+    const outerColor = res.isPlayerTarget ? 0x18e4ff : 0xf15bff;
+    const innerColor = 0xeab308;
+    g.moveTo(0, -12)
+      .lineTo(9, 0)
+      .lineTo(0, 12)
+      .lineTo(-9, 0)
+      .closePath()
+      .fill({ color: outerColor, alpha: 0.2 })
+      .stroke({ color: outerColor, width: 1.5 });
+    g.moveTo(0, -7)
+      .lineTo(5, 0)
+      .lineTo(0, 7)
+      .lineTo(-5, 0)
+      .closePath()
+      .fill(innerColor);
+    g.rect(-1.5, -12, 3, 24).fill({ color: outerColor, alpha: 0.35 });
+    g.rect(-9, -1.5, 18, 3).fill({ color: outerColor, alpha: 0.18 });
     g.position.set(res.x, res.y);
     g.rotation = res.rotation;
   }
