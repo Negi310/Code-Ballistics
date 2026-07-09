@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import GameCanvas from '../components/GameCanvas';
 import BattleOverlay from '../components/BattleOverlay';
 import { loadPlayerState, getBulletCode } from '../data/playerState';
 import { getCharacterById } from '../data/characters';
+import { socket } from '../network/socket';
+import { useAuth } from '../contexts/useAuth';
 
 const BattleScreen = () => {
   const { navigate, params } = useNavigation();
+  const auth = useAuth();
   const characterId = params.characterId || 'striker';
   const playerState = loadPlayerState();
   const character = getCharacterById(characterId);
@@ -30,6 +33,10 @@ const BattleScreen = () => {
 
   const [winner, setWinner] = useState<'player' | 'enemy' | null>(null);
   const [isMenuPromptOpen, setIsMenuPromptOpen] = useState(false);
+  const [onlineResult, setOnlineResult] = useState<{ result: string; ratingDelta: number; rating: number } | null>(null);
+  const [resultStatus, setResultStatus] = useState<string | null>(null);
+  const reportedResultRef = useRef(false);
+  const latestStateRef = useRef(gameState);
 
   const skin = playerState.customSkins[characterId];
   const playerColor = skin?.color ?? character?.color;
@@ -43,7 +50,7 @@ const BattleScreen = () => {
 
   const playerName = character?.name || 'UNIT-01';
   const enemyName = params.mode === 'online'
-    ? opponentCharacter?.name || 'NETWORK HOSTILE'
+    ? params.opponentData?.username || opponentCharacter?.name || 'NETWORK HOSTILE'
     : 'SIMULATED TARGET';
   const enemyProfileCharacter = params.mode === 'online' ? opponentCharacter : character;
   const chargeReady = gameState.playerCharge <= 0;
@@ -86,17 +93,64 @@ const BattleScreen = () => {
   });
 
   const handleStateUpdate = (state: typeof gameState) => {
+    latestStateRef.current = state;
     setGameState(state);
   };
 
   const handleGameOver = (win: 'player' | 'enemy') => {
     setWinner(win);
+    if (params.mode === 'online' && params.matchId && !reportedResultRef.current) {
+      reportedResultRef.current = true;
+      setResultStatus('SERVER JUDGEMENT PENDING');
+      socket.emit('report_game_over', {
+        matchId: params.matchId,
+        winner: win,
+        snapshot: latestStateRef.current,
+      });
+    }
   };
 
   const handleReturnToMenu = () => {
     setIsMenuPromptOpen(false);
     navigate('menu');
   };
+
+  const handleRetry = () => {
+    navigate('charSelect', {
+      mode: params.mode,
+      characterId,
+      passphrase: params.passphrase,
+    });
+  };
+
+  useEffect(() => {
+    if (params.mode !== 'online') return;
+    const handleMatchFinished = (result: { result: string; ratingDelta: number; rating: number }) => {
+      setOnlineResult(result);
+      setResultStatus(null);
+      auth.refresh();
+    };
+    const handleResultPending = () => {
+      setResultStatus('WAITING FOR OPPONENT CONFIRMATION');
+    };
+    const handleResultRejected = () => {
+      setResultStatus('SERVER REJECTED RESULT SNAPSHOT');
+    };
+    const handleResultDisputed = () => {
+      setResultStatus('RESULT DISPUTED');
+    };
+
+    socket.on('match_finished', handleMatchFinished);
+    socket.on('result_pending', handleResultPending);
+    socket.on('result_rejected', handleResultRejected);
+    socket.on('result_disputed', handleResultDisputed);
+    return () => {
+      socket.off('match_finished', handleMatchFinished);
+      socket.off('result_pending', handleResultPending);
+      socket.off('result_rejected', handleResultRejected);
+      socket.off('result_disputed', handleResultDisputed);
+    };
+  }, [auth, params.mode]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -212,11 +266,13 @@ const BattleScreen = () => {
                   {winner === 'player' ? 'VICTORY' : 'DEFEATED'}
                 </div>
                 <div className="battle-result__subtitle">
-                  MISSION {winner === 'player' ? 'ACCOMPLISHED' : 'FAILED'}
+                  {onlineResult
+                    ? `RATE ${onlineResult.rating} (${onlineResult.ratingDelta >= 0 ? '+' : ''}${onlineResult.ratingDelta})`
+                    : resultStatus || `MISSION ${winner === 'player' ? 'ACCOMPLISHED' : 'FAILED'}`}
                 </div>
                 <div className="battle-result__hint">PRESS ESC TO OPEN MENU RETURN PROMPT</div>
                 <div className="battle-result__actions">
-                  <button className="neon-btn neon-btn--cyan" onClick={() => window.location.reload()}>
+                  <button className="neon-btn neon-btn--cyan" onClick={handleRetry}>
                     RETRY
                   </button>
                 </div>

@@ -3,6 +3,8 @@
 export class NetworkSystem {
   private socket: any = null;
   private eventBus: EventBus;
+  private remoteEvents: any[] = [];
+  private readonly handleSocketGameEvent = (data: any) => this.handleRemoteEvent(data);
 
   constructor(eventBus: EventBus) {
     this.eventBus = eventBus;
@@ -11,24 +13,36 @@ export class NetworkSystem {
   public async connect(_room: string): Promise<void> {
     const { socket } = await import('../../network/socket');
     this.socket = socket;
-    socket.on('game_event', (data: any) => this.handleRemoteEvent(data));
+    socket.off('game_event', this.handleSocketGameEvent);
+    socket.on('game_event', this.handleSocketGameEvent);
   }
 
-  public emitPlayerMove(room: string, x: number): void {
-    this.socket?.emit('game_event', { room, type: 'player_move', x });
+  public emitPlayerState(room: string, payload: {
+    x: number;
+    vx: number;
+    selectedSlot: number;
+    unlockedSlots: number;
+    charge: number;
+    tick: number;
+  }): void {
+    this.socket?.emit('game_event', { room, type: 'player_state', ...payload });
   }
 
-  public emitPlayerFire(room: string): void {
-    this.socket?.emit('game_event', { room, type: 'player_fire' });
+  public emitPlayerFire(room: string, slot: number, x: number): void {
+    this.socket?.emit('game_event', { room, type: 'player_fire', slot, x });
+  }
+
+  public drainRemoteEvents(): any[] {
+    const events = this.remoteEvents;
+    this.remoteEvents = [];
+    return events;
   }
 
   private handleRemoteEvent(data: any): void {
-    if (data.type === 'player_move') {
-      this.eventBus.emit('NOTIFICATION', { message: '', color: 0 }); // 位置同期はGameEngineで処理
-      // GameEngineが購読してenemyShip.xを更新する
-    }
-    if (data.type === 'player_fire') {
-      // GameEngineが購読して敵弾を発射する
+    if (data?.type === 'player_state' || data?.type === 'player_fire') {
+      this.remoteEvents.push(data);
+    } else if (data?.type) {
+      this.eventBus.emit('NOTIFICATION', { message: String(data.type), color: 0x22d3ee });
     }
   }
 

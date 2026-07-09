@@ -49,6 +49,19 @@ npm install
 npm run dev
 ```
 
+### オンラインサーバー構成
+
+```bash
+# PostgreSQL 17 + Fastify API + Caddy を起動
+docker compose up --build
+```
+
+- `postgres`: PostgreSQL 17。アカウント、戦績、レート、対戦履歴を保存します。
+- `server`: Node 22 / Fastify / Socket.IO。コンテナ内部の `3000` で待ち受けます。
+- `caddy`: `80` / `443` を受け、`/api/*` と `/socket.io/*` を `server:3000` へ転送します。
+- ローカル開発で Docker を使わない場合、`DATABASE_URL` を設定して `npm run server` を起動してください。
+- オンライン対戦の勝敗はサーバー側で照合します。敗北自己申告は即時確定し、勝利申告は相手側の一致報告が必要です。
+
 ### ビルド
 
 ```bash

@@ -1,0 +1,28 @@
+(api_gateway) {
+  handle /api/* {
+    reverse_proxy server:3000
+  }
+
+  handle /socket.io/* {
+    reverse_proxy server:3000
+  }
+
+  handle /health {
+    reverse_proxy server:3000
+  }
+
+  handle {
+    root * /srv
+    try_files {path} /index.html
+    file_server
+  }
+}
+
+:80 {
+  import api_gateway
+}
+
+:443 {
+  tls internal
+  import api_gateway
+}

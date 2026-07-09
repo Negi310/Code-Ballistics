@@ -2,14 +2,23 @@ import { useState, useEffect } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { socket } from '../network/socket';
 import { loadPlayerState, getBulletCode } from '../data/playerState';
+import { useAuth } from '../contexts/useAuth';
 
 const MatchingScreen = () => {
   const { navigate, goBack, params } = useNavigation();
+  const auth = useAuth();
   const passphrase = params.passphrase || '';
   const [dots, setDots] = useState('');
   const [elapsed, setElapsed] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (auth.loading) return;
+    if (!auth.user) {
+      setError('login_required');
+      return;
+    }
+
     const dotInterval = setInterval(() => {
       setDots(prev => prev.length >= 3 ? '' : prev + '.');
     }, 500);
@@ -18,37 +27,53 @@ const MatchingScreen = () => {
       setElapsed(prev => prev + 1);
     }, 1000);
 
-    socket.connect();
-
     const playerState = loadPlayerState();
     const characterId = params.characterId || 'striker';
-    const bulletCode = getBulletCode(playerState, characterId, 0);
+    const bulletCodes = [
+      getBulletCode(playerState, characterId, 0),
+      getBulletCode(playerState, characterId, 1),
+      getBulletCode(playerState, characterId, 2),
+    ];
 
     const playerData = {
       characterId,
-      bulletCode,
+      bulletCodes,
       passphrase
     };
 
+    socket.connect();
     socket.emit('join_queue', playerData);
 
     socket.on('match_found', (data) => {
-      // data contains: room, opponentData, isPlayer1
       navigate('battle', { 
         mode: 'online', 
         characterId,
+        matchId: data.matchId,
         room: data.room,
-        opponentData: data.opponentData
+        opponentData: data.opponentData,
+        passphrase,
       });
+    });
+    socket.on('connect_error', (connectError) => {
+      const message = connectError.message || 'connection_failed';
+      setError(message);
+      if (message === 'login_required') void auth.refresh();
+    });
+    socket.on('matchmaking_error', (data) => {
+      const message = data.error || 'matchmaking_failed';
+      setError(message);
+      if (message === 'login_required') void auth.refresh();
     });
 
     return () => {
       clearInterval(dotInterval);
       clearInterval(timeInterval);
       socket.off('match_found');
+      socket.off('connect_error');
+      socket.off('matchmaking_error');
       socket.disconnect();
     };
-  }, [navigate, params.characterId]);
+  }, [auth.loading, auth.user, navigate, params.characterId, passphrase]);
 
   return (
     <div className="screen">
@@ -84,6 +109,12 @@ const MatchingScreen = () => {
             <div style={{ fontSize: '1.8rem', color: 'var(--color-white)', fontFamily: 'var(--font-title)' }}>
               {passphrase}
             </div>
+          </div>
+        )}
+
+        {error && (
+          <div style={{ color: 'var(--color-red)', fontFamily: 'var(--font-mono)', fontSize: '1rem' }}>
+            {error}
           </div>
         )}
 

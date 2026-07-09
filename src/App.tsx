@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import './App.css';
 import { NavigationProvider, useNavigation } from './contexts/NavigationContext';
+import { AuthProvider } from './contexts/AuthContext';
 
 import MenuScreen from './screens/MenuScreen';
 import CharSelectScreen from './screens/CharSelectScreen';
@@ -60,11 +61,13 @@ const ScreenRouter = () => {
 
 function App() {
   return (
-    <NavigationProvider>
-      <div className="crt-transform-wrap">
-        <ScreenRouter />
-      </div>
-    </NavigationProvider>
+    <AuthProvider>
+      <NavigationProvider>
+        <div className="crt-transform-wrap">
+          <ScreenRouter />
+        </div>
+      </NavigationProvider>
+    </AuthProvider>
   );
 }
 

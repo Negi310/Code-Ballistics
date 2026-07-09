@@ -22,10 +22,13 @@ export interface ScreenParams {
   characterId?: string;
   bulletSlot?: number; // 0, 1, or 2
   passphrase?: string;
+  matchId?: string;
   room?: string;
   opponentData?: {
+    username?: string;
     characterId: string;
-    bulletCode: string;
+    bulletCode?: string;
+    bulletCodes?: string[];
   };
   view?: 'SCRIPT' | 'PAINT' | 'DASHBOARD';
 }

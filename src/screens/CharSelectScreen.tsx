@@ -3,9 +3,11 @@ import { useNavigation } from '../contexts/NavigationContext';
 import { characters } from '../data/characters';
 import { loadPlayerState, savePlayerState } from '../data/playerState';
 import { DashboardView } from '../components/editor/DashboardView';
+import { useAuth } from '../contexts/useAuth';
 
 const CharSelectScreen = () => {
   const { navigate, goBack, params } = useNavigation();
+  const auth = useAuth();
   const mode = params.mode || 'offline';
   const [selectedId, setSelectedId] = useState(() => loadPlayerState().selectedCharacterId || characters[0].id);
   const [passphrase, setPassphrase] = useState(() => params.passphrase || '');
@@ -21,6 +23,7 @@ const CharSelectScreen = () => {
 
   const handleLaunch = () => {
     if (mode === 'online') {
+      if (!auth.user) return;
       navigate('matching', { mode: 'online', characterId: selectedId, passphrase });
     } else {
       navigate('battle', { mode: 'offline', characterId: selectedId });
@@ -121,36 +124,43 @@ const CharSelectScreen = () => {
             onAction={handleLaunch}
             actionButtonClassName={actionButtonClassName}
             actionAux={mode === 'online' ? (
-              <label
-                style={{
-                  marginTop: '12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px',
-                  padding: '10px 12px',
-                  border: '1px solid rgba(29,255,226,0.24)',
-                  background: 'linear-gradient(180deg, rgba(29,255,226,0.04), rgba(0,0,0,0.2))',
-                }}
-              >
-                <span className="pixel-text text-cyan" style={{ fontSize: '0.95rem', letterSpacing: '0.12em' }}>MATCH PASSPHRASE</span>
-                <input
-                  type="text"
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value.toUpperCase())}
-                  maxLength={24}
-                  placeholder="EMPTY = OPEN MATCH"
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {!auth.user && (
+                  <div style={{ color: 'var(--color-red)', fontFamily: 'var(--font-mono)', fontSize: '0.95rem' }}>
+                    LOGIN REQUIRED FOR ONLINE MATCH
+                  </div>
+                )}
+                <label
                   style={{
-                    background: 'rgba(0, 0, 0, 0.45)',
-                    border: '1px solid rgba(29,255,226,0.28)',
-                    color: 'var(--cyan-neon)',
-                    fontFamily: 'var(--font-pixel)',
-                    fontSize: '1.2rem',
-                    padding: '8px 10px',
-                    outline: 'none',
-                    textTransform: 'uppercase',
+                    marginTop: '12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    padding: '10px 12px',
+                    border: '1px solid rgba(29,255,226,0.24)',
+                    background: 'linear-gradient(180deg, rgba(29,255,226,0.04), rgba(0,0,0,0.2))',
                   }}
-                />
-              </label>
+                >
+                  <span className="pixel-text text-cyan" style={{ fontSize: '0.95rem', letterSpacing: '0.12em' }}>MATCH PASSPHRASE</span>
+                  <input
+                    type="text"
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value.toUpperCase())}
+                    maxLength={24}
+                    placeholder="EMPTY = OPEN MATCH"
+                    style={{
+                      background: 'rgba(0, 0, 0, 0.45)',
+                      border: '1px solid rgba(29,255,226,0.28)',
+                      color: 'var(--cyan-neon)',
+                      fontFamily: 'var(--font-pixel)',
+                      fontSize: '1.2rem',
+                      padding: '8px 10px',
+                      outline: 'none',
+                      textTransform: 'uppercase',
+                    }}
+                  />
+                </label>
+              </div>
             ) : null}
           />
         </div>

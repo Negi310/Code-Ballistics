@@ -1,15 +1,22 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
+import { useAuth } from '../contexts/useAuth';
 
 type Phase = 'boot' | 'wait' | 'menu';
 
 const MenuScreen = () => {
   const { navigate } = useNavigation();
+  const auth = useAuth();
   const [phase, setPhase] = useState<Phase>('boot');
   const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [bootLogs, setBootLogs] = useState<string[]>([]);
   const logContainerRef = useRef<HTMLDivElement>(null);
   const [blink, setBlink] = useState(true);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [accountMode, setAccountMode] = useState<'login' | 'register'>('login');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [accountError, setAccountError] = useState<string | null>(null);
 
   const rawLogs = [
     "[SYS] Initializing CODE: BALLISTICS kernel...",
@@ -98,6 +105,11 @@ const MenuScreen = () => {
   }, [phase]);
 
   const handleNav = (id: string) => {
+    if (id === 'online' && !auth.user) {
+      setIsAccountOpen(true);
+      setAccountMode('login');
+      return;
+    }
     setNavigatingTo(id);
     setTimeout(() => {
       if (id === 'online')        navigate('charSelect', { mode: 'online' });
@@ -107,6 +119,21 @@ const MenuScreen = () => {
       else if (id === 'settings') navigate('settings');
     }, 75); // Wait for glitch animation
   };
+
+  const handleAccountSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAccountError(null);
+    try {
+      if (accountMode === 'login') await auth.login(username, password);
+      else await auth.register(username, password);
+      setPassword('');
+      setIsAccountOpen(false);
+    } catch (err) {
+      setAccountError(err instanceof Error ? err.message : 'account_error');
+    }
+  };
+
+  const recentRecords = auth.stats?.recentMatches ?? [];
 
   const iconBtnStyle = { display: 'flex', flexDirection: 'column', alignItems: 'center', background: 'none', border: 'none', color: 'var(--neon-green)', cursor: 'pointer', transition: 'all 0.2s', opacity: 0.8 } as React.CSSProperties;
   const svgStyle = { width: 24, height: 24 } as React.CSSProperties;
@@ -142,7 +169,7 @@ const MenuScreen = () => {
             transition: 'opacity 0.4s linear, transform 0.4s linear',
             zIndex: 15
           }}>
-            <button className="icon-btn" style={iconBtnStyle}>
+            <button className="icon-btn" style={iconBtnStyle} onClick={() => setIsAccountOpen(true)}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
@@ -211,16 +238,29 @@ const MenuScreen = () => {
                 <div style={{ fontSize: '12px', color: 'var(--color-text-slate-dim)', borderBottom: '1px solid var(--color-border)', paddingBottom: '4px', marginBottom: '4px', letterSpacing: '2px' }}>
                   RECENT MATCH RECORDS
                 </div>
-                {[
-                  { id: 1, result: 'WIN', opponent: 'xX_Sniper_Xx', score: '+25', time: '10m ago' },
-                  { id: 2, result: 'LOSE', opponent: 'CyberNinja', score: '-12', time: '1h ago' },
-                  { id: 3, result: 'WIN', opponent: 'GlitchBot', score: '+18', time: '2h ago' },
-                ].map((record) => (
-                  <div key={record.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 8px', background: 'rgba(0,0,0,0.3)', borderLeft: `2px solid ${record.result === 'WIN' ? 'var(--color-cyan)' : 'var(--color-red)'}` }}>
-                    <span style={{ color: record.result === 'WIN' ? 'var(--color-cyan)' : 'var(--color-red)', width: '40px' }}>{record.result}</span>
+                {auth.user && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 8px', color: 'var(--color-green)', border: '1px solid rgba(0,255,65,0.2)', marginBottom: 4 }}>
+                    <span>{auth.user.username}</span>
+                    <span>RATE {auth.user.rating}</span>
+                    <span>{auth.user.wins}W {auth.user.losses}L {auth.user.draws}D</span>
+                  </div>
+                )}
+                {!auth.user && (
+                  <button className="neon-btn neon-btn--cyan" onClick={() => setIsAccountOpen(true)} style={{ fontFamily: 'var(--font-title)', fontSize: '1.2rem', padding: '6px 14px' }}>
+                    LOGIN REQUIRED FOR ONLINE
+                  </button>
+                )}
+                {auth.user && recentRecords.length === 0 && (
+                  <div style={{ color: 'var(--color-text-slate-dim)', padding: '8px' }}>
+                    NO ONLINE MATCH RECORDS
+                  </div>
+                )}
+                {recentRecords.slice(0, 3).map((record) => (
+                  <div key={record.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 8px', background: 'rgba(0,0,0,0.3)', borderLeft: `2px solid ${record.result === 'win' ? 'var(--color-cyan)' : 'var(--color-red)'}` }}>
+                    <span style={{ color: record.result === 'win' ? 'var(--color-cyan)' : 'var(--color-red)', width: '70px' }}>{record.result.toUpperCase()}</span>
                     <span style={{ color: 'var(--color-text-slate-light)', flex: 1, marginLeft: '16px' }}>VS {record.opponent}</span>
-                    <span style={{ color: record.result === 'WIN' ? 'var(--color-green)' : 'var(--color-amber)', width: '40px', textAlign: 'right' }}>{record.score}</span>
-                    <span style={{ color: 'var(--color-text-slate-dim)', width: '60px', textAlign: 'right', fontSize: '12px' }}>{record.time}</span>
+                    <span style={{ color: record.ratingDelta >= 0 ? 'var(--color-green)' : 'var(--color-amber)', width: '50px', textAlign: 'right' }}>{record.ratingDelta >= 0 ? '+' : ''}{record.ratingDelta}</span>
+                    <span style={{ color: 'var(--color-text-slate-dim)', width: '80px', textAlign: 'right', fontSize: '12px' }}>{new Date(record.finishedAt).toLocaleDateString()}</span>
                   </div>
                 ))}
               </div>
@@ -249,6 +289,55 @@ const MenuScreen = () => {
           v0.3.7_alpha
         </div>
       </div>
+      {isAccountOpen && (
+        <div className="battle-confirm">
+          <div className="battle-confirm__card">
+            <div className="battle-confirm__label">ACCOUNT</div>
+            <div className="battle-confirm__title">{auth.user ? auth.user.username : accountMode.toUpperCase()}</div>
+            {auth.user ? (
+              <>
+                <div className="battle-confirm__copy">
+                  RATE {auth.user.rating} / {auth.user.wins}W {auth.user.losses}L {auth.user.draws}D
+                </div>
+                <div className="battle-confirm__actions">
+                  <button className="neon-btn neon-btn--amber" onClick={() => setIsAccountOpen(false)}>CLOSE</button>
+                  <button className="neon-btn neon-btn--red" onClick={() => auth.logout()}>LOGOUT</button>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleAccountSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <input
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  placeholder="USERNAME"
+                  autoComplete="username"
+                  style={{ fontFamily: 'var(--font-mono)', padding: '10px 12px', background: 'rgba(0,0,0,0.45)', color: 'var(--color-white)', border: '1px solid var(--color-border)' }}
+                />
+                <input
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="PASSWORD"
+                  type="password"
+                  autoComplete={accountMode === 'login' ? 'current-password' : 'new-password'}
+                  style={{ fontFamily: 'var(--font-mono)', padding: '10px 12px', background: 'rgba(0,0,0,0.45)', color: 'var(--color-white)', border: '1px solid var(--color-border)' }}
+                />
+                {(accountError || auth.error) && (
+                  <div style={{ color: 'var(--color-red)', fontFamily: 'var(--font-mono)' }}>{accountError || auth.error}</div>
+                )}
+                <div className="battle-confirm__actions">
+                  <button type="button" className="neon-btn neon-btn--amber" onClick={() => setIsAccountOpen(false)}>CANCEL</button>
+                  <button type="button" className="neon-btn neon-btn--cyan" onClick={() => setAccountMode(accountMode === 'login' ? 'register' : 'login')}>
+                    {accountMode === 'login' ? 'REGISTER' : 'LOGIN'}
+                  </button>
+                  <button type="submit" className="neon-btn neon-btn--cyan" disabled={auth.loading}>
+                    {accountMode === 'login' ? 'LOGIN' : 'CREATE'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
       {/* 画面固有のCSS（擬似要素やアニメーション） */}
       <style>{`
         .top-frame::before, .top-frame::after {

@@ -35,9 +35,12 @@
 - **スタイリング**: Tailwind CSS (v4) + Vanilla CSS (Custom Cyber Aestheticなデザインシステム)
 
 ### バックエンド・ネットワーク
-- **サーバー**: Node.js + Express (v5)
+- **サーバー**: Node.js 22 + Fastify
+- **データベース**: PostgreSQL 17。アカウント、戦績、Eloレート、対戦履歴を永続化します。
+- **リバースプロキシ**: Caddy。HTTP/HTTPS の `80/443` を受け、API と Socket.IO をサーバーコンテナへ転送します。
 - **リアルタイム通信**: Socket.io (v4) によるWebSocket通信を用いたリアルタイム同期。
-- **CORS対応**: `cors` パッケージを利用したクロスオリジン制御。
+- **勝敗裁定**: オンライン対戦の結果はサーバーがHPスナップショットを検証し、敗北自己申告または双方一致した勝敗報告のみを戦績に反映します。
+- **CORS対応**: `@fastify/cors` によるクロスオリジン制御。
 
 ### 独自ゲームエンジン
 - **CodeEngine (`src/game/CodeEngine.ts`)**: 
@@ -74,7 +77,8 @@
 - **パッケージマネージャー**: npm
 - **ローカル開発**: 
   - `npm install` で依存関係をインストール。
-  - `npm run dev` でフロントエンド（Vite）とバックエンド（Express/Socket.io）を同時起動 (`concurrently`を使用)。
+  - `npm run dev` でフロントエンド（Vite）とバックエンド（Fastify/Socket.io）を同時起動 (`concurrently`を使用)。
+  - 本番系の構成確認は `docker compose up --build` で PostgreSQL / server / Caddy を起動。
 - **ビルド**: `npm run build` (TypeScriptのコンパイルとViteによるバンドル)
 
 ---

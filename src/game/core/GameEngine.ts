@@ -72,6 +72,7 @@ export class GameEngine {
   private ticker: Ticker;
   private accumulator = 0;
   private destroyed = false;
+  private lastNetworkStateTick = -1;
 
   private onStateUpdate?: (state: GameStateSnapshot) => void;
   private onGameOver?: (winner: 'player' | 'enemy') => void;
@@ -95,7 +96,9 @@ export class GameEngine {
     this.onGameOver = config.onGameOver;
     this.state.isPreview = config.isPreview ?? false;
     this.state.room = config.room;
-    this.state.opponentCode = config.opponentData?.bulletCode ?? '';
+    this.state.enemyCodes = Array.isArray(config.opponentData?.bulletCodes)
+      ? config.opponentData.bulletCodes.slice(0, 3)
+      : [config.opponentData?.bulletCode ?? '', '', ''];
 
     // 機体の初期化
     this.state.playerShip = createShipState(
@@ -136,30 +139,29 @@ export class GameEngine {
 
   public start(codes: string[]): void {
     this.state.playerCodes = codes;
-    this.state.enemyCodes = [...codes]; // ミラーマッチ
+    const enemySourceCodes = this.state.room && this.state.enemyCodes.some(Boolean)
+      ? this.state.enemyCodes
+      : [...codes]; // オフラインはミラーマッチ
     codes.forEach((code, i) => {
-      if (!code) { 
-        this.state.compiledPlayerFns[i] = null; 
-        this.state.playerCosts[i] = 0; 
-        this.state.compiledEnemyFns[i] = null;
-        this.state.enemyCosts[i] = 0;
-        return; 
+      const playerResult = code ? CodeEngine.parseAndCompile(code) : null;
+      if (playerResult?.success && playerResult.compiledFn) {
+        this.state.compiledPlayerFns[i] = playerResult.compiledFn;
+        this.state.playerCosts[i] = playerResult.tokenCount;
+      } else {
+        this.state.compiledPlayerFns[i] = null;
+        this.state.playerCosts[i] = 0;
       }
-      const result = CodeEngine.parseAndCompile(code);
-      if (result.success && result.compiledFn) {
-        this.state.compiledPlayerFns[i] = result.compiledFn;
-        this.state.playerCosts[i] = result.tokenCount;
-        
-        // 敵の弾はY軸方向（速度）を反転させるラッパーを作成
-        const originalFn = result.compiledFn;
+
+      const enemyCode = enemySourceCodes[i] ?? '';
+      const enemyResult = enemyCode ? CodeEngine.parseAndCompile(enemyCode) : null;
+      if (enemyResult?.success && enemyResult.compiledFn) {
+        const originalFn = enemyResult.compiledFn;
         this.state.compiledEnemyFns[i] = (ctx: any) => {
           originalFn.call(ctx, ctx);
           ctx.vy = Math.abs(ctx.vy);
         };
-        this.state.enemyCosts[i] = result.tokenCount;
+        this.state.enemyCosts[i] = enemyResult.tokenCount;
       } else {
-        this.state.compiledPlayerFns[i] = null;
-        this.state.playerCosts[i] = 0;
         this.state.compiledEnemyFns[i] = null;
         this.state.enemyCosts[i] = 0;
       }
@@ -195,7 +197,7 @@ export class GameEngine {
     this.eventBus.emit('BULLET_FIRED', { bulletId: bullet.id, isPlayerOwned: true });
 
     if (this.state.room) {
-      this.networkSystem.emitPlayerFire(this.state.room);
+      this.networkSystem.emitPlayerFire(this.state.room, slot, this.state.playerShip.x);
     }
   }
 
@@ -252,10 +254,13 @@ export class GameEngine {
     const state = this.state;
     state.tick++;
 
+    this.applyRemoteEvents();
+
     // 1. 入力処理
     const commands = this.inputSystem.pollCommands(state.playerShip.unlockedSlots);
     if (commands.moveLeft) state.playerShip.vx = -state.playerShip.speed;
     else if (commands.moveRight) state.playerShip.vx = state.playerShip.speed;
+    else state.playerShip.vx = 0;
 
     if (commands.selectSlot !== null) state.playerShip.selectedSlot = commands.selectSlot;
     if (commands.fire !== null) {
@@ -263,9 +268,16 @@ export class GameEngine {
       this.fireBulletInternal(slot);
     }
 
-    // ネットワーク: 移動を送信
-    if (state.playerShip.vx !== 0 && state.room) {
-      this.networkSystem.emitPlayerMove(state.room, state.playerShip.x);
+    if (state.room && state.tick - this.lastNetworkStateTick >= 3) {
+      this.lastNetworkStateTick = state.tick;
+      this.networkSystem.emitPlayerState(state.room, {
+        x: state.playerShip.x,
+        vx: state.playerShip.vx,
+        selectedSlot: state.playerShip.selectedSlot,
+        unlockedSlots: state.playerShip.unlockedSlots,
+        charge: state.playerShip.charge,
+        tick: state.tick,
+      });
     }
 
     // チャージ減算
@@ -379,6 +391,51 @@ export class GameEngine {
       // アンロック済みのスロットからランダムに選択
       const slot = Math.floor(Math.random() * s.enemyUnlockedSlots);
       this.fireEnemyBullet(slot);
+    }
+  }
+
+  private applyRemoteEvents(): void {
+    if (!this.state.room) return;
+    const events = this.networkSystem.drainRemoteEvents();
+    if (events.length === 0) return;
+
+    const s = this.state;
+    for (const event of events) {
+      if (event.type === 'player_state') {
+        const remoteX = Number(event.x);
+        if (Number.isFinite(remoteX)) {
+          s.enemyShip.x = Math.max(0, Math.min(s.worldWidth, s.worldWidth - remoteX));
+        }
+        const remoteVx = Number(event.vx);
+        s.enemyShip.vx = Number.isFinite(remoteVx) ? -remoteVx : 0;
+
+        const selectedSlot = Number(event.selectedSlot);
+        if (Number.isInteger(selectedSlot) && selectedSlot >= 0 && selectedSlot < 3) {
+          s.enemyShip.selectedSlot = selectedSlot;
+        }
+
+        const unlockedSlots = Number(event.unlockedSlots);
+        if (Number.isInteger(unlockedSlots) && unlockedSlots >= 1 && unlockedSlots <= 3) {
+          s.enemyUnlockedSlots = unlockedSlots;
+          s.enemyShip.unlockedSlots = unlockedSlots;
+        }
+
+        const charge = Number(event.charge);
+        if (Number.isFinite(charge) && charge >= 0) {
+          s.enemyShip.charge = charge;
+        }
+      }
+
+      if (event.type === 'player_fire') {
+        const slot = Number(event.slot);
+        if (Number.isInteger(slot) && slot >= 0 && slot < s.enemyUnlockedSlots) {
+          const remoteX = Number(event.x);
+          if (Number.isFinite(remoteX)) {
+            s.enemyShip.x = Math.max(0, Math.min(s.worldWidth, s.worldWidth - remoteX));
+          }
+          this.fireEnemyBullet(slot);
+        }
+      }
     }
   }
 
