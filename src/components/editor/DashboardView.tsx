@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { characters } from '../../data/characters';
 import type { Character } from '../../data/characters';
-import { loadPlayerState, getBulletCode } from '../../data/playerState';
+import { loadPlayerState, getBulletCode, getBulletLabel } from '../../data/playerState';
 import { PixelShipPreview } from '../PixelShipPreview';
 import { ApiDocsModal } from './ApiDocsModal';
 import { BulletPreview } from './BulletPreview';
@@ -182,7 +182,7 @@ export const DashboardView = ({
                   const config = playerState.bulletConfigs[selectedId]?.[slot];
                   const preset = selectedChar.defaultBullets[slot];
                   const isCustom = config ? !config.useDefault : false;
-                  const slotName = isCustom ? 'Custom_Algorithm.js' : (preset?.name || `Slot ${slot + 1}`);
+                  const slotName = isCustom ? getBulletLabel(playerState, selectedId, slot) : (preset?.name || `Slot ${slot + 1}`);
                   const slotDesc = isCustom ? 'カスタム適応中' : (preset?.description || '');
                   const isSelected = selectedSlot === slot;
                   

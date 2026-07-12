@@ -13,6 +13,8 @@ export interface BulletTurretConfig {
   damage: number;
 }
 
+export const DEFAULT_BULLET_SPEED = 9;
+
 /** 弾（Bullet）の純粋なデータモデル */
 export interface BulletState extends BaseEntity {
   type: 'BULLET';
@@ -94,7 +96,7 @@ export function createBulletState(
     width: 18,
     height: 18,
     vx: 0,
-    vy: isPlayerOwned ? -5 : 5,
+    vy: isPlayerOwned ? -DEFAULT_BULLET_SPEED : DEFAULT_BULLET_SPEED,
     damage: 10,
     variant,
     canEmitChildren,
@@ -125,7 +127,7 @@ export function resetBulletState(
   bullet.x = x;
   bullet.y = y;
   bullet.vx = 0;
-  bullet.vy = isPlayerOwned ? -5 : 5;
+  bullet.vy = isPlayerOwned ? -DEFAULT_BULLET_SPEED : DEFAULT_BULLET_SPEED;
   bullet.damage = 10;
   bullet.variant = variant;
   bullet.canEmitChildren = canEmitChildren;

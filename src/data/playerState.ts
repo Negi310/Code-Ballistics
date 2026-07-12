@@ -4,6 +4,8 @@ export interface PlayerBulletConfig {
   useDefault: boolean;
   presetIndex: number;   // which default preset (0,1,2)
   customCode: string;
+  customCodeId?: string;
+  customName?: string;
 }
 
 export interface SavedSkinPreset {
@@ -134,4 +136,21 @@ export const getBulletCode = (state: PlayerState, characterId: string, slot: num
     return char?.defaultBullets[config.presetIndex]?.code || '';
   }
   return config.customCode;
+};
+
+export const getBulletLabel = (state: PlayerState, characterId: string, slot: number): string => {
+  const config = state.bulletConfigs[characterId]?.[slot];
+  if (!config) return `Slot ${slot + 1}`;
+
+  if (config.useDefault) {
+    const char = characters.find(c => c.id === characterId);
+    return char?.defaultBullets[config.presetIndex]?.name || `Slot ${slot + 1}`;
+  }
+
+  const savedCode = state.savedCodes[characterId]?.find((code) => {
+    if (config.customCodeId && code.id === config.customCodeId) return true;
+    return code.code === config.customCode;
+  });
+
+  return savedCode?.name || config.customName || 'CUSTOM CODE';
 };

@@ -46,7 +46,7 @@ export class GameRenderer {
   public render(state: GameState, alpha: number, deltaMs: number): void {
     if (!this.initialized) return;
     this.spriteManager.sync(state, alpha);
-    this.effectRenderer.update(deltaMs);
+    this.effectRenderer.update(deltaMs, state);
   }
 
   /** 指定IDのスプライトを削除（エンティティ消滅時） */

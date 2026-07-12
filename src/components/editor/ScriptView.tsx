@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { characters, SLOTS_REQUIREMENTS } from '../../data/characters';
-import { getBulletCode, loadPlayerState, savePlayerState } from '../../data/playerState';
+import { getBulletCode, getBulletLabel, loadPlayerState, savePlayerState } from '../../data/playerState';
 import CodeEditor from '../CodeEditor';
 import { ApiDocsModal } from './ApiDocsModal';
 import { BulletPreview } from './BulletPreview';
@@ -52,7 +52,13 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
     e.preventDefault();
     const dataStr = e.dataTransfer.getData('application/json');
     if (!dataStr) return;
-    const data = JSON.parse(dataStr) as { type: 'preset' | 'custom'; presetIndex?: number; code?: string };
+    const data = JSON.parse(dataStr) as {
+      type: 'preset' | 'custom';
+      presetIndex?: number;
+      id?: string;
+      name?: string;
+      code?: string;
+    };
 
     const codeString = data.code || '';
     const req = SLOTS_REQUIREMENTS[slotIndex];
@@ -72,9 +78,21 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
     }
 
     if (data.type === 'preset') {
-      state.bulletConfigs[selectedId][slotIndex] = { useDefault: true, presetIndex: data.presetIndex || 0, customCode: '' };
+      state.bulletConfigs[selectedId][slotIndex] = {
+        useDefault: true,
+        presetIndex: data.presetIndex || 0,
+        customCode: '',
+        customCodeId: undefined,
+        customName: undefined,
+      };
     } else {
-      state.bulletConfigs[selectedId][slotIndex] = { useDefault: false, presetIndex: 0, customCode: data.code || '' };
+      state.bulletConfigs[selectedId][slotIndex] = {
+        useDefault: false,
+        presetIndex: 0,
+        customCode: data.code || '',
+        customCodeId: data.id,
+        customName: data.name,
+      };
     }
 
     savePlayerState(state);
@@ -180,7 +198,7 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
               <div
                 key={code.id}
                 draggable
-                onDragStart={(e) => handleDragStart(e, { type: 'custom', id: code.id, code: code.code })}
+                onDragStart={(e) => handleDragStart(e, { type: 'custom', id: code.id, name: code.name, code: code.code })}
                 className={`slot-row ${editingId === code.id ? 'selected' : ''}`}
                 style={{ cursor: 'grab', minHeight: '92px' }}
               >
@@ -257,8 +275,7 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
                 {SLOTS_REQUIREMENTS.map((req, index) => {
                   const config = playerState.bulletConfigs[selectedId]?.[index];
                   const isCustom = config ? !config.useDefault : false;
-                  const presetName = char.defaultBullets[config?.presetIndex || 0]?.name;
-                  const name = isCustom ? 'CUSTOM CODE' : presetName;
+                  const name = getBulletLabel(playerState, selectedId, index);
 
                   return (
                     <div

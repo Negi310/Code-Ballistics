@@ -11,6 +11,9 @@ type PendingBullet = {
 };
 
 export class ScriptSystem {
+  private static readonly BULLET_SPEED_MULTIPLIER = 0.75 * 1;
+  private static readonly MAX_BULLET_SPEED = 180;
+
   public fixedUpdate(state: GameState): void {
     for (const bullet of state.bullets) {
       if (bullet.turretConfig && this.shouldFireTurretShot(bullet)) {
@@ -112,15 +115,17 @@ export class ScriptSystem {
   }
 
   private applyVelocity(bullet: BulletState, vx: number, vy: number): void {
-    const maxSpeed = 15;
-    const speed = Math.sqrt(vx * vx + vy * vy);
+    const scaledVx = vx * ScriptSystem.BULLET_SPEED_MULTIPLIER;
+    const scaledVy = vy * ScriptSystem.BULLET_SPEED_MULTIPLIER;
+    const speed = Math.sqrt(scaledVx * scaledVx + scaledVy * scaledVy);
+    const maxSpeed = ScriptSystem.MAX_BULLET_SPEED;
     if (speed > maxSpeed) {
       const factor = maxSpeed / speed;
-      bullet.vx = vx * factor;
-      bullet.vy = vy * factor;
+      bullet.vx = scaledVx * factor;
+      bullet.vy = scaledVy * factor;
     } else {
-      bullet.vx = vx;
-      bullet.vy = vy;
+      bullet.vx = scaledVx;
+      bullet.vy = scaledVy;
     }
   }
 

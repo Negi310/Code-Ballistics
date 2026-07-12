@@ -10,6 +10,7 @@ import { GameRenderer } from '../rendering/GameRenderer';
 import { CodeEngine } from '../CodeEngine';
 import type { ShipState } from '../entities/ShipState';
 import { createShipState } from '../entities/ShipState';
+import { DEFAULT_BULLET_SPEED } from '../entities/BulletState';
 import { createResourceBoxState } from '../entities/ResourceBoxState';
 import { createDefaultShipPixels } from '../../utils/pixelArt';
 import { createResourceState } from '../entities/ResourceState';
@@ -44,6 +45,8 @@ export interface GameStateSnapshot {
 
 
 export class GameEngine {
+  private readonly RESOURCE_SPEED_BOOST = 0.35;
+  private readonly MAX_SHIP_SPEED = 6.4;
   private readonly WORLD_WIDTH = 1040;
   private readonly WORLD_HEIGHT = 1000;
   private readonly FIXED_TIME_STEP = 1000 / 60;
@@ -274,7 +277,7 @@ export class GameEngine {
 
     // スペース圧縮
     if (!state.isPreview) {
-      state.compressionFactor = Math.min(0.4, state.compressionFactor + 0.0001);
+      state.compressionFactor = Math.min(0.4, state.compressionFactor + 0.00001);
       state.playerShip.y = this.WORLD_HEIGHT - 100 - this.WORLD_HEIGHT * state.compressionFactor;
       state.enemyShip.y = 100 + this.WORLD_HEIGHT * state.compressionFactor;
     }
@@ -397,7 +400,7 @@ export class GameEngine {
     );
     
     // スクリプトがない場合のデフォルトの挙動
-    if (!compiledFn) { bullet.vx = 0; bullet.vy = 5; }
+    if (!compiledFn) { bullet.vx = 0; bullet.vy = DEFAULT_BULLET_SPEED; }
     
     // 発射エフェクト
     this.entityManager.spawnExplosion(s, s.enemyShip.x, s.enemyShip.y + 20, 0xf43f5e, 5);
@@ -440,6 +443,8 @@ export class GameEngine {
 
   private setupEventListeners(): void {
     this.eventBus.on('RESOURCE_COLLECTED', (payload) => {
+      this.applyGlobalShipSpeedBoost();
+
       if (payload.isPlayerTarget) {
         if (this.state.playerShip.unlockedSlots < 3) {
           this.state.playerShip.unlockedSlots++;
@@ -459,5 +464,18 @@ export class GameEngine {
          this.entityManager.spawnExplosion(this.state, payload.x, payload.y, payload.color, 8);
        }
     });
+  }
+
+  private applyGlobalShipSpeedBoost(): void {
+    for (const ship of [this.state.playerShip, this.state.enemyShip]) {
+      const nextSpeed = Math.min(this.MAX_SHIP_SPEED, ship.speed + this.RESOURCE_SPEED_BOOST);
+      ship.speed = nextSpeed;
+
+      if (ship.vx > 0) {
+        ship.vx = nextSpeed;
+      } else if (ship.vx < 0) {
+        ship.vx = -nextSpeed;
+      }
+    }
   }
 }
