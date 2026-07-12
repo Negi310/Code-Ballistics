@@ -1,5 +1,7 @@
 import type { BaseEntity } from './BaseEntity';
 
+export const DEFAULT_SHIP_SPEED = 0.75 * 2;
+
 /** 機体（プレイヤー・敵）の純粋なデータモデル */
 export interface ShipState extends BaseEntity {
   type: 'SHIP';
@@ -42,7 +44,7 @@ export function createShipState(
     maxHp: 100,
     vx: 0,
     vy: 0,
-    speed: 3.25,
+    speed: DEFAULT_SHIP_SPEED,
     isPlayer,
     charge: 0,
     unlockedSlots: 1,
