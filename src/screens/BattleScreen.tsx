@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import GameCanvas from '../components/GameCanvas';
 import BattleOverlay from '../components/BattleOverlay';
-import { loadPlayerState, getBulletCode } from '../data/playerState';
+import { loadPlayerState, getBulletCode, getBulletLabel } from '../data/playerState';
 import { getCharacterById } from '../data/characters';
 
 const BattleScreen = () => {
@@ -60,7 +60,7 @@ const BattleScreen = () => {
     const defaultPreset = character?.defaultBullets[slotIndex];
     const label = config?.useDefault
       ? defaultPreset?.name || `Slot 0${slotIndex + 1}`
-      : `Custom 0${slotIndex + 1}`;
+      : getBulletLabel(playerState, characterId, slotIndex);
     const detail = config?.useDefault
       ? `DEFAULT / ${Math.max(1, bulletCodes[slotIndex].split('\n').filter(Boolean).length)} LN`
       : `CUSTOM / ${Math.max(1, bulletCodes[slotIndex].split('\n').filter(Boolean).length)} LN`;
