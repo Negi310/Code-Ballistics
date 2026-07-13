@@ -146,13 +146,14 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '22px',
+        padding: 'clamp(24px, 4vw, 64px)',
       }}
     >
       <div
         className="panel-right glow-box bracket-box api-docs-frame"
         style={{
-          width: 'min(1120px, 100%)',
+          width: 'min(1040px, 100%)',
+          flex: 'none',
           height: 'min(780px, 100%)',
           display: 'grid',
           gridTemplateRows: 'auto 1fr',
@@ -181,12 +182,12 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
           </div>
         </div>
 
-        <div className="api-docs-grid" style={{ display: 'grid', gridTemplateColumns: '300px minmax(0, 1fr)', gap: '14px', minHeight: 0 }}>
-          <aside className="panel-left glow-box bracket-box api-docs-groups" style={{ minHeight: 0, overflow: 'hidden' }}>
+        <div className="api-docs-grid" style={{ display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)', gap: '14px', minHeight: 0 }}>
+          <aside className="panel-left glow-box bracket-box api-docs-groups" style={{ minHeight: 0, overflow: 'hidden', padding: '12px 14px' }}>
             <h3 className="panel-title pixel-text text-green" style={{ marginTop: 0 }}>[ AVAILABLE METHODS ]</h3>
-            <div className="api-section" style={{ height: 'calc(100% - 54px)', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className="api-section" style={{ overflowX: 'auto', display: 'flex', gap: '18px', padding: '10px 12px' }}>
               {groupedApis.map((group) => (
-                <div key={`group-${group.label}`} className="api-docs-group">
+                <div key={`group-${group.label}`} className="api-docs-group" style={{ minWidth: 'max-content' }}>
                   <div className="pixel-text text-orange" style={{ fontSize: '0.88rem', letterSpacing: '0.12em', marginTop: '4px', marginBottom: '8px' }}>
                     {group.label}
                   </div>

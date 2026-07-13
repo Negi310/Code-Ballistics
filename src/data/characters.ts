@@ -57,10 +57,10 @@ export const characters: Character[] = [
       { name: 'Straight', code: 'setVelocity(0, -10);', description: '高速の直進弾' },
       {
         name: 'Twin',
-        code: 'if (getTime() === 0 && getVariant() === 0) { emitBullet(-4, -8, 1); emitBullet(4, -8, 2); }\nif (getVariant() === 1) setVelocity(-4, -8);\nif (getVariant() === 2) setVelocity(4, -8);\nif (getVariant() === 0) setVelocity(0, -8);',
+        code: 'if (getTime() === 0 && getVariant() === 0) {\n  emitBullet(-4, -8, 1);\n  emitBullet(4, -8, 2);\n}\nif (getVariant() === 1) setVelocity(-4, -8);\nif (getVariant() === 2) setVelocity(4, -8);\nif (getVariant() === 0) setVelocity(0, -8);',
         description: '左右へ分かれるフォーク弾',
       },
-      { name: 'Homing', code: 'var ex=getEnemyX();var dx=ex-getX();setVelocity(dx*0.05,-5);', description: '簡易追尾弾' },
+      { name: 'Homing', code: 'var ex=getEnemyX();\nvar dx=ex-getX();\nsetVelocity(dx*0.05,-5);', description: '簡易追尾弾' },
     ],
   },
   {
@@ -71,9 +71,9 @@ export const characters: Character[] = [
     shape: 'diamond',
     allowedAPIs: [...COMMON_ALLOWED_APIS],
     defaultBullets: [
-      { name: 'Wave', code: 'var t=getTime();setVelocity(sin(t*3)*4,-5);', description: '波打つ弾道' },
-      { name: 'Spiral', code: 'var t=getTime();setVelocity(cos(t*2)*3,sin(t*2)*3-4);', description: '螺旋弾' },
-      { name: 'Zigzag', code: 'var t=getTime();setVelocity(((t%20)<10?4:-4),-5);', description: 'ジグザグ弾' },
+      { name: 'Wave', code: 'var t=getTime();\nsetVelocity(sin(t*3)*4,-5);', description: '波打つ弾道' },
+      { name: 'Spiral', code: 'var t=getTime();\nsetVelocity(cos(t*2)*3,sin(t*2)*3-4);', description: '螺旋弾' },
+      { name: 'Zigzag', code: 'var t=getTime();\nsetVelocity(((t%20)<10?4:-4),-5);', description: 'ジグザグ弾' },
     ],
   },
   {
@@ -84,13 +84,13 @@ export const characters: Character[] = [
     shape: 'hexagon',
     allowedAPIs: [...COMMON_ALLOWED_APIS, 'getDamage', 'setDamage'],
     defaultBullets: [
-      { name: 'Heavy', code: 'setDamage(25);setVelocity(0,-3);', description: '高威力低速弾' },
+      { name: 'Heavy', code: 'setDamage(25);\nsetVelocity(0,-3);', description: '高威力低速弾' },
       {
         name: 'Turret',
         code: 'if (getTime() === 0 && getVariant() === 0) deployTurret(18, 120, 0, -8, 1, 14);\nif (getVariant() === 0) setVelocity(0, -2);\nif (getVariant() === 1) setVelocity(0, 0);',
         description: '一定間隔で撃つ設置タレット',
       },
-      { name: 'Seeker', code: 'var ex=getEnemyX();var dx=ex-getX();setDamage(15);setVelocity(dx*0.08,-4);', description: '誘導強化弾' },
+      { name: 'Seeker', code: 'var ex=getEnemyX();\nvar dx=ex-getX();\nsetDamage(15);\nsetVelocity(dx*0.08,-4);', description: '誘導強化弾' },
     ],
   },
 ];

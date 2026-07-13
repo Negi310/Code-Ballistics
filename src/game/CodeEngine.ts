@@ -1,10 +1,13 @@
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
+import type { BulletScriptContext } from './entities/BulletState';
+
+const getErrorMessage = (error: unknown): string => error instanceof Error ? error.message : String(error);
 
 export interface ParseResult {
   success: boolean;
   error?: string;
-  compiledFn?: (context: any) => void;
+  compiledFn?: (context: BulletScriptContext) => void;
   tokenCount: number;
 }
 
@@ -12,9 +15,23 @@ export class CodeEngine {
   public static parseAndCompile(code: string): ParseResult {
     let ast: acorn.Node;
     try {
-      ast = acorn.parse(code, { ecmaVersion: 2020 });
-    } catch (e: any) {
-      return { success: false, error: 'Syntax Error: ' + e.message, tokenCount: 0 };
+      ast = acorn.parse(code, { ecmaVersion: 2020, locations: true });
+    } catch (error: unknown) {
+      return { success: false, error: `Syntax Error: ${getErrorMessage(error)}`, tokenCount: 0 };
+    }
+
+    const tokens = [...acorn.tokenizer(code, { ecmaVersion: 2020, locations: true })];
+    for (let index = 0; index < tokens.length - 1; index++) {
+      const token = tokens[index];
+      const nextToken = tokens[index + 1];
+      const semicolonLine = token.loc?.end.line;
+      if (token.type.label === ';' && semicolonLine !== undefined && semicolonLine === nextToken.loc?.start.line) {
+        return {
+          success: false,
+          error: `Format Error: line ${semicolonLine} must end after ";". Insert a newline before the next statement.`,
+          tokenCount: tokens.length,
+        };
+      }
     }
 
     let isSafe = true;
@@ -40,7 +57,7 @@ export class CodeEngine {
         isSafe = false;
         errorMessage = 'Do-while loops are not allowed to prevent infinite loops.';
       },
-      MemberExpression(node: any) {
+      MemberExpression(node: acorn.MemberExpression) {
         // Prevent access to __proto__, constructor, prototype, etc.
         if (node.property.type === 'Identifier') {
           const name = node.property.name;
@@ -50,7 +67,7 @@ export class CodeEngine {
           }
         }
       },
-      CallExpression(node: any) {
+      CallExpression(node: acorn.CallExpression) {
         // Prevent generic eval, setTimeout, etc. if called directly
         if (node.callee.type === 'Identifier') {
           const name = node.callee.name;
@@ -74,16 +91,16 @@ export class CodeEngine {
         with(this) {
           ${code}
         }
-      `);
+      `) as (this: BulletScriptContext, math: Math) => void;
       
       // Return a wrapper that automatically provides the Math object
-      const wrapper = function(this: any, context: any) {
+      const wrapper = function(this: BulletScriptContext, context: BulletScriptContext) {
         fn.call(context, Math);
       };
 
       return { success: true, compiledFn: wrapper, tokenCount };
-    } catch (e: any) {
-      return { success: false, error: 'Compilation Error: ' + e.message, tokenCount };
+    } catch (error: unknown) {
+      return { success: false, error: `Compilation Error: ${getErrorMessage(error)}`, tokenCount };
     }
   }
 }

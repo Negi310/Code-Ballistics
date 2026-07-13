@@ -1,61 +1,20 @@
-import { useEffect } from 'react';
+import { createElement, useEffect } from 'react';
 import './App.css';
 import { NavigationProvider, useNavigation } from './contexts/NavigationContext';
-
-import MenuScreen from './screens/MenuScreen';
-import CharSelectScreen from './screens/CharSelectScreen';
-import BattleScreen from './screens/BattleScreen';
-import MatchingScreen from './screens/MatchingScreen';
-import SettingsScreen from './screens/SettingsScreen';
-import EditorScreen from './screens/EditorScreen';
-import ShopScreen from './screens/ShopScreen';
+import { getScreenComponent, usesCrtEffect } from './navigation/screenRegistry';
 
 const ScreenRouter = () => {
   const { currentScreen } = useNavigation();
+  const ActiveScreen = getScreenComponent(currentScreen);
 
   useEffect(() => {
-    const isCrtActive =
-      currentScreen === 'title' ||
-      currentScreen === 'menu' ||
-      currentScreen === 'charSelect' ||
-      currentScreen === 'editor' ||
-      currentScreen === 'settings' ||
-      currentScreen === 'shop' ||
-      currentScreen === 'battle' ||
-      currentScreen === 'pixiMock';
-    if (isCrtActive) {
-      document.body.classList.add('crt-active');
-    } else {
-      document.body.classList.remove('crt-active');
-    }
+    document.body.classList.toggle('crt-active', usesCrtEffect(currentScreen));
     return () => {
       document.body.classList.remove('crt-active');
     };
   }, [currentScreen]);
 
-  switch (currentScreen) {
-    case 'title':
-    case 'menu':
-      return <MenuScreen />;
-    case 'charSelect':
-    case 'offline':
-    case 'online':
-      return <CharSelectScreen />;
-    case 'battle':
-      return <BattleScreen />;
-    case 'matching':
-      return <MatchingScreen />;
-    case 'settings':
-      return <SettingsScreen />;
-    case 'editor':
-      return <EditorScreen />;
-    case 'shop':
-    case 'shopBuy':
-    case 'shopSell':
-      return <ShopScreen />;
-    default:
-      return <MenuScreen />;
-  }
+  return createElement(ActiveScreen);
 };
 
 function App() {
