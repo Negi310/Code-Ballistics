@@ -2,9 +2,10 @@ import { createElement, useEffect } from 'react';
 import './App.css';
 import { NavigationProvider, useNavigation } from './contexts/NavigationContext';
 import { getScreenComponent, usesCrtEffect } from './navigation/screenRegistry';
+import SettingsScreen from './screens/SettingsScreen';
 
 const ScreenRouter = () => {
-  const { currentScreen } = useNavigation();
+  const { currentScreen, isSettingsOpen, closeSettings } = useNavigation();
   const ActiveScreen = getScreenComponent(currentScreen);
 
   useEffect(() => {
@@ -14,7 +15,12 @@ const ScreenRouter = () => {
     };
   }, [currentScreen]);
 
-  return createElement(ActiveScreen);
+  return (
+    <>
+      {createElement(ActiveScreen)}
+      {isSettingsOpen && <SettingsScreen onClose={closeSettings} />}
+    </>
+  );
 };
 
 function App() {

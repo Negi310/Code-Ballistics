@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { loadPlayerState, savePlayerState } from '../data/playerState';
 
@@ -11,9 +11,25 @@ const KEY_BINDINGS = [
   { action: 'FIRE SELECTED', key: 'SPACE', group: 'ARM' },
 ] as const;
 
-const SettingsScreen = () => {
+interface SettingsScreenProps {
+  onClose?: () => void;
+}
+
+const SettingsScreen = ({ onClose }: SettingsScreenProps) => {
   const { goBack } = useNavigation();
   const [state, setState] = useState(() => loadPlayerState());
+  const close = onClose ?? goBack;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [close]);
 
   const updateSetting = (key: 'bgmVolume' | 'seVolume', value: number) => {
     const nextState = { ...state, settings: { ...state.settings, [key]: value } };
@@ -27,14 +43,21 @@ const SettingsScreen = () => {
   ];
 
   return (
-    <div className="screen screen--settings settings-v2">
-      <div className="settings-v2__aurora" />
-      <div className="settings-v2__noise" />
+    <div className="settings-overlay" onClick={close} role="presentation">
+      <div
+        className="screen screen--settings settings-v2 settings-v2--overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label="System settings"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="settings-v2__aurora" />
+        <div className="settings-v2__noise" />
 
-      <div className="settings-v2__shell">
+        <div className="settings-v2__shell">
         <header className="settings-v2__header">
-          <button className="settings-v2__back" onClick={goBack} aria-label="Back to previous screen">
-            <span>←</span> RETURN
+          <button className="settings-v2__back" onClick={close} aria-label="Close settings">
+            <span>×</span> CLOSE
           </button>
           <div className="settings-v2__brand">
             <span>CODE BALLISTICS</span>
@@ -130,6 +153,7 @@ const SettingsScreen = () => {
             </section>
           </div>
         </main>
+        </div>
       </div>
     </div>
   );

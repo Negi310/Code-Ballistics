@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { getCharacterApiGroups } from '../../data/characters';
 
 interface ApiDocsModalProps {
@@ -126,6 +126,39 @@ const API_DOCS: Record<string, { desc: string; args: string; ret: string; exampl
 };
 
 export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, allowedAPIs, characterName }) => {
+  const methodsScrollRef = useRef<HTMLDivElement>(null);
+  const [methodsScroll, setMethodsScroll] = useState(0);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen || !methodsScrollRef.current) return;
+    const scroller = methodsScrollRef.current;
+    const syncSlider = () => {
+      const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+      setMethodsScroll(maxScroll === 0 ? 0 : (scroller.scrollLeft / maxScroll) * 100);
+    };
+    syncSlider();
+    const observer = new ResizeObserver(syncSlider);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [isOpen, allowedAPIs]);
+
+  const handleMethodsSlider = (value: number) => {
+    const scroller = methodsScrollRef.current;
+    if (!scroller) return;
+    const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+    scroller.scrollLeft = maxScroll * (value / 100);
+    setMethodsScroll(value);
+  };
+
   if (!isOpen) return null;
 
   const { common, specific } = getCharacterApiGroups(allowedAPIs);
@@ -137,6 +170,8 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
   return (
     <div
       className="api-docs-shell"
+      onClick={onClose}
+      role="presentation"
       style={{
         position: 'absolute',
         inset: 0,
@@ -151,8 +186,11 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
     >
       <div
         className="panel-right glow-box bracket-box api-docs-frame"
+        role="dialog"
+        aria-modal="true"
+        aria-label="API reference"
+        onClick={(event) => event.stopPropagation()}
         style={{
-          width: 'min(1040px, 100%)',
           flex: 'none',
           height: 'min(780px, 100%)',
           display: 'grid',
@@ -185,7 +223,16 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
         <div className="api-docs-grid" style={{ display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)', gap: '14px', minHeight: 0 }}>
           <aside className="panel-left glow-box bracket-box api-docs-groups" style={{ minHeight: 0, overflow: 'hidden', padding: '12px 14px' }}>
             <h3 className="panel-title pixel-text text-green" style={{ marginTop: 0 }}>[ AVAILABLE METHODS ]</h3>
-            <div className="api-section" style={{ overflowX: 'auto', display: 'flex', gap: '18px', padding: '10px 12px' }}>
+            <div
+              ref={methodsScrollRef}
+              className="api-section api-docs-method-scroll"
+              onScroll={(event) => {
+                const scroller = event.currentTarget;
+                const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+                setMethodsScroll(maxScroll === 0 ? 0 : (scroller.scrollLeft / maxScroll) * 100);
+              }}
+              style={{ overflowX: 'auto', display: 'flex', gap: '18px', padding: '10px 12px' }}
+            >
               {groupedApis.map((group) => (
                 <div key={`group-${group.label}`} className="api-docs-group" style={{ minWidth: 'max-content' }}>
                   <div className="pixel-text text-orange" style={{ fontSize: '0.88rem', letterSpacing: '0.12em', marginTop: '4px', marginBottom: '8px' }}>
@@ -201,6 +248,21 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
                 </div>
               ))}
             </div>
+            <label className="api-docs-slider-row">
+              <span>METHOD RANGE</span>
+              <input
+                className="api-docs-scroll-slider"
+                type="range"
+                min={0}
+                max={100}
+                step={0.1}
+                value={methodsScroll}
+                aria-label="Scroll available methods"
+                style={{ '--scroll-level': `${methodsScroll}%` } as React.CSSProperties}
+                onChange={(event) => handleMethodsSlider(Number(event.target.value))}
+              />
+              <output>{Math.round(methodsScroll).toString().padStart(3, '0')}%</output>
+            </label>
           </aside>
 
           <section className="loadout-section glow-box bracket-box orange-brackets api-docs-dossiers" style={{ minHeight: 0 }}>
