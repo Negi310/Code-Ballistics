@@ -170,7 +170,7 @@ const ShopScreen = () => {
                       key={selectedItem.id}
                       code={selectedItem.code}
                       color={selectedItem.color}
-                      style={{ width: '100%', height: '100%', display: 'block' }}
+                      style={{ width: 'auto', height: '100%', aspectRatio: '3 / 4', display: 'block' }}
                     />
                   )}
                 </div>

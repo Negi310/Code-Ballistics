@@ -45,114 +45,115 @@ const SettingsScreen = ({ onClose }: SettingsScreenProps) => {
   return (
     <div className="settings-overlay" onClick={close} role="presentation">
       <div
-        className="screen screen--settings settings-v2 settings-v2--overlay"
+        className="settings-terminal screen--ui-glow"
         role="dialog"
         aria-modal="true"
         aria-label="System settings"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="settings-v2__aurora" />
-        <div className="settings-v2__noise" />
+        <div className="bg-dot-matrix" />
+        <div className="bg-vignette" />
+        <div className="crt-overlay" />
 
-        <div className="settings-v2__shell">
-        <header className="settings-v2__header">
-          <button className="settings-v2__back" onClick={close} aria-label="Close settings">
-            <span>×</span> CLOSE
-          </button>
-          <div className="settings-v2__brand">
-            <span>CODE BALLISTICS</span>
-            <strong>FLIGHT DECK / SYSTEM CONFIG</strong>
-          </div>
-          <div className="settings-v2__header-status">
-            <span className="settings-v2__pulse" />
-            LOCAL PROFILE ACTIVE
-          </div>
-        </header>
-
-        <main className="settings-v2__layout">
-          <aside className="settings-v2__rail">
-            <div className="settings-v2__rail-label">CONFIG CHANNELS</div>
-            <a href="#audio" className="settings-v2__rail-item settings-v2__rail-item--active">
-              <span>01</span><strong>AUDIO</strong><small>Signal mix</small>
-            </a>
-            <a href="#controls" className="settings-v2__rail-item">
-              <span>02</span><strong>CONTROLS</strong><small>Input map</small>
-            </a>
-            <a href="#storage" className="settings-v2__rail-item settings-v2__rail-item--danger">
-              <span>03</span><strong>STORAGE</strong><small>Local data</small>
-            </a>
-            <div className="settings-v2__rail-readout">
-              <span>PROFILE</span><strong>PILOT_01</strong>
-              <span>REVISION</span><strong>CB.26.07</strong>
-              <span>SYNC</span><strong>LOCAL</strong>
+        <div className="settings-terminal__shell app-container--bloom">
+          <header className="top-frame settings-terminal__header">
+            <div className="settings-terminal__header-left">
+              <div className="frame-label neon-text">SYS_TERMINAL: //ROOT/SYSTEM/SETTINGS</div>
+              <button className="settings-terminal__close" onClick={close}>
+                ESC CLOSE
+              </button>
             </div>
-          </aside>
+            <div className="settings-terminal__status">
+              <span className="status-dot" />
+              PROFILE / LOCAL
+            </div>
+          </header>
 
-          <div className="settings-v2__workspace">
-            <section className="settings-v2__hero">
-              <div>
-                <span className="settings-v2__eyebrow">SYSTEM CALIBRATION</span>
-                <h1>MAKE THE MACHINE<br /><em>YOURS.</em></h1>
+          <main className="settings-terminal__layout">
+            <aside className="settings-terminal__nav glow-box bracket-box">
+              <div className="settings-terminal__nav-heading">[ CONFIG CHANNELS ]</div>
+              <a href="#settings-audio" className="settings-terminal__nav-item settings-terminal__nav-item--active">
+                <span>01</span><strong>AUDIO BUS</strong><small>OUTPUT LEVELS</small>
+              </a>
+              <a href="#settings-controls" className="settings-terminal__nav-item">
+                <span>02</span><strong>CONTROL MAP</strong><small>COMBAT INPUT</small>
+              </a>
+              <a href="#settings-storage" className="settings-terminal__nav-item settings-terminal__nav-item--danger">
+                <span>03</span><strong>LOCAL STORAGE</strong><small>PROFILE DATA</small>
+              </a>
+              <div className="settings-terminal__profile">
+                <span>PILOT</span><strong>PILOT_01</strong>
+                <span>REVISION</span><strong>CB.26.07</strong>
+                <span>STATUS</span><strong>READY</strong>
               </div>
-              <p>戦闘端末の音響と入力を調整します。変更は操作と同時にローカルへ保存されます。</p>
-            </section>
+            </aside>
 
-            <section id="audio" className="settings-v2__section settings-v2__section--audio">
-              <div className="settings-v2__section-heading">
-                <div><span>01 / SIGNAL MIX</span><h2>AUDIO CHANNELS</h2></div>
-                <span className="settings-v2__badge">LIVE OUTPUT</span>
-              </div>
-              <div className="settings-v2__audio-grid">
-                {audioChannels.map((channel) => {
-                  const percentage = Math.round(channel.value * 100);
-                  return (
-                    <label key={channel.key} className="settings-v2__channel">
-                      <div className="settings-v2__channel-top">
-                        <span>{channel.code}</span><strong>{channel.label}</strong><output>{percentage}<small>%</small></output>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={1}
-                        step={0.01}
-                        value={channel.value}
-                        style={{ '--level': `${percentage}%` } as React.CSSProperties}
-                        onChange={(event) => updateSetting(channel.key, Number(event.target.value))}
-                      />
-                      <div className="settings-v2__ticks" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
-                    </label>
-                  );
-                })}
-              </div>
-            </section>
+            <div className="settings-terminal__workspace">
+              <section className="settings-terminal__summary glow-box bracket-box">
+                <div>
+                  <div className="settings-terminal__eyebrow">SYSTEM CALIBRATION</div>
+                  <h1>SETTINGS</h1>
+                </div>
+                <p>音響出力と戦闘入力を調整します。変更内容はローカルプロファイルへ即時保存されます。</p>
+                <div className="settings-terminal__summary-state"><span>WRITE</span><strong>AUTO</strong></div>
+              </section>
 
-            <section id="controls" className="settings-v2__section settings-v2__section--controls">
-              <div className="settings-v2__section-heading">
-                <div><span>02 / INPUT MATRIX</span><h2>CONTROL MAP</h2></div>
-                <span className="settings-v2__badge settings-v2__badge--violet">FIXED LAYOUT</span>
-              </div>
-              <div className="settings-v2__binding-grid">
-                {KEY_BINDINGS.map((binding) => (
-                  <div key={binding.action} className="settings-v2__binding">
-                    <span>{binding.group}</span><strong>{binding.action}</strong><kbd>{binding.key}</kbd>
-                  </div>
-                ))}
-              </div>
-            </section>
+              <section id="settings-audio" className="settings-terminal__panel settings-terminal__panel--audio glow-box bracket-box">
+                <div className="settings-terminal__panel-heading">
+                  <div><span>01 / SIGNAL MIX</span><h2>[ AUDIO CHANNELS ]</h2></div>
+                  <strong>LIVE OUTPUT</strong>
+                </div>
+                <div className="settings-terminal__audio-grid">
+                  {audioChannels.map((channel) => {
+                    const percentage = Math.round(channel.value * 100);
+                    return (
+                      <label key={channel.key} className="settings-terminal__channel">
+                        <div className="settings-terminal__channel-meta">
+                          <span>{channel.code}</span><strong>{channel.label}</strong><output>{percentage}</output>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={channel.value}
+                          style={{ '--level': `${percentage}%` } as React.CSSProperties}
+                          onChange={(event) => updateSetting(channel.key, Number(event.target.value))}
+                        />
+                        <div className="settings-terminal__scale"><span>MIN</span><i /><i /><i /><i /><span>MAX</span></div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </section>
 
-            <section id="storage" className="settings-v2__storage">
-              <div><span>03 / STORAGE</span><strong>PURGE LOCAL PROFILE</strong><p>設定、スキン、カスタムコードを初期状態へ戻します。</p></div>
-              <button
-                onClick={() => {
-                  if (window.confirm('すべての設定とカスタムコードをリセットしますか？')) {
-                    localStorage.clear();
-                    window.location.reload();
-                  }
-                }}
-              >RESET ALL DATA</button>
-            </section>
-          </div>
-        </main>
+              <section id="settings-controls" className="settings-terminal__panel settings-terminal__panel--controls glow-box bracket-box orange-brackets">
+                <div className="settings-terminal__panel-heading">
+                  <div><span>02 / INPUT MATRIX</span><h2>[ CONTROL MAP ]</h2></div>
+                  <strong>FIXED LAYOUT</strong>
+                </div>
+                <div className="settings-terminal__binding-grid">
+                  {KEY_BINDINGS.map((binding) => (
+                    <div key={binding.action} className="settings-terminal__binding">
+                      <span>{binding.group}</span><strong>{binding.action}</strong><kbd>{binding.key}</kbd>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section id="settings-storage" className="settings-terminal__storage">
+                <div><span>03 / LOCAL STORAGE</span><strong>PURGE PROFILE DATA</strong><p>設定、スキン、カスタムコードを初期状態へ戻します。</p></div>
+                <button
+                  onClick={() => {
+                    if (window.confirm('すべての設定とカスタムコードをリセットしますか？')) {
+                      localStorage.clear();
+                      window.location.reload();
+                    }
+                  }}
+                >RESET ALL DATA</button>
+              </section>
+            </div>
+          </main>
         </div>
       </div>
     </div>
