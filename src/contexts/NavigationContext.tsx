@@ -36,6 +36,9 @@ interface NavigationState {
   navigate: (screen: Screen, params?: ScreenParams) => void;
   goBack: () => void;
   canGoBack: boolean;
+  isSettingsOpen: boolean;
+  openSettings: () => void;
+  closeSettings: () => void;
 }
 
 const NavigationContext = createContext<NavigationState | null>(null);
@@ -48,27 +51,43 @@ interface HistoryEntry {
 export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentScreen, setCurrentScreen] = useState<Screen>('title');
   const [params, setParams] = useState<ScreenParams>({});
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [canGoBack, setCanGoBack] = useState(false);
   const historyRef = useRef<HistoryEntry[]>([]);
 
   const navigate = useCallback((screen: Screen, newParams?: ScreenParams) => {
     // Push current screen to history before navigating
     historyRef.current.push({ screen: currentScreen, params });
+    setCanGoBack(true);
+    setIsSettingsOpen(false);
     setCurrentScreen(screen);
     setParams(newParams || {});
   }, [currentScreen, params]);
 
   const goBack = useCallback(() => {
+    setIsSettingsOpen(false);
     const prev = historyRef.current.pop();
+    setCanGoBack(historyRef.current.length > 0);
     if (prev) {
       setCurrentScreen(prev.screen);
       setParams(prev.params);
     }
   }, []);
 
-  const canGoBack = historyRef.current.length > 0;
+  const openSettings = useCallback(() => setIsSettingsOpen(true), []);
+  const closeSettings = useCallback(() => setIsSettingsOpen(false), []);
 
   return (
-    <NavigationContext.Provider value={{ currentScreen, params, navigate, goBack, canGoBack }}>
+    <NavigationContext.Provider value={{
+      currentScreen,
+      params,
+      navigate,
+      goBack,
+      canGoBack,
+      isSettingsOpen,
+      openSettings,
+      closeSettings,
+    }}>
       {children}
     </NavigationContext.Provider>
   );

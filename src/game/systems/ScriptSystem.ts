@@ -1,14 +1,6 @@
 import type { GameState } from '../core/GameState';
-import type { BulletState, BulletScriptContext, BulletTurretConfig } from '../entities/BulletState';
-
-type PendingBullet = {
-  vx: number;
-  vy: number;
-  variant: number;
-  damage: number;
-  lifeFrames?: number | null;
-  turretConfig?: BulletTurretConfig | null;
-};
+import type { BulletState } from '../entities/BulletState';
+import { createBulletScriptContext, limitVelocity, type PendingScriptBullet } from '../BulletScriptRuntime';
 
 export class ScriptSystem {
   private static readonly BULLET_SPEED_MULTIPLIER = 0.75 * 1;
@@ -31,67 +23,8 @@ export class ScriptSystem {
       }
 
       const target = bullet.isPlayerOwned ? state.enemyShip : state.playerShip;
-      const pendingBullets: PendingBullet[] = [];
-
-      const context: BulletScriptContext = {
-        x: bullet.x,
-        y: bullet.y,
-        vx: bullet.vx,
-        vy: bullet.vy,
-        t: bullet.frameCount * 0.01,
-        frameCount: bullet.frameCount,
-        damage: bullet.damage,
-        targetX: target?.x ?? 0,
-        targetY: target?.y ?? 0,
-        setVelocity: (vx: number, vy: number) => {
-          context.vx = vx;
-          context.vy = vy;
-        },
-        emitBullet: (vx: number, vy: number, variant: number = 0, damage?: number) => {
-          if (!bullet.canEmitChildren || bullet.frameCount !== 0) return;
-          pendingBullets.push({
-            vx,
-            vy,
-            variant,
-            damage: damage ?? bullet.damage,
-          });
-        },
-        deployTurret: (
-          interval: number,
-          duration: number,
-          shotVx: number,
-          shotVy: number,
-          variant: number = 0,
-          damage?: number,
-        ) => {
-          if (!bullet.canEmitChildren || bullet.frameCount !== 0) return;
-          pendingBullets.push({
-            vx: 0,
-            vy: 0,
-            variant,
-            damage: damage ?? bullet.damage,
-            lifeFrames: Math.max(1, Math.floor(duration)),
-            turretConfig: {
-              interval: Math.max(1, Math.floor(interval)),
-              shotVx,
-              shotVy,
-              variant,
-              damage: Math.max(1, Math.min(100, damage ?? bullet.damage)),
-            },
-          });
-        },
-        getEnemyX: () => target?.x ?? 0,
-        getEnemyY: () => target?.y ?? 0,
-        getX: () => bullet.x,
-        getY: () => bullet.y,
-        getTime: () => bullet.frameCount,
-        getDamage: () => bullet.damage,
-        getVariant: () => bullet.variant,
-        setDamage: (d: number) => { bullet.damage = Math.max(1, Math.min(100, d)); },
-        sin: Math.sin, cos: Math.cos, abs: Math.abs,
-        tan: Math.tan, atan2: Math.atan2, sqrt: Math.sqrt,
-        min: Math.min, max: Math.max, random: Math.random,
-      };
+      const pendingBullets: PendingScriptBullet[] = [];
+      const context = createBulletScriptContext(bullet, pendingBullets, { target });
 
       try {
         bullet.compiledFn.call(context, context);
@@ -117,22 +50,15 @@ export class ScriptSystem {
   private applyVelocity(bullet: BulletState, vx: number, vy: number): void {
     const scaledVx = vx * ScriptSystem.BULLET_SPEED_MULTIPLIER;
     const scaledVy = vy * ScriptSystem.BULLET_SPEED_MULTIPLIER;
-    const speed = Math.sqrt(scaledVx * scaledVx + scaledVy * scaledVy);
-    const maxSpeed = ScriptSystem.MAX_BULLET_SPEED;
-    if (speed > maxSpeed) {
-      const factor = maxSpeed / speed;
-      bullet.vx = scaledVx * factor;
-      bullet.vy = scaledVy * factor;
-    } else {
-      bullet.vx = scaledVx;
-      bullet.vy = scaledVy;
-    }
+    const velocity = limitVelocity(scaledVx, scaledVy, ScriptSystem.MAX_BULLET_SPEED);
+    bullet.vx = velocity.vx;
+    bullet.vy = velocity.vy;
   }
 
   private spawnChildBullets(
     state: GameState,
     source: BulletState,
-    pendingBullets: PendingBullet[],
+    pendingBullets: PendingScriptBullet[],
   ): void {
     for (const child of pendingBullets) {
       state.bullets.push({

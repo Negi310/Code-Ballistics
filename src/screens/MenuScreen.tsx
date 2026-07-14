@@ -4,7 +4,7 @@ import { useNavigation } from '../contexts/NavigationContext';
 type Phase = 'boot' | 'wait' | 'menu';
 
 const MenuScreen = () => {
-  const { navigate } = useNavigation();
+  const { navigate, openSettings } = useNavigation();
   const [phase, setPhase] = useState<Phase>('boot');
   const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [bootLogs, setBootLogs] = useState<string[]>([]);
@@ -104,7 +104,6 @@ const MenuScreen = () => {
       else if (id === 'offline')  navigate('charSelect', { mode: 'offline' });
       else if (id === 'editor')   navigate('editor');
       else if (id === 'shop')     navigate('shop');
-      else if (id === 'settings') navigate('settings');
     }, 75); // Wait for glitch animation
   };
 
@@ -149,7 +148,7 @@ const MenuScreen = () => {
               </svg>
               <span className="icon-label" style={iconLabelStyle}>Account</span>
             </button>
-            <button className="icon-btn" style={iconBtnStyle} onClick={() => handleNav('settings')}>
+            <button className="icon-btn" style={iconBtnStyle} onClick={openSettings} aria-label="Open settings">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>

@@ -1,152 +1,160 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { loadPlayerState, savePlayerState } from '../data/playerState';
 
-const SettingsScreen = () => {
-  const { goBack, navigate } = useNavigation();
+const KEY_BINDINGS = [
+  { action: 'MOVE LEFT', key: 'LEFT / A', group: 'NAV' },
+  { action: 'MOVE RIGHT', key: 'RIGHT / D', group: 'NAV' },
+  { action: 'FIRE SLOT 01', key: 'Q', group: 'ARM' },
+  { action: 'FIRE SLOT 02', key: 'W', group: 'ARM' },
+  { action: 'FIRE SLOT 03', key: 'E', group: 'ARM' },
+  { action: 'FIRE SELECTED', key: 'SPACE', group: 'ARM' },
+] as const;
+
+interface SettingsScreenProps {
+  onClose?: () => void;
+}
+
+const SettingsScreen = ({ onClose }: SettingsScreenProps) => {
+  const { goBack } = useNavigation();
   const [state, setState] = useState(() => loadPlayerState());
+  const close = onClose ?? goBack;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [close]);
 
   const updateSetting = (key: 'bgmVolume' | 'seVolume', value: number) => {
-    const newState = { ...state, settings: { ...state.settings, [key]: value } };
-    setState(newState);
-    savePlayerState(newState);
+    const nextState = { ...state, settings: { ...state.settings, [key]: value } };
+    setState(nextState);
+    savePlayerState(nextState);
   };
 
-  const binds = [
-    { action: 'MOVE LEFT', key: 'LEFT / A' },
-    { action: 'MOVE RIGHT', key: 'RIGHT / D' },
-    { action: 'FIRE SLOT 01', key: 'Q' },
-    { action: 'FIRE SLOT 02', key: 'W' },
-    { action: 'FIRE SLOT 03', key: 'E' },
-    { action: 'FIRE SELECTED', key: 'SPACE' },
+  const audioChannels = [
+    { label: 'MUSIC BUS', key: 'bgmVolume' as const, value: state.settings.bgmVolume, code: 'CH.01' },
+    { label: 'EFFECT BUS', key: 'seVolume' as const, value: state.settings.seVolume, code: 'CH.02' },
   ];
-
-  const sliderRows = [
-    { label: 'BGM VOLUME', key: 'bgmVolume' as const, value: state.settings.bgmVolume, colorClass: 'settings-meter__value--cyan' },
-    { label: 'SE VOLUME', key: 'seVolume' as const, value: state.settings.seVolume, colorClass: 'settings-meter__value--green' },
-  ];
-  const iconBtnStyle = { display: 'flex', flexDirection: 'column', alignItems: 'center', background: 'none', border: 'none', color: 'var(--neon-green)', cursor: 'pointer', transition: 'all 0.2s', opacity: 0.8 } as React.CSSProperties;
-  const svgStyle = { width: 24, height: 24 } as React.CSSProperties;
-  const iconLabelStyle = { fontSize: '0.6rem', marginTop: '4px', textTransform: 'uppercase' } as React.CSSProperties;
 
   return (
-    <div className="screen screen--settings screen--ui-glow" style={{ background: 'var(--color-bg-primary)', overflow: 'hidden' }}>
-      <div className="bg-grid" />
-      <div className="bg-vignette" />
-      <div className="crt-overlay" />
+    <div className="settings-overlay" onClick={close} role="presentation">
+      <div
+        className="settings-terminal screen--ui-glow"
+        role="dialog"
+        aria-modal="true"
+        aria-label="System settings"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="bg-dot-matrix" />
+        <div className="bg-vignette" />
+        <div className="crt-overlay" />
 
-      <div className="app-container app-container--bloom settings-shell">
-        <header className="top-frame settings-header">
-          <div className="settings-header__left">
-            <div className="frame-label neon-text settings-header__path">SYS_TERMINAL: //ROOT/SETTINGS</div>
-            <button className="back-btn menu-btn menu-btn-amber settings-back-btn" onClick={goBack}>
-              ESC BACK
-            </button>
-          </div>
-          <div className="sys-icons settings-header__icons">
-            <button className="icon-btn" style={iconBtnStyle}>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              <span className="icon-label" style={iconLabelStyle}>Account</span>
-            </button>
-            <button className="icon-btn" style={iconBtnStyle} onClick={() => navigate('settings')}>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
-              <span className="icon-label" style={iconLabelStyle}>Settings</span>
-            </button>
-            <button className="icon-btn" style={iconBtnStyle} onClick={goBack}>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" style={svgStyle}>
-                <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
-                <line x1="12" y1="2" x2="12" y2="12" />
-              </svg>
-              <span className="icon-label" style={iconLabelStyle}>Exit</span>
-            </button>
-          </div>
-        </header>
-
-        <main className="settings-layout">
-          <section className="settings-hero glow-box bracket-box">
-            <div className="settings-hero__copy">
-              <div className="settings-kicker">CONFIGURATION ARRAY</div>
-              <h1 className="settings-title">SYSTEM SETTINGS</h1>
-              <p className="settings-copy">音量、入力、ローカルデータ管理を一枚の CRT コンソールに集約します。</p>
+        <div className="settings-terminal__shell app-container--bloom">
+          <header className="top-frame settings-terminal__header">
+            <div className="settings-terminal__header-left">
+              <div className="frame-label neon-text">SYS_TERMINAL: //ROOT/SYSTEM/SETTINGS</div>
+              <button className="settings-terminal__close" onClick={close}>
+                ESC CLOSE
+              </button>
             </div>
-          </section>
-
-          <section className="settings-grid">
-            <div className="settings-panel settings-panel--primary glow-box bracket-box">
-              <div className="settings-panel__header">
-                <span>AUDIO CALIBRATION</span>
-                <span className="settings-panel__tag">LIVE</span>
-              </div>
-
-              <div className="settings-stack">
-                {sliderRows.map((item) => (
-                  <div key={item.key} className="settings-slider-row">
-                    <div className="settings-slider-row__meta">
-                      <span>{item.label}</span>
-                      <span className={`settings-meter__value ${item.colorClass}`}>{Math.round(item.value * 100)}%</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      className="settings-slider"
-                      value={item.value}
-                      onChange={(e) => updateSetting(item.key, parseFloat(e.target.value))}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="settings-hint">
-                <span className="settings-hint__title">SIGNAL NOTE</span>
-                <span>音量は即時保存され、次回起動時にも同じ設定値が適用されます。</span>
-              </div>
+            <div className="settings-terminal__status">
+              <span className="status-dot" />
+              PROFILE / LOCAL
             </div>
+          </header>
 
-            <div className="settings-column">
-              <div className="settings-panel settings-panel--secondary glow-box bracket-box">
-                <div className="settings-panel__header">
-                  <span>KEY BINDINGS</span>
-                  <span className="settings-panel__tag settings-panel__tag--cyan">STATIC</span>
+          <main className="settings-terminal__layout">
+            <aside className="settings-terminal__nav glow-box bracket-box">
+              <div className="settings-terminal__nav-heading">[ CONFIG CHANNELS ]</div>
+              <a href="#settings-audio" className="settings-terminal__nav-item settings-terminal__nav-item--active">
+                <span>01</span><strong>AUDIO BUS</strong><small>OUTPUT LEVELS</small>
+              </a>
+              <a href="#settings-controls" className="settings-terminal__nav-item">
+                <span>02</span><strong>CONTROL MAP</strong><small>COMBAT INPUT</small>
+              </a>
+              <a href="#settings-storage" className="settings-terminal__nav-item settings-terminal__nav-item--danger">
+                <span>03</span><strong>LOCAL STORAGE</strong><small>PROFILE DATA</small>
+              </a>
+              <div className="settings-terminal__profile">
+                <span>PILOT</span><strong>PILOT_01</strong>
+                <span>REVISION</span><strong>CB.26.07</strong>
+                <span>STATUS</span><strong>READY</strong>
+              </div>
+            </aside>
+
+            <div className="settings-terminal__workspace">
+              <section className="settings-terminal__summary glow-box bracket-box">
+                <div>
+                  <div className="settings-terminal__eyebrow">SYSTEM CALIBRATION</div>
+                  <h1>SETTINGS</h1>
                 </div>
-                <div className="settings-bind-list">
-                  {binds.map((bind) => (
-                    <div key={bind.action} className="settings-bind-row">
-                      <span>{bind.action}</span>
-                      <span className="settings-bind-key">{bind.key}</span>
+                <p>音響出力と戦闘入力を調整します。変更内容はローカルプロファイルへ即時保存されます。</p>
+                <div className="settings-terminal__summary-state"><span>WRITE</span><strong>AUTO</strong></div>
+              </section>
+
+              <section id="settings-audio" className="settings-terminal__panel settings-terminal__panel--audio glow-box bracket-box">
+                <div className="settings-terminal__panel-heading">
+                  <div><span>01 / SIGNAL MIX</span><h2>[ AUDIO CHANNELS ]</h2></div>
+                  <strong>LIVE OUTPUT</strong>
+                </div>
+                <div className="settings-terminal__audio-grid">
+                  {audioChannels.map((channel) => {
+                    const percentage = Math.round(channel.value * 100);
+                    return (
+                      <label key={channel.key} className="settings-terminal__channel">
+                        <div className="settings-terminal__channel-meta">
+                          <span>{channel.code}</span><strong>{channel.label}</strong><output>{percentage}</output>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={channel.value}
+                          style={{ '--level': `${percentage}%` } as React.CSSProperties}
+                          onChange={(event) => updateSetting(channel.key, Number(event.target.value))}
+                        />
+                        <div className="settings-terminal__scale"><span>MIN</span><i /><i /><i /><i /><span>MAX</span></div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section id="settings-controls" className="settings-terminal__panel settings-terminal__panel--controls glow-box bracket-box orange-brackets">
+                <div className="settings-terminal__panel-heading">
+                  <div><span>02 / INPUT MATRIX</span><h2>[ CONTROL MAP ]</h2></div>
+                  <strong>FIXED LAYOUT</strong>
+                </div>
+                <div className="settings-terminal__binding-grid">
+                  {KEY_BINDINGS.map((binding) => (
+                    <div key={binding.action} className="settings-terminal__binding">
+                      <span>{binding.group}</span><strong>{binding.action}</strong><kbd>{binding.key}</kbd>
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
 
-              <div className="settings-panel settings-panel--danger glow-box bracket-box">
-                <div className="settings-panel__header">
-                  <span>DANGER ZONE</span>
-                  <span className="settings-panel__tag settings-panel__tag--danger">HIGH RISK</span>
-                </div>
-                <p className="settings-danger-copy">保存済み設定、スキン、カスタムコードをすべて初期化します。不具合時の最終手段として使用してください。</p>
+              <section id="settings-storage" className="settings-terminal__storage">
+                <div><span>03 / LOCAL STORAGE</span><strong>PURGE PROFILE DATA</strong><p>設定、スキン、カスタムコードを初期状態へ戻します。</p></div>
                 <button
-                  className="neon-btn neon-btn--red settings-danger-btn"
                   onClick={() => {
                     if (window.confirm('すべての設定とカスタムコードをリセットしますか？')) {
                       localStorage.clear();
                       window.location.reload();
                     }
                   }}
-                >
-                  RESET ALL DATA
-                </button>
-              </div>
+                >RESET ALL DATA</button>
+              </section>
             </div>
-          </section>
-        </main>
+          </main>
+        </div>
       </div>
     </div>
   );

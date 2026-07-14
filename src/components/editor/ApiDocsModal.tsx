@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { getCharacterApiGroups } from '../../data/characters';
 
 interface ApiDocsModalProps {
@@ -126,6 +126,39 @@ const API_DOCS: Record<string, { desc: string; args: string; ret: string; exampl
 };
 
 export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, allowedAPIs, characterName }) => {
+  const methodsScrollRef = useRef<HTMLDivElement>(null);
+  const [methodsScroll, setMethodsScroll] = useState(0);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen || !methodsScrollRef.current) return;
+    const scroller = methodsScrollRef.current;
+    const syncSlider = () => {
+      const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+      setMethodsScroll(maxScroll === 0 ? 0 : (scroller.scrollLeft / maxScroll) * 100);
+    };
+    syncSlider();
+    const observer = new ResizeObserver(syncSlider);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [isOpen, allowedAPIs]);
+
+  const handleMethodsSlider = (value: number) => {
+    const scroller = methodsScrollRef.current;
+    if (!scroller) return;
+    const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+    scroller.scrollLeft = maxScroll * (value / 100);
+    setMethodsScroll(value);
+  };
+
   if (!isOpen) return null;
 
   const { common, specific } = getCharacterApiGroups(allowedAPIs);
@@ -137,62 +170,56 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
   return (
     <div
       className="api-docs-shell"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 200,
-        background: 'rgba(1, 5, 10, 0.82)',
-        backdropFilter: 'blur(6px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '22px',
-      }}
+      onClick={onClose}
+      role="presentation"
     >
       <div
-        className="panel-right glow-box bracket-box api-docs-frame"
-        style={{
-          width: 'min(1120px, 100%)',
-          height: 'min(780px, 100%)',
-          display: 'grid',
-          gridTemplateRows: 'auto 1fr',
-          gap: '14px',
-          overflow: 'hidden',
-        }}
+        className="glow-box bracket-box api-docs-frame"
+        role="dialog"
+        aria-modal="true"
+        aria-label="API reference"
+        onClick={(event) => event.stopPropagation()}
       >
-        <div className="mech-details-section glow-box bracket-box api-docs-overview" style={{ minHeight: 'unset', flexShrink: 0 }}>
-          <div className="data-display" style={{ width: '100%' }}>
-            <div className="data-header">
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="frame-label neon-text" style={{ marginBottom: '0.5rem' }}>SYS_TERMINAL: //ROOT/API_REFERENCE</div>
-                <h3 className="mech-name-lrg pixel-text text-green">API REFERENCE</h3>
-                <div className="mech-type-tag" style={{ display: 'inline-block' }}>
+        <header className="api-docs-header glow-box bracket-box">
+          <div className="api-docs-header__copy">
+            <div className="frame-label neon-text">SYS_TERMINAL: //ROOT/EDITOR/API_REFERENCE</div>
+            <div className="api-docs-header__title-row">
+              <h2>API REFERENCE</h2>
+              <div className="api-docs-unit-tag">
                   {characterName ? `UNIT: ${characterName}` : 'EDITOR KNOWLEDGE MATRIX'}
-                </div>
               </div>
-              <button className="menu-btn menu-btn-amber editor-menu-btn" onClick={onClose}>
-                CLOSE
-              </button>
             </div>
-            <p className="mech-desc">
+            <p>
               使える API を「全機体共通」と「機体固有」に分けて整理しています。弾の派生は `emitBullet`、設置物は `deployTurret`、
               分岐制御は `getVariant` が軸です。
             </p>
           </div>
-        </div>
+          <button className="menu-btn menu-btn-amber editor-menu-btn api-docs-close" onClick={onClose}>CLOSE</button>
+        </header>
 
-        <div className="api-docs-grid" style={{ display: 'grid', gridTemplateColumns: '300px minmax(0, 1fr)', gap: '14px', minHeight: 0 }}>
-          <aside className="panel-left glow-box bracket-box api-docs-groups" style={{ minHeight: 0, overflow: 'hidden' }}>
-            <h3 className="panel-title pixel-text text-green" style={{ marginTop: 0 }}>[ AVAILABLE METHODS ]</h3>
-            <div className="api-section" style={{ height: 'calc(100% - 54px)', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div className="api-docs-grid">
+          <aside className="glow-box bracket-box api-docs-groups">
+            <div className="api-docs-section-heading">
+              <h3>[ AVAILABLE METHODS ]</h3>
+              <span>DRAG RAIL / SHIFT + WHEEL</span>
+            </div>
+            <div
+              ref={methodsScrollRef}
+              className="api-section api-docs-method-scroll"
+              onScroll={(event) => {
+                const scroller = event.currentTarget;
+                const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+                setMethodsScroll(maxScroll === 0 ? 0 : (scroller.scrollLeft / maxScroll) * 100);
+              }}
+            >
               {groupedApis.map((group) => (
-                <div key={`group-${group.label}`} className="api-docs-group">
-                  <div className="pixel-text text-orange" style={{ fontSize: '0.88rem', letterSpacing: '0.12em', marginTop: '4px', marginBottom: '8px' }}>
+                <div key={`group-${group.label}`} className={`api-docs-group ${group.label === 'COMMON' ? 'api-docs-group--common' : 'api-docs-group--unit'}`}>
+                  <div className="api-docs-group__label">
                     {group.label}
                   </div>
-                  <div className="api-list" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', height: 'auto' }}>
+                  <div className="api-docs-chip-list">
                     {group.items.map((api) => (
-                      <div key={`${group.label}-${api}`} className="mech-type-tag api-docs-chip">
+                      <div key={`${group.label}-${api}`} className="api-docs-chip">
                         {api}
                       </div>
                     ))}
@@ -200,16 +227,32 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
                 </div>
               ))}
             </div>
+            <label className="api-docs-slider-row">
+              <span>◀ START</span>
+              <input
+                className="api-docs-scroll-slider"
+                type="range"
+                min={0}
+                max={100}
+                step={0.1}
+                value={methodsScroll}
+                aria-label="Scroll available methods"
+                style={{ '--scroll-level': `${methodsScroll}%` } as React.CSSProperties}
+                onChange={(event) => handleMethodsSlider(Number(event.target.value))}
+              />
+              <span>END ▶</span>
+            </label>
           </aside>
 
-          <section className="loadout-section glow-box bracket-box orange-brackets api-docs-dossiers" style={{ minHeight: 0 }}>
-            <div className="loadout-header" style={{ marginBottom: '10px' }}>
-              <h3 className="section-title pixel-text text-orange" style={{ fontSize: '1.4rem' }}>[ METHOD DOSSIERS ]</h3>
+          <section className="glow-box bracket-box orange-brackets api-docs-dossiers">
+            <div className="api-docs-section-heading api-docs-section-heading--dossiers">
+              <h3>[ METHOD DOSSIERS ]</h3>
+              <span>ARGUMENT / RETURN / SAMPLE</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', minHeight: 0, paddingRight: '4px' }}>
+            <div className="api-docs-dossier-list">
               {groupedApis.map((group) => (
                 <React.Fragment key={`docs-${group.label}`}>
-                  <div className="pixel-text text-orange" style={{ fontSize: '1rem', letterSpacing: '0.12em' }}>
+                  <div className={`api-docs-dossier-group ${group.label === 'COMMON' ? 'api-docs-dossier-group--common' : 'api-docs-dossier-group--unit'}`}>
                     {group.label}
                   </div>
                   {group.items.map((api) => {
@@ -217,29 +260,18 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({ isOpen, onClose, all
                     if (!doc) return null;
 
                     return (
-                      <article key={`${group.label}-${api}`} className="api-section" style={{ padding: '14px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', alignItems: 'flex-start', marginBottom: '10px', flexWrap: 'wrap' }}>
+                      <article key={`${group.label}-${api}`} className="api-docs-dossier">
+                        <div className="api-docs-dossier__head">
                           <div>
-                            <div className="pixel-text text-green" style={{ fontSize: '1.3rem', marginBottom: '4px' }}>{api}</div>
-                            <div className="pixel-text text-cyan" style={{ fontSize: '0.82rem' }}>{doc.args}</div>
+                            <div className="api-docs-dossier__name">{api}</div>
+                            <div className="api-docs-dossier__args">{doc.args}</div>
                           </div>
-                          <div className="pixel-text text-orange" style={{ fontSize: '0.85rem' }}>RETURNS: {doc.ret}</div>
+                          <div className="api-docs-dossier__return">RETURNS: {doc.ret}</div>
                         </div>
-                        <div style={{ fontSize: '0.94rem', color: 'var(--color-text-secondary)', lineHeight: 1.5, marginBottom: '12px' }}>
+                        <div className="api-docs-dossier__description">
                           {doc.desc}
                         </div>
-                        <div
-                          style={{
-                            background: 'rgba(0,0,0,0.42)',
-                            borderLeft: '3px solid rgba(101, 247, 255, 0.4)',
-                            padding: '12px 14px',
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: '0.88rem',
-                            color: 'var(--editor-cyan)',
-                            whiteSpace: 'pre-wrap',
-                            overflowWrap: 'anywhere',
-                          }}
-                        >
+                        <div className="api-docs-dossier__example">
                           {doc.example}
                         </div>
                       </article>

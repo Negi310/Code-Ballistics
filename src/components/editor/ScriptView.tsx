@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { characters, SLOTS_REQUIREMENTS } from '../../data/characters';
 import { getBulletCode, getBulletLabel, loadPlayerState, savePlayerState } from '../../data/playerState';
 import CodeEditor from '../CodeEditor';
 import { ApiDocsModal } from './ApiDocsModal';
 import { BulletPreview } from './BulletPreview';
+import { CodeEngine } from '../../game/CodeEngine';
 
 interface ScriptViewProps {
   selectedId: string;
 }
 
 export const ScriptView = ({ selectedId }: ScriptViewProps) => {
-  const [refreshTick, setRefreshTick] = useState(0);
+  const [, setRefreshTick] = useState(0);
   const playerState = loadPlayerState();
   const char = characters.find((c) => c.id === selectedId) || characters[0];
   const savedCodes = playerState.savedCodes?.[selectedId] || [];
@@ -18,24 +19,15 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
   const [editingCode, setEditingCode] = useState('');
   const [editingName, setEditingName] = useState('New Algorithm');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [compileError, setCompileError] = useState<string | null>(null);
   const [isDocsOpen, setIsDocsOpen] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState(0);
 
-  useEffect(() => {
-    try {
-      // Validate syntax for immediate operator feedback.
-      new Function('context', editingCode);
-      setCompileError(null);
-    } catch (err: any) {
-      setCompileError(err.message);
-    }
+  const compileError = useMemo(() => {
+    const result = CodeEngine.parseAndCompile(editingCode);
+    return result.success ? null : result.error || 'UNKNOWN SCRIPT ERROR';
   }, [editingCode]);
 
-  const currentPreviewCode = useMemo(
-    () => getBulletCode(loadPlayerState(), selectedId, selectedSlot),
-    [selectedId, selectedSlot, refreshTick]
-  );
+  const currentPreviewCode = getBulletCode(playerState, selectedId, selectedSlot);
 
   const handleDragStart = (e: React.DragEvent, data: unknown) => {
     e.dataTransfer.setData('application/json', JSON.stringify(data));
@@ -119,6 +111,7 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
   };
 
   const handleSaveCode = () => {
+    if (compileError) return;
     const state = loadPlayerState();
     if (!state.savedCodes) state.savedCodes = {};
     if (!state.savedCodes[selectedId]) state.savedCodes[selectedId] = [];
@@ -308,10 +301,10 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
           <div className="loadout-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
             <h3 className="section-title pixel-text text-orange" style={{ fontSize: '1.45rem' }}>[ LIVE SCRIPT EDITOR ]</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              <div className="pixel-text text-cyan" style={{ fontSize: '0.9rem' }}>
-                {compileError ? 'SYNTAX FAULT DETECTED' : 'DRAG PRESET OR CUSTOM CODE INTO ANY SLOT TO LINK IT.'}
+              <div className={`pixel-text ${compileError ? 'text-orange' : 'text-cyan'}`} style={{ fontSize: '0.9rem', maxWidth: '520px' }} title={compileError || undefined}>
+                {compileError || 'DRAG PRESET OR CUSTOM CODE INTO ANY SLOT TO LINK IT.'}
               </div>
-              <button className="menu-btn menu-btn-green editor-menu-btn editor-menu-btn--terminal" onClick={handleSaveCode}>
+              <button className="menu-btn menu-btn-green editor-menu-btn editor-menu-btn--terminal" onClick={handleSaveCode} disabled={Boolean(compileError)}>
                 {editingId ? 'UPDATE CODE' : 'SAVE CODE'}
               </button>
             </div>
