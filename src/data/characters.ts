@@ -1,8 +1,7 @@
-export interface BulletPreset {
-  name: string;
-  code: string;
-  description: string;
-}
+import type { BulletPreset } from './bulletPresetTypes';
+import { STRIKER_PRESETS } from './strikerPresets';
+
+export type { BulletPreset } from './bulletPresetTypes';
 
 export interface SlotRequirement {
   maxLines: number;
@@ -45,23 +44,21 @@ export const COMMON_ALLOWED_APIS = [
   'random',
 ] as const;
 
+export const STRIKER_ALLOWED_APIS = [
+  ...COMMON_ALLOWED_APIS,
+  'getDamage',
+  'setDamage',
+] as const;
+
 export const characters: Character[] = [
   {
     id: 'striker',
     name: 'Striker',
-    description: 'シンプルで扱いやすい標準機。共通 API だけで素直な弾道を組みやすい。',
+    description: '全 API を扱える汎用実験機。基本弾道から分裂、追尾、タレット、火力制御まで幅広く構築できる。',
     color: 0x00e5ff,
     shape: 'triangle',
-    allowedAPIs: [...COMMON_ALLOWED_APIS],
-    defaultBullets: [
-      { name: 'Straight', code: 'setVelocity(0, -10);', description: '高速の直進弾' },
-      {
-        name: 'Twin',
-        code: 'if (getTime() === 0 && getVariant() === 0) { emitBullet(-4, -8, 1); emitBullet(4, -8, 2); }\nif (getVariant() === 1) setVelocity(-4, -8);\nif (getVariant() === 2) setVelocity(4, -8);\nif (getVariant() === 0) setVelocity(0, -8);',
-        description: '左右へ分かれるフォーク弾',
-      },
-      { name: 'Homing', code: 'var ex=getEnemyX();var dx=ex-getX();setVelocity(dx*0.05,-5);', description: '簡易追尾弾' },
-    ],
+    allowedAPIs: [...STRIKER_ALLOWED_APIS],
+    defaultBullets: STRIKER_PRESETS,
   },
   {
     id: 'phantom',
