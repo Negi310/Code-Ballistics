@@ -68,7 +68,18 @@ jobs:
         run: |
           docker compose up -d --wait
           curl --fail-with-body --silent http://127.0.0.1/health | grep '"database":"ready"'
-          curl --fail-with-body --silent http://127.0.0.1/ > /dev/null
+          index_html=$(curl --fail-with-body --silent \
+            --dump-header "$RUNNER_TEMP/code-ballistics-index.headers" \
+            http://127.0.0.1/)
+          grep -i '^cache-control: no-cache, no-store, must-revalidate' \
+            "$RUNNER_TEMP/code-ballistics-index.headers"
+          asset_path=$(printf '%s' "$index_html" | grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' | head -n 1)
+          test -n "$asset_path"
+          curl --fail-with-body --silent \
+            --dump-header "$RUNNER_TEMP/code-ballistics-asset.headers" \
+            --output /dev/null "http://127.0.0.1/$asset_path"
+          grep -i '^cache-control: public, max-age=31536000, immutable' \
+            "$RUNNER_TEMP/code-ballistics-asset.headers"
           curl --fail-with-body --silent \
             --cookie-jar "$RUNNER_TEMP/code-ballistics.cookies" \
             --header 'Content-Type: application/json' \
