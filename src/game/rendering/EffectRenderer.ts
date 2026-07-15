@@ -37,6 +37,7 @@ export class EffectRenderer {
     eventBus: EventBus,
     _entityManager: EntityManager,
   ) {
+    void _entityManager;
     this.app = app;
     this.backgroundLayer = new Graphics();
     this.motionLayer = new Graphics();

@@ -5,7 +5,7 @@ import { loadPlayerState, getBulletCode } from '../../data/playerState';
 import { PixelShipPreview } from '../PixelShipPreview';
 import { ApiDocsModal } from './ApiDocsModal';
 import { BulletPreview } from './BulletPreview';
-import { useNavigation } from '../../contexts/NavigationContext';
+import { useNavigation } from '../../contexts/useNavigation';
 
 interface DashboardViewProps {
   selectedId: string;

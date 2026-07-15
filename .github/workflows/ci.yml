@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install deployment server dependencies
+        run: npm ci --omit=dev
+        working-directory: server
+
+      - name: Run tests
+        run: npm test
+
+      - name: Lint application and server
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit deployment server dependencies
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: server
+
+      - name: Validate Compose configuration
+        env:
+          TAILSCALE_IP: 100.64.0.1
+          POSTGRES_PASSWORD: ci-only-password
+          CORS_ORIGIN: http://100.64.0.1
+        run: docker compose config --quiet
+
+      - name: Build deployment images
+        env:
+          TAILSCALE_IP: 100.64.0.1
+          POSTGRES_PASSWORD: ci-only-password
+          CORS_ORIGIN: http://100.64.0.1
+        run: docker compose build
+
+      - name: Smoke-test the deployment stack
+        env:
+          TAILSCALE_IP: 127.0.0.1
+          POSTGRES_PASSWORD: ci-only-password
+          CORS_ORIGIN: http://127.0.0.1
+        run: |
+          docker compose up -d --wait
+          curl --fail-with-body --silent http://127.0.0.1/health | grep '"database":"ready"'
+          curl --fail-with-body --silent http://127.0.0.1/ > /dev/null
+          curl --fail-with-body --silent \
+            --cookie-jar "$RUNNER_TEMP/code-ballistics.cookies" \
+            --header 'Content-Type: application/json' \
+            --data '{"username":"ci_smoke","password":"ci-smoke-password"}' \
+            http://127.0.0.1/api/accounts/register | grep '"username":"ci_smoke"'
+          curl --fail-with-body --silent \
+            --cookie "$RUNNER_TEMP/code-ballistics.cookies" \
+            http://127.0.0.1/api/me | grep '"username":"ci_smoke"'
+
+          docker compose down --volumes --remove-orphans
+          docker compose up -d --wait postgres
+          docker compose exec -T postgres \
+            psql -v ON_ERROR_STOP=1 -U code_ballistics -d code_ballistics <<'SQL'
+          create extension if not exists pgcrypto;
+          create table users (
+            id uuid primary key default gen_random_uuid(),
+            username text unique not null,
+            password_hash text not null,
+            rating integer not null default 1000,
+            wins integer not null default 0,
+            losses integer not null default 0,
+            draws integer not null default 0,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now()
+          );
+          create table sessions (
+            token text primary key,
+            user_id uuid not null references users(id) on delete cascade,
+            expires_at timestamptz not null,
+            created_at timestamptz not null default now()
+          );
+          insert into users (id, username, password_hash)
+          values ('00000000-0000-4000-8000-000000000099', 'ci_legacy', 'unused-in-smoke');
+          insert into sessions (token, user_id, expires_at)
+          values ('ci-legacy-token', '00000000-0000-4000-8000-000000000099', now() + interval '1 hour');
+          SQL
+          docker compose up -d --wait
+          curl --fail-with-body --silent \
+            --cookie 'cb_session=ci-legacy-token' \
+            http://127.0.0.1/api/me | grep '"username":"ci_legacy"'
+          test "$(docker compose exec -T postgres psql -U code_ballistics -d code_ballistics -tAc \
+            "select count(*) from information_schema.columns where table_schema='public' and table_name='sessions' and column_name='token'")" = "0"
+          test "$(docker compose exec -T postgres psql -U code_ballistics -d code_ballistics -tAc \
+            "select is_nullable from information_schema.columns where table_schema='public' and table_name='sessions' and column_name='token_hash'")" = "NO"
+          test "$(docker compose exec -T postgres psql -U code_ballistics -d code_ballistics -tAc \
+            "select a.attname from pg_index i join pg_attribute a on a.attrelid=i.indrelid and a.attnum=any(i.indkey) where i.indrelid='sessions'::regclass and i.indisprimary")" = "token_hash"
+
+      - name: Stop deployment stack
+        if: always()
+        env:
+          TAILSCALE_IP: 127.0.0.1
+          POSTGRES_PASSWORD: ci-only-password
+          CORS_ORIGIN: http://127.0.0.1
+        run: docker compose down --volumes --remove-orphans

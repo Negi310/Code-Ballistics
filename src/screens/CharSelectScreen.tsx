@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigation } from '../contexts/NavigationContext';
+import { useNavigation } from '../contexts/useNavigation';
 import { characters } from '../data/characters';
 import { loadPlayerState, savePlayerState } from '../data/playerState';
 import { DashboardView } from '../components/editor/DashboardView';

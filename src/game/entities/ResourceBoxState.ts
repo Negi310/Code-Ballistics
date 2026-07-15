@@ -1,4 +1,5 @@
-import type { BaseEntity } from './BaseEntity';
+import type { BaseEntity } from './BaseEntity.ts';
+import { createRuntimeId } from '../../utils/runtimeId.ts';
 
 /** リソースボックス（破壊可能オブジェクト）の純粋なデータモデル */
 export interface ResourceBoxState extends BaseEntity {
@@ -22,7 +23,7 @@ export function createResourceBoxState(
   label: string,
 ): ResourceBoxState {
   return {
-    id: crypto.randomUUID(),
+    id: createRuntimeId(),
     type: 'RESOURCE_BOX',
     active: true,
     x,

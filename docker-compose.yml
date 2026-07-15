@@ -1,46 +1,91 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:17
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: code_ballistics
-      POSTGRES_USER: code_ballistics
-      POSTGRES_PASSWORD: code_ballistics_password
+      POSTGRES_DB: ${POSTGRES_DB:-code_ballistics}
+      POSTGRES_USER: ${POSTGRES_USER:-code_ballistics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U code_ballistics -d code_ballistics"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
+    logging: *default-logging
+    networks:
+      - database
 
   server:
+    init: true
+    restart: unless-stopped
     build:
       context: ./server
     environment:
       NODE_ENV: production
       PORT: 3000
-      DATABASE_URL: postgres://code_ballistics:code_ballistics_password@postgres:5432/code_ballistics
-      CORS_ORIGIN: http://100.80.180.68,http://localhost,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://${POSTGRES_USER:-code_ballistics}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-code_ballistics}
+      CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: "true"
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
     depends_on:
       postgres:
         condition: service_healthy
     expose:
       - "3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/health', { signal: AbortSignal.timeout(3000) })
+            .then((response) => { if (!response.ok) throw new Error('Health check failed'); })
+            .then(() => process.exit(0)).catch(() => process.exit(1));
+      interval: 15s
+      timeout: 8s
+      retries: 4
+      start_period: 20s
+    stop_grace_period: 15s
+    logging: *default-logging
+    networks:
+      - frontend
+      - database
 
   caddy:
-    image: caddy:2-alpine
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./dist:/srv:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      - "${TAILSCALE_IP:?Set TAILSCALE_IP in .env}:80:80"
     depends_on:
-      - server
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent --show-error http://127.0.0.1/health >/dev/null && curl --fail --silent --show-error http://127.0.0.1/ >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+    logging: *default-logging
+    networks:
+      - frontend
 
 volumes:
   postgres_data:
-  caddy_data:
-  caddy_config:
+
+networks:
+  frontend:
+  database:
+    internal: true

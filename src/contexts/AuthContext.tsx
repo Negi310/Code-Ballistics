@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type AccountStats, type AccountUser } from '../network/api';
+import { socket } from '../network/socket';
 import { AuthContext } from './authState';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -72,7 +73,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await api.logout();
       setUser(null);
       setStats(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'logout_failed');
     } finally {
+      socket.disconnect();
       setLoading(false);
     }
   }, []);

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigation } from '../contexts/NavigationContext';
+import { useNavigation } from '../contexts/useNavigation';
 import { characters } from '../data/characters';
 import { loadPlayerState } from '../data/playerState';
 

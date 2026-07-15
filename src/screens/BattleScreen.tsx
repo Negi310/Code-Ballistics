@@ -1,52 +1,101 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigation } from '../contexts/NavigationContext';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigation } from '../contexts/useNavigation';
 import GameCanvas from '../components/GameCanvas';
 import BattleOverlay from '../components/BattleOverlay';
 import { loadPlayerState, getBulletCode } from '../data/playerState';
 import { getCharacterById } from '../data/characters';
 import { socket } from '../network/socket';
+import { createMatchExitSession } from '../network/matchExit';
+import { recoverRejectedResult, requestResumeMatchStatus } from '../network/matchRecovery';
 import { useAuth } from '../contexts/useAuth';
+import type { GameStateSnapshot } from '../game/core/GameEngine';
+import {
+  describeServerEvent,
+  isEventForMatch,
+  normalizeMatchFinishedEvent,
+  type BattleOutcome,
+  type MatchFinishedEvent,
+} from '../network/matchResult';
+import {
+  canUseBattleExitActions,
+  shouldForfeitOnExit,
+  shouldRunBattleSimulation,
+  transitionOnlineBattlePhase,
+  type OnlineBattleEvent,
+  type OnlineBattlePhase,
+} from '../network/battleFlow';
+
+const INITIAL_GAME_STATE: GameStateSnapshot = {
+  playerHp: 100,
+  enemyHp: 100,
+  playerCost: 0,
+  playerSlotCosts: [1, 1, 1],
+  selectedSlot: 0,
+  unlockedSlots: 1,
+  enemyCharge: 0,
+  enemyCost: 0,
+  enemySlotCosts: [1, 1, 1],
+  enemySelectedSlot: 1,
+  enemyUnlockedSlots: 1,
+  compression: 0,
+  playerCharge: 0,
+};
+
+function getOutcomeTitle(outcome: BattleOutcome): string {
+  switch (outcome) {
+    case 'win': return 'VICTORY';
+    case 'loss': return 'DEFEATED';
+    case 'forfeit': return 'FORFEITED';
+    case 'disconnect': return 'CONNECTION LOST';
+    case 'draw': return 'DRAW';
+    case 'cancelled': return 'MATCH CANCELLED';
+    case 'server_error': return 'SERVER ERROR';
+  }
+}
 
 const BattleScreen = () => {
   const { navigate, params } = useNavigation();
-  const auth = useAuth();
+  const { refresh: refreshAuth } = useAuth();
   const characterId = params.characterId || 'striker';
-  const playerState = loadPlayerState();
+  const playerState = useMemo(() => loadPlayerState(), []);
   const character = getCharacterById(characterId);
   const opponentCharacter = getCharacterById(params.opponentData?.characterId || '');
 
-  const [gameState, setGameState] = useState({
-    playerHp: 100,
-    enemyHp: 100,
-    playerCost: 0,
-    playerSlotCosts: [1, 1, 1],
-    selectedSlot: 0,
-    unlockedSlots: 1,
-    enemyCharge: 0,
-    enemyCost: 0,
-    enemySlotCosts: [1, 1, 1],
-    enemySelectedSlot: 1,
-    enemyUnlockedSlots: 1,
-    compression: 0,
-    playerCharge: 0,
-  });
+  const [gameState, setGameState] = useState<GameStateSnapshot>(INITIAL_GAME_STATE);
 
-  const [winner, setWinner] = useState<'player' | 'enemy' | null>(null);
+  const [battleOutcome, setBattleOutcome] = useState<BattleOutcome | null>(null);
   const [isMenuPromptOpen, setIsMenuPromptOpen] = useState(false);
-  const [onlineResult, setOnlineResult] = useState<{ result: string; ratingDelta: number; rating: number } | null>(null);
+  const [onlineResult, setOnlineResult] = useState<MatchFinishedEvent | null>(null);
   const [resultStatus, setResultStatus] = useState<string | null>(null);
+  const [onlinePhase, setOnlinePhase] = useState<OnlineBattlePhase>('active');
   const reportedResultRef = useRef(false);
-  const latestStateRef = useRef(gameState);
+  const leavingMatchRef = useRef(false);
+  const onlinePhaseRef = useRef<OnlineBattlePhase>('active');
+  const transitionOnlinePhase = useCallback((event: OnlineBattleEvent) => {
+    const nextPhase = transitionOnlineBattlePhase(onlinePhaseRef.current, event);
+    onlinePhaseRef.current = nextPhase;
+    setOnlinePhase(nextPhase);
+  }, []);
+  const matchExit = useMemo(
+    () => createMatchExitSession(socket, params.matchId),
+    [params.matchId],
+  );
 
   const skin = playerState.customSkins[characterId];
   const playerColor = skin?.color ?? character?.color;
-  const playerShape = skin?.shape ?? character?.shape;
+  const savedShape = skin?.shape;
+  const playerShape = savedShape === 'rect'
+    || savedShape === 'triangle'
+    || savedShape === 'diamond'
+    || savedShape === 'hexagon'
+    ? savedShape
+    : character?.shape;
 
-  const bulletCodes = [
+  const bulletCodes = useMemo(() => [
     getBulletCode(playerState, characterId, 0),
     getBulletCode(playerState, characterId, 1),
     getBulletCode(playerState, characterId, 2),
-  ];
+  ], [characterId, playerState]);
 
   const playerName = character?.name || 'UNIT-01';
   const enemyName = params.mode === 'online'
@@ -54,15 +103,21 @@ const BattleScreen = () => {
     : 'SIMULATED TARGET';
   const enemyProfileCharacter = params.mode === 'online' ? opponentCharacter : character;
   const chargeReady = gameState.playerCharge <= 0;
-  const arenaStatus = winner
-    ? winner === 'player'
+  const arenaStatus = battleOutcome
+    ? battleOutcome === 'win'
       ? 'TARGET ELIMINATED'
-      : 'PLAYER SYSTEM FAILURE'
+      : battleOutcome === 'draw'
+        ? 'BATTLE DRAWN'
+        : battleOutcome === 'cancelled'
+          ? 'MATCH CANCELLED'
+          : battleOutcome === 'server_error'
+            ? 'SERVER FAILURE'
+            : 'PLAYER SYSTEM FAILURE'
     : chargeReady
       ? 'LIVE FIRE READY'
       : 'CAPACITOR RECYCLING';
 
-  const slotSummaries = [0, 1, 2].map((slotIndex) => {
+  const slotSummaries = useMemo(() => [0, 1, 2].map((slotIndex) => {
     const config = playerState.bulletConfigs[characterId]?.[slotIndex];
     const defaultPreset = character?.defaultBullets[slotIndex];
     const label = config?.useDefault
@@ -79,9 +134,9 @@ const BattleScreen = () => {
       locked: slotIndex >= gameState.unlockedSlots,
       selected: gameState.selectedSlot === slotIndex,
     };
-  });
+  }), [bulletCodes, character, characterId, gameState.selectedSlot, gameState.unlockedSlots, playerState]);
 
-  const enemySlotSummaries = [0, 1, 2].map((slotIndex) => {
+  const enemySlotSummaries = useMemo(() => [0, 1, 2].map((slotIndex) => {
     const defaultPreset = enemyProfileCharacter?.defaultBullets[slotIndex];
     return {
       key: ['Q', 'W', 'E'][slotIndex],
@@ -90,74 +145,206 @@ const BattleScreen = () => {
       locked: slotIndex >= gameState.enemyUnlockedSlots,
       selected: gameState.enemySelectedSlot === slotIndex,
     };
-  });
+  }), [enemyProfileCharacter, gameState.enemySelectedSlot, gameState.enemyUnlockedSlots]);
 
-  const handleStateUpdate = (state: typeof gameState) => {
-    latestStateRef.current = state;
+  const handleStateUpdate = (state: GameStateSnapshot) => {
     setGameState(state);
   };
 
-  const handleGameOver = (win: 'player' | 'enemy') => {
-    setWinner(win);
-    if (params.mode === 'online' && params.matchId && !reportedResultRef.current) {
+  const handleGameOver = (win: 'player' | 'enemy', snapshot: GameStateSnapshot) => {
+    setBattleOutcome(win === 'player' ? 'win' : 'loss');
+    if (params.mode !== 'online') return;
+
+    setIsMenuPromptOpen(false);
+    if (!params.matchId) {
+      transitionOnlinePhase('server_terminal');
+      setBattleOutcome('server_error');
+      setResultStatus('MATCH ID MISSING');
+      return;
+    }
+
+    if (!reportedResultRef.current) {
       reportedResultRef.current = true;
+      transitionOnlinePhase('local_game_over');
       setResultStatus('SERVER JUDGEMENT PENDING');
       socket.emit('report_game_over', {
         matchId: params.matchId,
         winner: win,
-        snapshot: latestStateRef.current,
+        snapshot,
       });
     }
   };
 
-  const handleReturnToMenu = () => {
-    setIsMenuPromptOpen(false);
-    navigate('menu');
+  const handleReturnToMenu = async () => {
+    const phase = onlinePhaseRef.current;
+    if (
+      leavingMatchRef.current
+      || !canUseBattleExitActions(params.mode, phase)
+    ) return;
+    leavingMatchRef.current = true;
+    try {
+      setIsMenuPromptOpen(false);
+      if (shouldForfeitOnExit(params.mode, params.matchId, phase)) {
+        await matchExit.leave();
+      }
+      navigate('menu');
+    } finally {
+      leavingMatchRef.current = false;
+    }
   };
 
-  const handleRetry = () => {
-    navigate('charSelect', {
-      mode: params.mode,
-      characterId,
-      passphrase: params.passphrase,
-    });
+  const handleRetry = async () => {
+    const phase = onlinePhaseRef.current;
+    if (
+      leavingMatchRef.current
+      || !canUseBattleExitActions(params.mode, phase)
+    ) return;
+    leavingMatchRef.current = true;
+    try {
+      if (shouldForfeitOnExit(params.mode, params.matchId, phase)) {
+        await matchExit.leave();
+      }
+      navigate('charSelect', {
+        mode: params.mode,
+        characterId,
+        passphrase: params.passphrase,
+      });
+    } finally {
+      leavingMatchRef.current = false;
+    }
   };
 
   useEffect(() => {
     if (params.mode !== 'online') return;
-    const handleMatchFinished = (result: { result: string; ratingDelta: number; rating: number }) => {
+    let disposed = false;
+    let recoveringRejectedResult = false;
+    const handleMatchFinished = (value: unknown) => {
+      if (!isEventForMatch(value, params.matchId)) return;
+      const result = normalizeMatchFinishedEvent(value);
+      if (!result) {
+        transitionOnlinePhase('server_terminal');
+        setBattleOutcome('server_error');
+        setResultStatus('INVALID MATCH RESULT FROM SERVER');
+        return;
+      }
+      transitionOnlinePhase('server_terminal');
       setOnlineResult(result);
+      setBattleOutcome(result.result);
       setResultStatus(null);
-      auth.refresh();
+      void refreshAuth();
     };
-    const handleResultPending = () => {
+    const handleResultPending = (value: unknown) => {
+      if (!isEventForMatch(value, params.matchId)) return;
       setResultStatus('WAITING FOR OPPONENT CONFIRMATION');
     };
-    const handleResultRejected = () => {
-      setResultStatus('SERVER REJECTED RESULT SNAPSHOT');
+    const handleResultRejected = (value: unknown) => {
+      if (!isEventForMatch(value, params.matchId)) return;
+      if (recoveringRejectedResult || onlinePhaseRef.current === 'terminal') return;
+      transitionOnlinePhase('result_rejected');
+      setIsMenuPromptOpen(false);
+      const rejectionDetail = describeServerEvent(value, 'INVALID SNAPSHOT');
+      setResultStatus(`SERVER REJECTED RESULT: ${rejectionDetail} — RECOVERING MATCH STATE`);
+
+      const matchId = params.matchId;
+      if (!matchId) {
+        transitionOnlinePhase('server_terminal');
+        setBattleOutcome('server_error');
+        setResultStatus(`SERVER REJECTED RESULT: ${rejectionDetail} — MATCH ID MISSING`);
+        return;
+      }
+
+      recoveringRejectedResult = true;
+      void recoverRejectedResult({
+        requestStatus: () => requestResumeMatchStatus(socket, matchId),
+        leaveActiveMatch: () => matchExit.leave(),
+        isTerminal: () => onlinePhaseRef.current === 'terminal',
+        isStopped: () => disposed,
+        onBeforeLeave: () => {
+          if (!disposed) {
+            setResultStatus(`SERVER REJECTED RESULT: ${rejectionDetail} — FORFEITING ACTIVE MATCH`);
+          }
+        },
+        onBeforeFallbackCleanup: (error) => {
+          if (!disposed) {
+            setResultStatus(
+              `SERVER REJECTED RESULT: ${rejectionDetail} — MATCH STATUS ${error.replaceAll('_', ' ').toUpperCase()}, CLOSING MATCH`,
+            );
+          }
+        },
+      }).then((outcome) => {
+        recoveringRejectedResult = false;
+        if (disposed || !outcome || outcome.kind === 'server_terminal') return;
+
+        transitionOnlinePhase('server_terminal');
+        setBattleOutcome('server_error');
+        if (outcome.kind === 'status_error') {
+          setResultStatus(
+            `SERVER REJECTED RESULT: ${rejectionDetail} — MATCH STATUS ${outcome.error.replaceAll('_', ' ').toUpperCase()}`,
+          );
+          return;
+        }
+        setResultStatus(
+          `SERVER REJECTED RESULT: ${rejectionDetail} — ${outcome.status.toUpperCase()} TERMINAL EVENT MISSING`,
+        );
+      });
     };
-    const handleResultDisputed = () => {
+    const handleResultDisputed = (value: unknown) => {
+      if (!isEventForMatch(value, params.matchId)) return;
       setResultStatus('RESULT DISPUTED');
+    };
+    const handleMatchCancelled = (value: unknown) => {
+      if (!isEventForMatch(value, params.matchId)) return;
+      transitionOnlinePhase('server_terminal');
+      setBattleOutcome('cancelled');
+      setResultStatus(`MATCH CANCELLED: ${describeServerEvent(value, 'UNKNOWN REASON')}`);
+    };
+    const handleServerError = (value: unknown) => {
+      if (!isEventForMatch(value, params.matchId)) return;
+      transitionOnlinePhase('server_terminal');
+      setBattleOutcome('server_error');
+      setResultStatus(`SERVER ERROR: ${describeServerEvent(value, 'INTERNAL ERROR')}`);
+    };
+    const requestMatchState = () => {
+      if (!params.matchId) return;
+      void requestResumeMatchStatus(socket, params.matchId).then((response) => {
+        if (disposed || onlinePhaseRef.current === 'terminal') return;
+        if (!response.ok && response.error === 'invalid_payload') {
+          transitionOnlinePhase('server_terminal');
+          setBattleOutcome('server_error');
+          setResultStatus('INVALID MATCH ID');
+        }
+      });
     };
 
     socket.on('match_finished', handleMatchFinished);
     socket.on('result_pending', handleResultPending);
     socket.on('result_rejected', handleResultRejected);
     socket.on('result_disputed', handleResultDisputed);
+    socket.on('match_cancelled', handleMatchCancelled);
+    socket.on('server_error', handleServerError);
+    socket.on('connect', requestMatchState);
+    if (socket.connected) requestMatchState();
     return () => {
+      disposed = true;
       socket.off('match_finished', handleMatchFinished);
       socket.off('result_pending', handleResultPending);
       socket.off('result_rejected', handleResultRejected);
       socket.off('result_disputed', handleResultDisputed);
+      socket.off('match_cancelled', handleMatchCancelled);
+      socket.off('server_error', handleServerError);
+      socket.off('connect', requestMatchState);
+      matchExit.disconnectTransport();
     };
-  }, [auth, params.mode]);
+  }, [matchExit, params.matchId, params.mode, refreshAuth, transitionOnlinePhase]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
 
-      if (winner) {
+      if (!canUseBattleExitActions(params.mode, onlinePhaseRef.current)) return;
+
+      if (battleOutcome) {
         setIsMenuPromptOpen(true);
         return;
       }
@@ -167,7 +354,9 @@ const BattleScreen = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [winner]);
+  }, [battleOutcome, params.mode]);
+
+  const isAwaitingServer = params.mode === 'online' && onlinePhase === 'awaiting_server';
 
   return (
     <div className="screen screen--battle screen--ui-glow" style={{ background: 'var(--color-bg-primary)', overflow: 'hidden' }}>
@@ -204,11 +393,14 @@ const BattleScreen = () => {
           <div className="battle-stage-frame">
             <GameCanvas
               playerCodes={bulletCodes}
-              isRunning={!winner && !isMenuPromptOpen}
+              isRunning={shouldRunBattleSimulation(params.mode, battleOutcome, isMenuPromptOpen)}
               playerColor={playerColor}
               playerShape={playerShape}
               playerPixelData={skin?.pixelData as number[]}
               room={params.room}
+              seed={params.seed}
+              isPlayer1={params.isPlayer1}
+              startsAt={params.startsAt}
               opponentData={params.opponentData}
               onStateUpdate={handleStateUpdate}
               onGameOver={handleGameOver}
@@ -255,26 +447,36 @@ const BattleScreen = () => {
             <span>{params.mode === 'online' ? 'LATENCY: 12ms' : 'LATENCY: LOCAL'}</span>
             <span>{params.room ? `ROOM ${String(params.room).slice(-6).toUpperCase()}` : 'SIM OFFLINE'}</span>
             <span>{isMenuPromptOpen ? 'ESC MENU PROMPT OPEN' : 'ESC MENU'}</span>
-            <span className={`battle-footer__dot ${winner ? '' : 'battle-footer__dot--live'}`} />
+            <span className={`battle-footer__dot ${battleOutcome ? '' : 'battle-footer__dot--live'}`} />
           </div>
 
-          {winner && (
+          {battleOutcome && (
             <div className="battle-result">
-              <div className={`battle-result__card ${winner === 'player' ? 'battle-result__card--victory' : 'battle-result__card--defeat'}`}>
+              <div className={`battle-result__card ${battleOutcome === 'win' ? 'battle-result__card--victory' : battleOutcome === 'draw' || battleOutcome === 'cancelled' ? '' : 'battle-result__card--defeat'}`}>
                 <div className="battle-result__label">BATTLE RESULT</div>
                 <div className="battle-result__title">
-                  {winner === 'player' ? 'VICTORY' : 'DEFEATED'}
+                  {getOutcomeTitle(battleOutcome)}
                 </div>
                 <div className="battle-result__subtitle">
                   {onlineResult
                     ? `RATE ${onlineResult.rating} (${onlineResult.ratingDelta >= 0 ? '+' : ''}${onlineResult.ratingDelta})`
-                    : resultStatus || `MISSION ${winner === 'player' ? 'ACCOMPLISHED' : 'FAILED'}`}
+                    : resultStatus || `MISSION ${battleOutcome === 'win' ? 'ACCOMPLISHED' : battleOutcome === 'draw' ? 'INCONCLUSIVE' : 'FAILED'}`}
                 </div>
-                <div className="battle-result__hint">PRESS ESC TO OPEN MENU RETURN PROMPT</div>
+                <div className="battle-result__hint">
+                  {isAwaitingServer
+                    ? 'SERVER RESULT IS AUTHORITATIVE — EXIT LOCKED'
+                    : 'PRESS ESC TO OPEN MENU RETURN PROMPT'}
+                </div>
                 <div className="battle-result__actions">
-                  <button className="neon-btn neon-btn--cyan" onClick={handleRetry}>
-                    RETRY
-                  </button>
+                  {isAwaitingServer ? (
+                    <button className="neon-btn neon-btn--cyan" disabled>
+                      JUDGEMENT PENDING
+                    </button>
+                  ) : (
+                    <button className="neon-btn neon-btn--cyan" onClick={handleRetry}>
+                      RETRY
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -286,12 +488,12 @@ const BattleScreen = () => {
                 <div className="battle-confirm__label">SYSTEM PROMPT</div>
                 <div className="battle-confirm__title">RETURN TO MENU?</div>
                 <div className="battle-confirm__copy">
-                  {winner ? 'BATTLE RESULT SCREEN WILL CLOSE.' : 'CURRENT BATTLE PROGRESS WILL BE ABANDONED.'}
+                  {battleOutcome ? 'BATTLE RESULT SCREEN WILL CLOSE.' : 'CURRENT BATTLE PROGRESS WILL BE ABANDONED.'}
                 </div>
                 <div className="battle-confirm__hint">ESC TO CLOSE</div>
                 <div className="battle-confirm__actions">
                   <button className="neon-btn neon-btn--amber" onClick={() => setIsMenuPromptOpen(false)}>
-                    {winner ? 'STAY ON RESULT' : 'CONTINUE BATTLE'}
+                    {battleOutcome ? 'STAY ON RESULT' : 'CONTINUE BATTLE'}
                   </button>
                   <button className="neon-btn neon-btn--cyan" onClick={handleReturnToMenu}>
                     RETURN TO MENU

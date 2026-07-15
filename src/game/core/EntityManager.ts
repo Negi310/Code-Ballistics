@@ -1,12 +1,17 @@
-import type { BulletState, BulletTurretConfig } from '../entities/BulletState';
-import type { ParticleState } from '../entities/ParticleState';
+import type { BulletState, BulletTurretConfig } from '../entities/BulletState.ts';
+import type { ParticleState } from '../entities/ParticleState.ts';
 import {
   createBulletState, resetBulletState,
-} from '../entities/BulletState';
+} from '../entities/BulletState.ts';
 import {
   createParticleState, resetParticleState,
-} from '../entities/ParticleState';
-import type { GameState } from './GameState';
+} from '../entities/ParticleState.ts';
+import type { GameState } from './GameState.ts';
+import {
+  MAX_TOTAL_BULLETS,
+  selectRootShotEvictionCandidate,
+} from './bulletSafety.ts';
+import { createRuntimeId } from '../../utils/runtimeId.ts';
 
 export class EntityManager {
   private bulletPool: BulletState[] = [];
@@ -23,7 +28,9 @@ export class EntityManager {
     canEmitChildren: boolean = true,
     lifeFrames: number | null = null,
     turretConfig: BulletTurretConfig | null = null,
-  ): BulletState {
+    randomSeed: string = createRuntimeId(),
+  ): BulletState | null {
+    if (state.bullets.length >= MAX_TOTAL_BULLETS) return null;
     const bullet = this.bulletPool.pop();
     if (bullet) {
       resetBulletState(
@@ -37,6 +44,7 @@ export class EntityManager {
         canEmitChildren,
         lifeFrames,
         turretConfig,
+        randomSeed,
       );
       state.bullets.push(bullet);
       return bullet;
@@ -53,6 +61,7 @@ export class EntityManager {
         canEmitChildren,
         lifeFrames,
         turretConfig,
+        randomSeed,
       ),
     );
   }
@@ -63,6 +72,18 @@ export class EntityManager {
     const idx = state.bullets.indexOf(bullet);
     if (idx !== -1) state.bullets.splice(idx, 1);
     this.bulletPool.push(bullet);
+  }
+
+  /** Makes an authoritative root shot fit even when script children filled the cap. */
+  public reserveRootBulletSlot(state: GameState): BulletState[] {
+    const evicted: BulletState[] = [];
+    while (state.bullets.length >= MAX_TOTAL_BULLETS) {
+      const candidate = selectRootShotEvictionCandidate(state.bullets);
+      if (!candidate) break;
+      this.destroyBullet(state, candidate);
+      evicted.push(candidate);
+    }
+    return evicted;
   }
 
   /** Particleをプールまたはnewで取得し、GameStateのparticles配列に追加 */

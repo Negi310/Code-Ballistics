@@ -1,4 +1,19 @@
-(api_gateway) {
+{
+  admin off
+  auto_https off
+}
+
+:80 {
+  encode zstd gzip
+
+  header {
+    -Server
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy no-referrer
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  }
+
   handle /api/* {
     reverse_proxy server:3000
   }
@@ -16,13 +31,4 @@
     try_files {path} /index.html
     file_server
   }
-}
-
-:80 {
-  import api_gateway
-}
-
-:443 {
-  tls internal
-  import api_gateway
 }

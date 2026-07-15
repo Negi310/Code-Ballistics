@@ -1,3 +1,5 @@
+import type { ServerMatchResult } from './matchResult';
+
 export interface AccountUser {
   id: string;
   username: string;
@@ -9,7 +11,7 @@ export interface AccountUser {
 
 export interface MatchRecord {
   id: string;
-  result: 'win' | 'loss' | 'draw' | 'disconnect';
+  result: ServerMatchResult;
   opponent: string;
   characterId: string;
   opponentCharacterId: string;

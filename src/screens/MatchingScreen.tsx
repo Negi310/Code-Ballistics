@@ -1,23 +1,25 @@
-import { useState, useEffect } from 'react';
-import { useNavigation } from '../contexts/NavigationContext';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigation } from '../contexts/useNavigation';
 import { socket } from '../network/socket';
+import {
+  createMatchmakingSession,
+  localizeMatchStart,
+  type MatchmakingSession,
+} from '../network/matchmakingSession';
 import { loadPlayerState, getBulletCode } from '../data/playerState';
 import { useAuth } from '../contexts/useAuth';
 
 const MatchingScreen = () => {
   const { navigate, goBack, params } = useNavigation();
-  const auth = useAuth();
+  const { loading: authLoading, user, refresh: refreshAuth } = useAuth();
   const passphrase = params.passphrase || '';
   const [dots, setDots] = useState('');
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const matchmakingSessionRef = useRef<MatchmakingSession | null>(null);
 
   useEffect(() => {
-    if (auth.loading) return;
-    if (!auth.user) {
-      setError('login_required');
-      return;
-    }
+    if (authLoading || !user) return;
 
     const dotInterval = setInterval(() => {
       setDots(prev => prev.length >= 3 ? '' : prev + '.');
@@ -41,39 +43,52 @@ const MatchingScreen = () => {
       passphrase
     };
 
-    socket.connect();
-    socket.emit('join_queue', playerData);
-
-    socket.on('match_found', (data) => {
-      navigate('battle', { 
-        mode: 'online', 
-        characterId,
-        matchId: data.matchId,
-        room: data.room,
-        opponentData: data.opponentData,
-        passphrase,
-      });
+    const matchmakingSession = createMatchmakingSession({
+      socket,
+      playerData,
+      onMatchFound: (data) => {
+        navigate('battle', {
+          mode: 'online',
+          characterId,
+          matchId: data.matchId,
+          room: data.room,
+          seed: data.seed,
+          isPlayer1: data.isPlayer1,
+          startsAt: localizeMatchStart(data),
+          opponentData: data.opponentData,
+          passphrase,
+        });
+      },
+      onConnectError: (connectError) => {
+        const message = connectError.message || 'connection_failed';
+        setError(message);
+        if (message === 'login_required') void refreshAuth();
+      },
+      onMatchmakingError: (data) => {
+        const message = data.error || 'matchmaking_failed';
+        setError(message);
+        if (message === 'login_required') void refreshAuth();
+      },
     });
-    socket.on('connect_error', (connectError) => {
-      const message = connectError.message || 'connection_failed';
-      setError(message);
-      if (message === 'login_required') void auth.refresh();
-    });
-    socket.on('matchmaking_error', (data) => {
-      const message = data.error || 'matchmaking_failed';
-      setError(message);
-      if (message === 'login_required') void auth.refresh();
-    });
+    matchmakingSessionRef.current = matchmakingSession;
+    matchmakingSession.start();
 
     return () => {
       clearInterval(dotInterval);
       clearInterval(timeInterval);
-      socket.off('match_found');
-      socket.off('connect_error');
-      socket.off('matchmaking_error');
-      socket.disconnect();
+      matchmakingSession.dispose();
+      if (matchmakingSessionRef.current === matchmakingSession) {
+        matchmakingSessionRef.current = null;
+      }
     };
-  }, [auth.loading, auth.user, navigate, params.characterId, passphrase]);
+  }, [authLoading, navigate, params.characterId, passphrase, refreshAuth, user]);
+
+  const displayedError = !authLoading && !user ? 'login_required' : error;
+
+  const handleAbortMatchmaking = () => {
+    matchmakingSessionRef.current?.cancel();
+    goBack();
+  };
 
   return (
     <div className="screen">
@@ -112,13 +127,13 @@ const MatchingScreen = () => {
           </div>
         )}
 
-        {error && (
+        {displayedError && (
           <div style={{ color: 'var(--color-red)', fontFamily: 'var(--font-mono)', fontSize: '1rem' }}>
-            {error}
+            {displayedError}
           </div>
         )}
 
-        <button className="neon-btn neon-btn--red" onClick={goBack} style={{ fontFamily: 'var(--font-title)', fontSize: '1.5rem', padding: '8px 24px' }}>
+        <button className="neon-btn neon-btn--red" onClick={handleAbortMatchmaking} style={{ fontFamily: 'var(--font-title)', fontSize: '1.5rem', padding: '8px 24px' }}>
           [ ABORT MATCHMAKING ]
         </button>
       </div>

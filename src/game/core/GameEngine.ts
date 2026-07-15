@@ -9,36 +9,40 @@ import { NetworkSystem } from '../systems/NetworkSystem';
 import { GameRenderer } from '../rendering/GameRenderer';
 import { CodeEngine } from '../CodeEngine';
 import type { ShipState } from '../entities/ShipState';
+import type { BulletScriptContext } from '../entities/BulletState';
 import { createShipState } from '../entities/ShipState';
 import { createResourceBoxState } from '../entities/ResourceBoxState';
 import { createDefaultShipPixels } from '../../utils/pixelArt';
 import { createResourceState } from '../entities/ResourceState';
+import { publishGameFrame, type GameStateSnapshot, type GameWinner } from './gameFrame';
+import {
+  createAuthoritativeShotSeed,
+  createEnemyAiRandom,
+  createResourceRandom,
+} from './shotRandom.ts';
+import { createCanonicalMirrorContext } from './canonicalMirror.ts';
+import { createRuntimeId } from '../../utils/runtimeId.ts';
+
+export type { GameStateSnapshot } from './gameFrame';
+
+export interface OpponentData {
+  username?: string;
+  characterId?: string;
+  bulletCode?: string;
+  bulletCodes?: string[];
+}
 
 export interface GameEngineConfig {
   playerColor?: number;
   playerShape?: 'rect' | 'triangle' | 'diamond' | 'hexagon';
   playerPixelData?: number[];
   room?: string;
-  opponentData?: any;
+  seed?: string;
+  isPlayer1?: boolean;
+  opponentData?: OpponentData;
   isPreview?: boolean;
   onStateUpdate?: (state: GameStateSnapshot) => void;
-  onGameOver?: (winner: 'player' | 'enemy') => void;
-}
-
-export interface GameStateSnapshot {
-  playerHp: number;
-  enemyHp: number;
-  playerCharge: number;
-  playerCost: number;
-  playerSlotCosts: number[];
-  selectedSlot: number;
-  unlockedSlots: number;
-  enemyCharge: number;
-  enemyCost: number;
-  enemySlotCosts: number[];
-  enemySelectedSlot: number;
-  enemyUnlockedSlots: number;
-  compression: number;
+  onGameOver?: (winner: GameWinner, snapshot: GameStateSnapshot) => void;
 }
 
 
@@ -73,9 +77,18 @@ export class GameEngine {
   private accumulator = 0;
   private destroyed = false;
   private lastNetworkStateTick = -1;
+  private resourceRandom: () => number = Math.random;
+  private enemyAiRandom: () => number = Math.random;
+  private matchSeed = '';
+  private authoritativeMatchSeed: string | undefined;
+  private offlineShotSequence = 0;
+  private playerFireRequestPending = false;
+  private readonly seenRemoteShotSequences = new Set<number>();
+  private mirrorCanonicalWorld = false;
+  private scriptsInitialized = false;
 
   private onStateUpdate?: (state: GameStateSnapshot) => void;
-  private onGameOver?: (winner: 'player' | 'enemy') => void;
+  private onGameOver?: (winner: GameWinner, snapshot: GameStateSnapshot) => void;
 
   constructor() {
     this.eventBus = new EventBus();
@@ -96,6 +109,11 @@ export class GameEngine {
     this.onGameOver = config.onGameOver;
     this.state.isPreview = config.isPreview ?? false;
     this.state.room = config.room;
+    this.authoritativeMatchSeed = config.room ? config.seed : undefined;
+    this.matchSeed = config.seed ?? `local:${createRuntimeId()}`;
+    this.resourceRandom = createResourceRandom(this.matchSeed);
+    this.enemyAiRandom = createEnemyAiRandom(this.matchSeed);
+    this.mirrorCanonicalWorld = Boolean(config.room && config.isPlayer1 === false);
     this.state.enemyCodes = Array.isArray(config.opponentData?.bulletCodes)
       ? config.opponentData.bulletCodes.slice(0, 3)
       : [config.opponentData?.bulletCode ?? '', '', ''];
@@ -119,15 +137,17 @@ export class GameEngine {
     // 最初のリソースボックスを生成
     this.ensureResourceBoxes();
 
+    // Attach the socket listener before the potentially slow renderer setup so
+    // a faster peer's opening shot is buffered instead of lost.
+    if (config.room) {
+      await this.networkSystem.connect(config.room);
+      if (this.destroyed) return;
+    }
+
     // Renderer 初期化
     await this.renderer.init(container, this.WORLD_WIDTH, this.WORLD_HEIGHT, this.eventBus, this.entityManager);
 
     if (this.destroyed) return;
-
-    // ネットワーク接続
-    if (config.room) {
-      await this.networkSystem.connect(config.room);
-    }
 
     // InputSystem のキーリスナーを登録
     this.inputSystem.attach();
@@ -138,11 +158,20 @@ export class GameEngine {
   }
 
   public start(codes: string[]): void {
-    this.state.playerCodes = codes;
+    const normalizedCodes = [codes[0] ?? '', codes[1] ?? '', codes[2] ?? ''];
+    const scriptsChanged = !this.scriptsInitialized
+      || normalizedCodes.some((code, index) => code !== this.state.playerCodes[index]);
+    if (!scriptsChanged) {
+      this.state.isRunning = true;
+      return;
+    }
+
+    this.scriptsInitialized = true;
+    this.state.playerCodes = normalizedCodes;
     const enemySourceCodes = this.state.room && this.state.enemyCodes.some(Boolean)
       ? this.state.enemyCodes
-      : [...codes]; // オフラインはミラーマッチ
-    codes.forEach((code, i) => {
+      : [...normalizedCodes]; // オフラインはミラーマッチ
+    normalizedCodes.forEach((code, i) => {
       const playerResult = code ? CodeEngine.parseAndCompile(code) : null;
       if (playerResult?.success && playerResult.compiledFn) {
         this.state.compiledPlayerFns[i] = playerResult.compiledFn;
@@ -156,9 +185,13 @@ export class GameEngine {
       const enemyResult = enemyCode ? CodeEngine.parseAndCompile(enemyCode) : null;
       if (enemyResult?.success && enemyResult.compiledFn) {
         const originalFn = enemyResult.compiledFn;
-        this.state.compiledEnemyFns[i] = (ctx: any) => {
-          originalFn.call(ctx, ctx);
-          ctx.vy = Math.abs(ctx.vy);
+        this.state.compiledEnemyFns[i] = (context: BulletScriptContext) => {
+          const canonicalContext = createCanonicalMirrorContext(
+            context,
+            this.WORLD_WIDTH,
+            this.WORLD_HEIGHT,
+          );
+          originalFn(canonicalContext);
         };
         this.state.enemyCosts[i] = enemyResult.tokenCount;
       } else {
@@ -173,32 +206,39 @@ export class GameEngine {
     this.state.isRunning = false;
   }
 
+  public resume(): void {
+    this.state.isRunning = true;
+  }
+
   public fireBullet(slotOverride?: number): void {
     const slot = slotOverride !== undefined && slotOverride >= 0
       ? slotOverride
       : this.state.playerShip.selectedSlot;
+    if (!Number.isInteger(slot) || slot < 0) return;
     if (slot >= this.state.playerShip.unlockedSlots) return;
     if (this.state.playerShip.charge > 0) return;
 
-    const cost = this.state.playerCosts[slot];
-    this.state.playerShip.charge = 30 + cost * 2;
-
-    const bullet = this.entityManager.spawnBullet(
-      this.state,
-      this.state.playerShip.x,
-      this.state.playerShip.y - 30,
-      true,
-      this.state.enemyShip.id,
-      this.state.compiledPlayerFns[slot] ?? null,
-    );
-
-    this.entityManager.spawnExplosion(this.state, this.state.playerShip.x, this.state.playerShip.y - 20, 0x00e5ff, 5);
-
-    this.eventBus.emit('BULLET_FIRED', { bulletId: bullet.id, isPlayerOwned: true });
-
     if (this.state.room) {
-      this.networkSystem.emitPlayerFire(this.state.room, slot, this.state.playerShip.x);
+      if (this.playerFireRequestPending) return;
+      this.playerFireRequestPending = true;
+      const room = this.state.room;
+      const shotX = this.state.playerShip.x;
+      void this.networkSystem.emitPlayerFire(room, slot, shotX).then((ack) => {
+        this.playerFireRequestPending = false;
+        if (this.destroyed) return;
+        if (!ack.ok || !ack.shotSeed || !this.isExpectedShotSeed(ack.shotSeed, ack.shotSequence)) {
+          this.eventBus.emit('NOTIFICATION', {
+            message: `SHOT REJECTED: ${ack.error ?? 'INVALID SEED'}`,
+            color: 0xf59e0b,
+          });
+          return;
+        }
+        this.spawnPlayerBullet(slot, shotX, ack.shotSeed);
+      });
+      return;
     }
+
+    this.spawnPlayerBullet(slot, this.state.playerShip.x, this.nextOfflineShotSeed('player'));
   }
 
   public setCompression(val: number): void {
@@ -222,6 +262,7 @@ export class GameEngine {
     this.destroyed = true;
     this.ticker.destroy();
     this.inputSystem.detach();
+    this.networkSystem.dispose();
     this.renderer.destroy();
     this.eventBus.clear();
   }
@@ -341,23 +382,22 @@ export class GameEngine {
     }
 
     // 6. 勝敗判定
+    let winner: GameWinner | null = null;
     if (state.isPreview) {
       if (state.enemyShip.hp <= 0) state.enemyShip.hp = 100;
       if (state.playerShip.hp <= 0) state.playerShip.hp = 100;
     } else {
       if (state.enemyShip.hp <= 0) {
         state.isRunning = false;
-        this.onGameOver?.('player');
-        this.eventBus.emit('GAME_OVER', { winner: 'player' });
+        winner = 'player';
       } else if (state.playerShip.hp <= 0) {
         state.isRunning = false;
-        this.onGameOver?.('enemy');
-        this.eventBus.emit('GAME_OVER', { winner: 'enemy' });
+        winner = 'enemy';
       }
     }
 
-    // 7. UI コールバック
-    this.onStateUpdate?.({
+    // 7. UI/result callbacks share the exact same frame snapshot.
+    const snapshot: GameStateSnapshot = {
       playerHp: state.playerShip.hp,
       enemyHp: state.enemyShip.hp,
       playerCharge: state.playerShip.charge,
@@ -371,13 +411,67 @@ export class GameEngine {
       enemySelectedSlot: state.enemyShip.selectedSlot,
       enemyUnlockedSlots: state.enemyUnlockedSlots,
       compression: state.compressionFactor,
-    });
+    };
+    publishGameFrame(snapshot, winner, this.onStateUpdate, this.onGameOver);
+    if (winner) this.eventBus.emit('GAME_OVER', { winner });
   }
 
   private fireBulletInternal(slot: number): void {
     if (slot >= this.state.playerShip.unlockedSlots) return;
     if (this.state.playerShip.charge > 0) return;
     this.fireBullet(slot);
+  }
+
+  private spawnPlayerBullet(slot: number, shotX: number, shotSeed: string): void {
+    const cost = this.state.playerCosts[slot] ?? 0;
+    this.reserveRootBulletSlot();
+
+    const bullet = this.entityManager.spawnBullet(
+      this.state,
+      shotX,
+      this.state.playerShip.y - 30,
+      true,
+      this.state.enemyShip.id,
+      this.state.compiledPlayerFns[slot] ?? null,
+      0,
+      true,
+      null,
+      null,
+      shotSeed,
+    );
+    if (!bullet) return;
+
+    this.state.playerShip.charge = 30 + cost * 2;
+
+    this.entityManager.spawnExplosion(
+      this.state,
+      shotX,
+      this.state.playerShip.y - 20,
+      0x00e5ff,
+      5,
+    );
+    this.eventBus.emit('BULLET_FIRED', { bulletId: bullet.id, isPlayerOwned: true });
+  }
+
+  private nextOfflineShotSeed(owner: 'player' | 'enemy'): string {
+    this.offlineShotSequence++;
+    return `${this.matchSeed}:offline:${owner}:${this.offlineShotSequence}`;
+  }
+
+  private isExpectedShotSeed(shotSeed: string, shotSequence: number | undefined): boolean {
+    if (shotSeed.length === 0 || shotSeed.length > 256) return false;
+    if (!Number.isSafeInteger(shotSequence) || (shotSequence ?? 0) < 1) return false;
+    if (!this.authoritativeMatchSeed) return true;
+    return shotSeed === createAuthoritativeShotSeed(this.authoritativeMatchSeed, shotSequence!);
+  }
+
+  private rememberRemoteShotSequence(shotSequence: number): void {
+    this.seenRemoteShotSequences.add(shotSequence);
+    while (this.seenRemoteShotSequences.size > 1024) {
+      const oldest = this.seenRemoteShotSequences.values().next().value;
+      if (oldest === undefined) break;
+      this.seenRemoteShotSequences.delete(oldest);
+    }
   }
 
   private runEnemyAI(): void {
@@ -389,8 +483,8 @@ export class GameEngine {
     // 敵のチャージが溜まっていない、かつ一定間隔で発射
     if (s.enemyShip.charge <= 0 && s.tick % Math.floor(120 / s.enemyUnlockedSlots) === 0) {
       // アンロック済みのスロットからランダムに選択
-      const slot = Math.floor(Math.random() * s.enemyUnlockedSlots);
-      this.fireEnemyBullet(slot);
+      const slot = Math.floor(this.enemyAiRandom() * s.enemyUnlockedSlots);
+      this.fireEnemyBullet(slot, this.nextOfflineShotSeed('enemy'));
     }
   }
 
@@ -428,30 +522,43 @@ export class GameEngine {
 
       if (event.type === 'player_fire') {
         const slot = Number(event.slot);
-        if (Number.isInteger(slot) && slot >= 0 && slot < s.enemyUnlockedSlots) {
+        const shotSequence = Number(event.shotSequence);
+        const shotSeed = typeof event.shotSeed === 'string' ? event.shotSeed : '';
+        if (
+          Number.isInteger(slot)
+          && slot >= 0
+          && slot < 3
+          && Number.isSafeInteger(shotSequence)
+          && shotSequence >= 1
+          && !this.seenRemoteShotSequences.has(shotSequence)
+          && this.isExpectedShotSeed(shotSeed, shotSequence)
+        ) {
+          this.rememberRemoteShotSequence(shotSequence);
           const remoteX = Number(event.x);
           if (Number.isFinite(remoteX)) {
             s.enemyShip.x = Math.max(0, Math.min(s.worldWidth, s.worldWidth - remoteX));
           }
-          this.fireEnemyBullet(slot);
+          this.fireEnemyBullet(slot, shotSeed);
         }
       }
     }
   }
 
-  private fireEnemyBullet(slot: number): void {
+  private fireEnemyBullet(slot: number, shotSeed: string): void {
     const s = this.state;
-    s.enemyShip.selectedSlot = slot;
-    
-    // コスト計算とチャージ設定
     const cost = s.enemyCosts[slot] ?? 0;
-    s.enemyShip.charge = 30 + cost * 2;
-
     const compiledFn = s.compiledEnemyFns[slot] ?? null;
+
+    this.reserveRootBulletSlot();
 
     const bullet = this.entityManager.spawnBullet(
       s, s.enemyShip.x, s.enemyShip.y + 30, false, s.playerShip.id, compiledFn,
+      0, true, null, null, shotSeed,
     );
+    if (!bullet) return;
+
+    s.enemyShip.selectedSlot = slot;
+    s.enemyShip.charge = 30 + cost * 2;
     
     // スクリプトがない場合のデフォルトの挙動
     if (!compiledFn) { bullet.vx = 0; bullet.vy = 5; }
@@ -466,6 +573,11 @@ export class GameEngine {
     while (this.state.resourceBoxes.length < this.RESOURCE_BOX_TARGET_COUNT) {
       this.state.resourceBoxes.push(this.createRandomResourceBox());
     }
+  }
+
+  private reserveRootBulletSlot(): void {
+    const evicted = this.entityManager.reserveRootBulletSlot(this.state);
+    for (const bullet of evicted) this.renderer.removeSprite(bullet.id);
   }
 
   private updateResourceBoxHitAnimation(): void {
@@ -483,15 +595,18 @@ export class GameEngine {
   }
 
   private createRandomResourceBox() {
-    const spawnFromLeft = Math.random() < 0.5;
-    const speed = this.RESOURCE_BOX_SPEED_MIN + Math.random() * (this.RESOURCE_BOX_SPEED_MAX - this.RESOURCE_BOX_SPEED_MIN);
+    const spawnFromLeft = this.resourceRandom() < 0.5;
+    const speed = this.RESOURCE_BOX_SPEED_MIN + this.resourceRandom() * (this.RESOURCE_BOX_SPEED_MAX - this.RESOURCE_BOX_SPEED_MIN);
     const activeLevels = new Set(this.state.resourceBoxes.map((box) => box.durabilityLevel));
     const availableProfiles = this.RESOURCE_BOX_PROFILES.filter((profile) => !activeLevels.has(profile.durabilityLevel));
     const profilePool = availableProfiles.length > 0 ? availableProfiles : this.RESOURCE_BOX_PROFILES;
-    const profile = profilePool[Math.floor(Math.random() * profilePool.length)];
-    const x = spawnFromLeft ? -32 : this.WORLD_WIDTH + 32;
-    const y = this.WORLD_HEIGHT / 2 + (Math.random() * 2 - 1) * this.RESOURCE_BOX_SPAWN_Y_JITTER;
-    const vx = spawnFromLeft ? speed : -speed;
+    const profile = profilePool[Math.floor(this.resourceRandom() * profilePool.length)];
+    const canonicalX = spawnFromLeft ? -32 : this.WORLD_WIDTH + 32;
+    const canonicalY = this.WORLD_HEIGHT / 2 + (this.resourceRandom() * 2 - 1) * this.RESOURCE_BOX_SPAWN_Y_JITTER;
+    const canonicalVx = spawnFromLeft ? speed : -speed;
+    const x = this.mirrorCanonicalWorld ? this.WORLD_WIDTH - canonicalX : canonicalX;
+    const y = this.mirrorCanonicalWorld ? this.WORLD_HEIGHT - canonicalY : canonicalY;
+    const vx = this.mirrorCanonicalWorld ? -canonicalVx : canonicalVx;
     return createResourceBoxState(x, y, vx, profile.hp, profile.durabilityLevel, profile.label);
   }
 

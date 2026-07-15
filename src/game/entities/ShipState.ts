@@ -1,4 +1,5 @@
-import type { BaseEntity } from './BaseEntity';
+import type { BaseEntity } from './BaseEntity.ts';
+import { createRuntimeId } from '../../utils/runtimeId.ts';
 
 /** 機体（プレイヤー・敵）の純粋なデータモデル */
 export interface ShipState extends BaseEntity {
@@ -31,7 +32,7 @@ export function createShipState(
   pixelData?: number[],
 ): ShipState {
   return {
-    id: crypto.randomUUID(),
+    id: createRuntimeId(),
     type: 'SHIP',
     active: true,
     x,

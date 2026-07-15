@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
+import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle, useMemo } from 'react';
 import { GameEngine } from '../game/core/GameEngine';
-import type { GameEngineConfig, GameStateSnapshot } from '../game/core/GameEngine';
+import type { GameEngineConfig, GameStateSnapshot, OpponentData } from '../game/core/GameEngine';
 
 export interface GameCanvasRef {
   fireBullet: (slot?: number) => void;
@@ -12,13 +12,16 @@ interface GameCanvasProps {
   playerCodes: string[];
   isRunning: boolean;
   playerColor?: number;
-  playerShape?: string;
+  playerShape?: GameEngineConfig['playerShape'];
   playerPixelData?: number[];
   room?: string;
-  opponentData?: any;
+  seed?: string;
+  isPlayer1?: boolean;
+  startsAt?: number;
+  opponentData?: OpponentData;
   isPreview?: boolean;
   onStateUpdate?: (state: GameStateSnapshot) => void;
-  onGameOver?: (winner: 'player' | 'enemy') => void;
+  onGameOver?: (winner: 'player' | 'enemy', snapshot: GameStateSnapshot) => void;
 }
 
 const GAME_WIDTH = 1040;
@@ -31,6 +34,9 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
   playerShape,
   playerPixelData,
   room,
+  seed,
+  isPlayer1,
+  startsAt,
   opponentData,
   isPreview,
   onStateUpdate,
@@ -40,7 +46,13 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const gameEngineRef = useRef<GameEngine | null>(null);
   const initedRef = useRef(false);
+  const lastStartedCodesKeyRef = useRef<string | null>(null);
   const [scale, setScale] = useState({ x: 1, y: 1 });
+  const playerCodesKey = useMemo(() => JSON.stringify(playerCodes), [playerCodes]);
+  const stablePlayerCodes = useMemo(
+    () => JSON.parse(playerCodesKey) as string[],
+    [playerCodesKey],
+  );
 
   const updateScale = useCallback(() => {
     if (!wrapperRef.current) return;
@@ -81,9 +93,11 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
 
     const config: GameEngineConfig = {
       playerColor,
-      playerShape: playerShape as any,
+      playerShape,
       playerPixelData,
       room,
+      seed,
+      isPlayer1,
       opponentData,
       isPreview,
       onStateUpdate,
@@ -96,17 +110,40 @@ const GameCanvas = forwardRef<GameCanvasRef, GameCanvasProps>(({
       ge.destroy();
       gameEngineRef.current = null;
       initedRef.current = false;
+      lastStartedCodesKeyRef.current = null;
     };
+    // A mounted canvas represents one immutable match. Recreating the engine on
+    // each 60 fps Battle render would reset simulation and socket state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!gameEngineRef.current) return;
+    let startTimer: ReturnType<typeof setTimeout> | undefined;
     if (isRunning) {
-      gameEngineRef.current.start(playerCodes);
+      const delay = Math.max(0, (startsAt ?? 0) - Date.now());
+      const startOrResume = () => {
+        const engine = gameEngineRef.current;
+        if (!engine) return;
+        if (lastStartedCodesKeyRef.current === playerCodesKey) {
+          engine.resume();
+          return;
+        }
+        engine.start(stablePlayerCodes);
+        lastStartedCodesKeyRef.current = playerCodesKey;
+      };
+      if (delay > 0) {
+        startTimer = setTimeout(startOrResume, delay);
+      } else {
+        startOrResume();
+      }
     } else {
       gameEngineRef.current.pause();
     }
-  }, [isRunning, playerCodes]);
+    return () => {
+      if (startTimer) clearTimeout(startTimer);
+    };
+  }, [isRunning, playerCodesKey, stablePlayerCodes, startsAt]);
 
   return (
     <div

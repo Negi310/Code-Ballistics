@@ -6,7 +6,7 @@
 export type EntityType = 'SHIP' | 'BULLET' | 'RESOURCE_BOX' | 'RESOURCE' | 'PARTICLE';
 
 export interface BaseEntity {
-  /** ユニークID（crypto.randomUUID() で生成）。RenderingレイヤーとのID紐付けに使用。 */
+  /** Web Crypto由来のユニークID。RenderingレイヤーとのID紐付けに使用。 */
   id: string;
   x: number;
   y: number;

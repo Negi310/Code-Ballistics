@@ -11,8 +11,11 @@
     "desktop:pack": "npm run build && electron-builder --dir",
     "desktop:dist": "npm run build && electron-builder",
     "server": "node server/index.js",
+    "test": "node --experimental-strip-types --test",
+    "test:server": "node --test test/server.test.js",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "lint:server": "eslint server test",
     "preview": "vite preview"
   },
   "build": {
@@ -32,6 +35,9 @@
       "target": "nsis",
       "signAndEditExecutable": false
     }
+  },
+  "overrides": {
+    "dompurify": "3.4.12"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.0",

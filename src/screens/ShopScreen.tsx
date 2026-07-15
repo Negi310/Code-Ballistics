@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigation } from '../contexts/NavigationContext';
+import { useNavigation } from '../contexts/useNavigation';
 
 interface ShopItem {
   id: string;

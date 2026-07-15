@@ -4,22 +4,99 @@ import cookie from '@fastify/cookie';
 import { Server } from 'socket.io';
 import { Pool } from 'pg';
 import argon2 from 'argon2';
-import crypto from 'crypto';
-import { fileURLToPath } from 'url';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import {
+  createMatchRuntime,
+  registerSocket,
+  shutdownMatchRuntime,
+} from './matchmaking.js';
 
 const SESSION_COOKIE = 'cb_session';
-const DEFAULT_RATING = 1000;
-const ELO_K = 32;
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14;
+const DEFAULT_FIXED_WINDOW_MAX_ENTRIES = 10000;
 
-const waitingQueues = new Map();
-const activeMatches = new Map();
+function normalizeInteger(value, fallback, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
+  if (value === undefined || value === null || String(value).trim() === '') return fallback;
+  const number = Number(value);
+  if (!Number.isSafeInteger(number) || number < min || number > max) return fallback;
+  return number;
+}
 
-const databaseUrl = process.env.DATABASE_URL;
-const pool = databaseUrl
-  ? new Pool({ connectionString: databaseUrl })
-  : null;
+export function createFixedWindowLimiter({
+  max,
+  windowMs,
+  maxEntries = DEFAULT_FIXED_WINDOW_MAX_ENTRIES,
+  clock = Date.now,
+} = {}) {
+  const normalizedMax = normalizeInteger(max, 10, { min: 1, max: 10000 });
+  const normalizedWindowMs = normalizeInteger(windowMs, 60000, { min: 1000, max: 24 * 60 * 60 * 1000 });
+  const normalizedMaxEntries = normalizeInteger(
+    maxEntries,
+    DEFAULT_FIXED_WINDOW_MAX_ENTRIES,
+    { min: 1, max: 100000 },
+  );
+  const entries = new Map();
+  let overflowEntry = null;
+  let nextExpiryAt = Number.POSITIVE_INFINITY;
 
-function publicUser(row) {
+  const purgeExpired = (now) => {
+    if (now < nextExpiryAt && (!overflowEntry || overflowEntry.resetAt > now)) return;
+    nextExpiryAt = Number.POSITIVE_INFINITY;
+    for (const [entryKey, entry] of entries) {
+      if (entry.resetAt <= now) entries.delete(entryKey);
+      else nextExpiryAt = Math.min(nextExpiryAt, entry.resetAt);
+    }
+    if (overflowEntry?.resetAt <= now) overflowEntry = null;
+  };
+
+  const newEntry = (now) => ({ count: 0, resetAt: now + normalizedWindowMs });
+
+  return {
+    consume(key) {
+      const clockValue = Number(clock());
+      const now = Number.isFinite(clockValue) ? clockValue : Date.now();
+      purgeExpired(now);
+      let entry = entries.get(key);
+      if (!entry) {
+        if (entries.size < normalizedMaxEntries) {
+          entry = newEntry(now);
+          entries.set(key, entry);
+          nextExpiryAt = Math.min(nextExpiryAt, entry.resetAt);
+        } else {
+          // Unknown IPs share one fail-closed bucket once the bounded map is full.
+          overflowEntry ??= newEntry(now);
+          entry = overflowEntry;
+        }
+      }
+      entry.count++;
+      return {
+        allowed: entry.count <= normalizedMax,
+        retryAfterSeconds: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
+      };
+    },
+    get trackedKeyCount() {
+      return entries.size;
+    },
+  };
+}
+
+function createDefaultPool() {
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  const hasPgEnvironment = Boolean(process.env.PGHOST || process.env.PGDATABASE || process.env.PGUSER);
+  if (!databaseUrl && !hasPgEnvironment) return null;
+  return new Pool({
+    ...(databaseUrl ? { connectionString: databaseUrl } : {}),
+    connectionTimeoutMillis: normalizeInteger(process.env.PGCONNECT_TIMEOUT_MS, 5000, { min: 100, max: 60000 }),
+    idleTimeoutMillis: normalizeInteger(process.env.PGIDLE_TIMEOUT_MS, 30000, { min: 1000, max: 10 * 60 * 1000 }),
+    statement_timeout: normalizeInteger(process.env.PGSTATEMENT_TIMEOUT_MS, 10000, { min: 100, max: 5 * 60 * 1000 }),
+    query_timeout: normalizeInteger(process.env.PGQUERY_TIMEOUT_MS, 12000, { min: 100, max: 5 * 60 * 1000 }),
+    max: normalizeInteger(process.env.PGPOOL_MAX, 10, { min: 1, max: 100 }),
+    application_name: 'code-ballistics-server',
+  });
+}
+
+export function publicUser(row) {
   return {
     id: row.id,
     username: row.username,
@@ -50,43 +127,62 @@ function buildUserStats(row, matches) {
   };
 }
 
-async function createSession(userId) {
+async function createSession(database, userId) {
   const token = crypto.randomBytes(32).toString('hex');
-  const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 14);
-  if (pool) {
-    await pool.query(
-      `insert into sessions (token, user_id, expires_at)
-       values ($1, $2, $3)`,
-      [token, userId, expiresAt],
-    );
-  }
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
+  await database.query(
+    `insert into sessions (token_hash, user_id, expires_at)
+     values ($1, $2, $3)`,
+    [tokenHash, userId, expiresAt],
+  );
   return token;
 }
 
-async function clearExpiredSessions() {
-  if (!pool) return;
-  await pool.query('delete from sessions where expires_at <= now()');
+async function registerUserAndSession(database, username, passwordHash) {
+  const client = await database.connect();
+  try {
+    await client.query('begin');
+    const { rows } = await client.query(
+      `insert into users (username, password_hash)
+       values ($1, $2)
+       returning id, username, rating, wins, losses, draws`,
+      [username, passwordHash],
+    );
+    const token = await createSession(client, rows[0].id);
+    await client.query('commit');
+    return { user: rows[0], token };
+  } catch (error) {
+    try {
+      await client.query('rollback');
+    } catch {
+      // Preserve the original registration failure.
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
-async function getUserBySessionToken(token) {
-  if (!token || !pool) return null;
-  const { rows } = await pool.query(
+async function getUserBySessionToken(database, token) {
+  if (!token || !database) return null;
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const { rows } = await database.query(
     `select u.id, u.username, u.rating, u.wins, u.losses, u.draws
      from sessions s
      join users u on u.id = s.user_id
-     where s.token = $1 and s.expires_at > now()`,
-    [token],
+     where s.token_hash = $1 and s.expires_at > now()`,
+    [tokenHash],
   );
-  if (rows.length === 0) await clearExpiredSessions();
   return rows[0] ?? null;
 }
 
-async function requireUser(request, reply) {
-  if (!pool) {
+async function requireUser(database, request, reply) {
+  if (!database) {
     reply.code(503).send({ error: 'database_unavailable' });
     return null;
   }
-  const user = await getUserBySessionToken(request.cookies?.[SESSION_COOKIE]);
+  const user = await getUserBySessionToken(database, request.cookies?.[SESSION_COOKIE]);
   if (!user) {
     reply.code(401).send({ error: 'login_required' });
     return null;
@@ -94,9 +190,9 @@ async function requireUser(request, reply) {
   return user;
 }
 
-async function migrate() {
-  if (!pool) return;
-  await pool.query(`
+export async function migrate(database) {
+  if (!database) return;
+  await database.query(`
     create extension if not exists pgcrypto;
 
     create table if not exists users (
@@ -112,11 +208,50 @@ async function migrate() {
     );
 
     create table if not exists sessions (
-      token text primary key,
+      token_hash text primary key,
       user_id uuid not null references users(id) on delete cascade,
       expires_at timestamptz not null,
       created_at timestamptz not null default now()
     );
+
+    do $migration$
+    begin
+      if exists (
+        select 1 from information_schema.columns
+        where table_schema = current_schema()
+          and table_name = 'sessions'
+          and column_name = 'token'
+      ) then
+        if not exists (
+          select 1 from information_schema.columns
+          where table_schema = current_schema()
+            and table_name = 'sessions'
+            and column_name = 'token_hash'
+        ) then
+          execute 'alter table sessions add column token_hash text';
+        end if;
+        execute 'update sessions
+                 set token_hash = encode(digest(token, ''sha256''), ''hex'')
+                 where token_hash is null and token is not null';
+        execute 'delete from sessions where token_hash is null';
+        execute 'alter table sessions alter column token_hash set not null';
+        execute 'alter table sessions drop constraint if exists sessions_pkey';
+        execute 'alter table sessions add constraint sessions_pkey primary key (token_hash)';
+        execute 'alter table sessions drop column token';
+        execute 'drop index if exists sessions_token_hash_key';
+      elsif exists (
+        select 1 from information_schema.columns
+        where table_schema = current_schema()
+          and table_name = 'sessions'
+          and column_name = 'token_hash'
+          and is_nullable = 'YES'
+      ) then
+        execute 'delete from sessions where token_hash is null';
+        execute 'alter table sessions alter column token_hash set not null';
+      end if;
+    end
+    $migration$;
+    create index if not exists sessions_expires_at_idx on sessions(expires_at);
 
     create table if not exists matches (
       id uuid primary key default gen_random_uuid(),
@@ -142,216 +277,58 @@ async function migrate() {
       finished_at timestamptz not null default now(),
       primary key (match_id, user_id)
     );
+    create index if not exists match_participants_user_finished_idx
+      on match_participants(user_id, finished_at desc);
+
+    update matches
+      set status = 'aborted', finished_at = coalesce(finished_at, now())
+      where status = 'active';
+    delete from sessions where expires_at <= now();
   `);
 }
 
-function queueKey(passphrase) {
-  const normalized = typeof passphrase === 'string' ? passphrase.trim() : '';
-  return normalized ? `private:${normalized}` : 'public';
-}
-
-function getQueue(key) {
-  if (!waitingQueues.has(key)) waitingQueues.set(key, []);
-  return waitingQueues.get(key);
-}
-
-function removeFromQueues(socketId) {
-  for (const queue of waitingQueues.values()) {
-    const index = queue.findIndex((entry) => entry.socket.id === socketId);
-    if (index >= 0) queue.splice(index, 1);
-  }
-}
-
-function sanitizeLoadout(payload) {
-  const bulletCodes = Array.isArray(payload?.bulletCodes)
-    ? payload.bulletCodes.slice(0, 3).map((code) => String(code ?? '').slice(0, 5000))
-    : [String(payload?.bulletCode ?? '').slice(0, 5000), '', ''];
-  while (bulletCodes.length < 3) bulletCodes.push('');
+function cookieOptions() {
   return {
-    characterId: String(payload?.characterId ?? 'striker').slice(0, 64),
-    bulletCodes,
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.COOKIE_SECURE === 'true',
+    maxAge: SESSION_TTL_SECONDS,
   };
 }
 
-async function createMatch(playerA, playerB) {
-  const seed = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
-  if (!pool) {
-    const id = crypto.randomUUID();
-    return { id, seed };
-  }
-  const { rows } = await pool.query(
-    `insert into matches (player1_id, player2_id, seed)
-     values ($1, $2, $3)
-     returning id, seed`,
-    [playerA.user.id, playerB.user.id, seed],
-  );
-  return rows[0];
-}
-
-function ratingDelta(ratingA, ratingB, scoreA) {
-  const expectedA = 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
-  return Math.round(ELO_K * (scoreA - expectedA));
-}
-
-function validGameOverReport(payload) {
-  const winner = payload?.winner;
-  const snapshot = payload?.snapshot;
-  if (winner !== 'player' && winner !== 'enemy') return false;
-  if (!snapshot || typeof snapshot !== 'object') return false;
-  const playerHp = Number(snapshot.playerHp);
-  const enemyHp = Number(snapshot.enemyHp);
-  if (!Number.isFinite(playerHp) || !Number.isFinite(enemyHp)) return false;
-  return winner === 'player' ? enemyHp <= 0 : playerHp <= 0;
-}
-
-async function adjudicateGameOverReport(socket, payload) {
-  const match = activeMatches.get(payload.matchId);
-  if (!match || match.finished) return;
-  if (!validGameOverReport(payload)) {
-    socket.emit('result_rejected', { matchId: payload.matchId, error: 'invalid_game_over_snapshot' });
-    return;
-  }
-
-  const reporter = match.players.find((entry) => entry.user.id === socket.data.user.id);
-  const opponent = match.players.find((entry) => entry.user.id !== socket.data.user.id);
-  if (!reporter || !opponent) return;
-
-  const claimedWinnerUserId = payload.winner === 'player' ? reporter.user.id : opponent.user.id;
-  const reporterLost = claimedWinnerUserId !== reporter.user.id;
-  match.resultReports.set(reporter.user.id, {
-    userId: reporter.user.id,
-    claimedWinnerUserId,
-    snapshot: payload.snapshot,
-    reportedAt: Date.now(),
+function registerRoutes(app, database, authLimiter) {
+  app.get('/health', async (_request, reply) => {
+    if (!database) return reply.code(503).send({ ok: false, database: 'unavailable' });
+    try {
+      await database.query('select 1');
+      return { ok: true, database: 'ready' };
+    } catch (error) {
+      app.log.error({ err: error }, 'Database health check failed');
+      return reply.code(503).send({ ok: false, database: 'unavailable' });
+    }
   });
 
-  if (reporterLost) {
-    await finishMatch(match.id, claimedWinnerUserId, 'server_adjudicated');
-    return;
-  }
-
-  const opponentReport = match.resultReports.get(opponent.user.id);
-  if (!opponentReport) {
-    socket.emit('result_pending', { matchId: match.id });
-    return;
-  }
-
-  if (opponentReport.claimedWinnerUserId === claimedWinnerUserId) {
-    await finishMatch(match.id, claimedWinnerUserId, 'server_adjudicated');
-    return;
-  }
-
-  for (const player of match.players) {
-    player.socket.emit('result_disputed', { matchId: match.id });
-  }
-}
-
-async function finishMatch(matchId, winnerUserId, reason = 'completed') {
-  const match = activeMatches.get(matchId);
-  if (!match || match.finished) return null;
-  match.finished = true;
-
-  const [player1, player2] = match.players;
-  const isDraw = winnerUserId === null;
-  const p1Score = isDraw ? 0.5 : winnerUserId === player1.user.id ? 1 : 0;
-  const p2Score = isDraw ? 0.5 : 1 - p1Score;
-  const p1Delta = ratingDelta(player1.user.rating, player2.user.rating, p1Score);
-  const p2Delta = ratingDelta(player2.user.rating, player1.user.rating, p2Score);
-
-  const p1Result = isDraw ? 'draw' : p1Score === 1 ? 'win' : reason === 'disconnect' ? 'disconnect' : 'loss';
-  const p2Result = isDraw ? 'draw' : p2Score === 1 ? 'win' : reason === 'disconnect' ? 'disconnect' : 'loss';
-
-  const next = [
-    { player: player1, opponent: player2, delta: p1Delta, score: p1Score, result: p1Result },
-    { player: player2, opponent: player1, delta: p2Delta, score: p2Score, result: p2Result },
-  ];
-
-  if (pool) {
-    const client = await pool.connect();
-    try {
-      await client.query('begin');
-      await client.query(
-        `update matches
-         set winner_user_id = $2, status = $3, finished_at = now()
-         where id = $1 and status = 'active'`,
-        [matchId, winnerUserId, reason],
-      );
-      for (const item of next) {
-        const wins = item.result === 'win' ? 1 : 0;
-        const losses = item.result === 'loss' || item.result === 'disconnect' ? 1 : 0;
-        const draws = item.result === 'draw' ? 1 : 0;
-        const ratingAfter = item.player.user.rating + item.delta;
-        await client.query(
-          `update users
-           set rating = rating + $2, wins = wins + $3, losses = losses + $4, draws = draws + $5, updated_at = now()
-           where id = $1`,
-          [item.player.user.id, item.delta, wins, losses, draws],
-        );
-        await client.query(
-          `insert into match_participants
-           (match_id, user_id, opponent_user_id, character_id, opponent_character_id, rating_before, rating_after, rating_delta, result)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-           on conflict (match_id, user_id) do nothing`,
-          [
-            matchId,
-            item.player.user.id,
-            item.opponent.user.id,
-            item.player.loadout.characterId,
-            item.opponent.loadout.characterId,
-            item.player.user.rating,
-            ratingAfter,
-            item.delta,
-            item.result,
-          ],
-        );
-      }
-      await client.query('commit');
-    } catch (error) {
-      await client.query('rollback');
-      throw error;
-    } finally {
-      client.release();
-    }
-  }
-
-  for (const item of next) {
-    item.player.socket.emit('match_finished', {
-      matchId,
-      result: item.result,
-      ratingDelta: item.delta,
-      rating: item.player.user.rating + item.delta,
-    });
-  }
-
-  activeMatches.delete(matchId);
-  return { matchId, winnerUserId };
-}
-
-function registerRoutes(app) {
-  app.get('/health', async () => ({ ok: true }));
-
   app.post('/api/accounts/register', async (request, reply) => {
-    if (!pool) return reply.code(503).send({ error: 'database_unavailable' });
+    if (!database) return reply.code(503).send({ error: 'database_unavailable' });
+    const limit = authLimiter.consume(request.ip);
+    if (!limit.allowed) {
+      return reply.header('Retry-After', limit.retryAfterSeconds).code(429).send({ error: 'rate_limited' });
+    }
     const username = String(request.body?.username ?? '').trim();
     const password = String(request.body?.password ?? '');
     if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
       return reply.code(400).send({ error: 'invalid_username' });
     }
-    if (password.length < 6 || password.length > 128) {
+    if (password.length < 8 || password.length > 128) {
       return reply.code(400).send({ error: 'invalid_password' });
     }
 
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
     try {
-      const { rows } = await pool.query(
-        `insert into users (username, password_hash)
-         values ($1, $2)
-         returning id, username, rating, wins, losses, draws`,
-        [username, passwordHash],
-      );
-      const token = await createSession(rows[0].id);
+      const { user, token } = await registerUserAndSession(database, username, passwordHash);
       reply.setCookie(SESSION_COOKIE, token, cookieOptions());
-      return { user: publicUser(rows[0]) };
+      return { user: publicUser(user) };
     } catch (error) {
       if (error.code === '23505') return reply.code(409).send({ error: 'username_taken' });
       throw error;
@@ -359,10 +336,17 @@ function registerRoutes(app) {
   });
 
   app.post('/api/accounts/login', async (request, reply) => {
-    if (!pool) return reply.code(503).send({ error: 'database_unavailable' });
+    if (!database) return reply.code(503).send({ error: 'database_unavailable' });
+    const limit = authLimiter.consume(request.ip);
+    if (!limit.allowed) {
+      return reply.header('Retry-After', limit.retryAfterSeconds).code(429).send({ error: 'rate_limited' });
+    }
     const username = String(request.body?.username ?? '').trim();
     const password = String(request.body?.password ?? '');
-    const { rows } = await pool.query(
+    if (username.length > 20 || password.length > 128) {
+      return reply.code(401).send({ error: 'invalid_credentials' });
+    }
+    const { rows } = await database.query(
       'select id, username, password_hash, rating, wins, losses, draws from users where username = $1',
       [username],
     );
@@ -370,28 +354,31 @@ function registerRoutes(app) {
     if (!row || !(await argon2.verify(row.password_hash, password))) {
       return reply.code(401).send({ error: 'invalid_credentials' });
     }
-    const token = await createSession(row.id);
+    const token = await createSession(database, row.id);
     reply.setCookie(SESSION_COOKIE, token, cookieOptions());
     return { user: publicUser(row) };
   });
 
   app.post('/api/accounts/logout', async (request, reply) => {
     const token = request.cookies?.[SESSION_COOKIE];
-    if (token && pool) await pool.query('delete from sessions where token = $1', [token]);
+    if (token && database) {
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      await database.query('delete from sessions where token_hash = $1', [tokenHash]);
+    }
     reply.clearCookie(SESSION_COOKIE, { path: '/' });
     return { ok: true };
   });
 
   app.get('/api/me', async (request, reply) => {
-    const user = await requireUser(request, reply);
+    const user = await requireUser(database, request, reply);
     if (!user) return;
     return { user: publicUser(user) };
   });
 
   app.get('/api/me/stats', async (request, reply) => {
-    const user = await requireUser(request, reply);
+    const user = await requireUser(database, request, reply);
     if (!user) return;
-    const { rows } = await pool.query(
+    const { rows } = await database.query(
       `select mp.match_id, mp.result, mp.character_id, mp.opponent_character_id,
               mp.rating_delta, mp.rating_after, mp.finished_at, u.username as opponent_username
        from match_participants mp
@@ -405,167 +392,190 @@ function registerRoutes(app) {
   });
 }
 
-function cookieOptions() {
-  return {
-    path: '/',
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.COOKIE_SECURE === 'true',
-    maxAge: 60 * 60 * 24 * 14,
+function configuredCorsOrigin() {
+  const origins = process.env.CORS_ORIGIN
+    ?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  if (origins?.length) return origins;
+  return process.env.NODE_ENV === 'production' ? false : true;
+}
+
+function normalizeOrigin(origin) {
+  try {
+    return new URL(origin).origin;
+  } catch {
+    return null;
+  }
+}
+
+function createSocketOriginGuard(corsOrigin) {
+  const allowedOrigins = new Set(
+    (Array.isArray(corsOrigin) ? corsOrigin : typeof corsOrigin === 'string' ? [corsOrigin] : [])
+      .map(normalizeOrigin)
+      .filter(Boolean),
+  );
+  return (request, callback) => {
+    const origin = request.headers.origin;
+    if (!origin || corsOrigin === true) {
+      callback(null, true);
+      return;
+    }
+    const normalizedOrigin = normalizeOrigin(origin);
+    if (!normalizedOrigin) {
+      callback(null, false);
+      return;
+    }
+    if (allowedOrigins.size > 0) {
+      callback(null, allowedOrigins.has(normalizedOrigin));
+      return;
+    }
+    const forwardedProtocol = String(request.headers['x-forwarded-proto'] ?? '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const protocol = forwardedProtocol || (request.socket.encrypted ? 'https' : 'http');
+    const host = String(request.headers.host ?? '').trim();
+    const requestOrigin = host.length > 0 ? normalizeOrigin(`${protocol}://${host}`) : null;
+    callback(null, requestOrigin !== null && normalizedOrigin === requestOrigin);
   };
 }
 
-async function registerSocket(io) {
-  io.use(async (socket, next) => {
-    try {
-      const rawCookie = socket.handshake.headers.cookie ?? '';
-      const token = rawCookie
-        .split(';')
-        .map((part) => part.trim())
-        .find((part) => part.startsWith(`${SESSION_COOKIE}=`))
-        ?.slice(SESSION_COOKIE.length + 1);
-      const user = await getUserBySessionToken(token);
-      if (!user) return next(new Error('login_required'));
-      socket.data.user = user;
-      next();
-    } catch (error) {
-      next(error);
+function cookieTokenFromSocket(socket) {
+  const rawCookie = socket.handshake.headers.cookie ?? '';
+  return rawCookie
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${SESSION_COOKIE}=`))
+    ?.slice(SESSION_COOKIE.length + 1);
+}
+
+export async function buildServer(options = {}) {
+  const ownsPool = !Object.prototype.hasOwnProperty.call(options, 'pool');
+  const database = ownsPool ? createDefaultPool() : options.pool;
+
+  let app;
+  try {
+    app = Fastify({
+      logger: options.logger ?? true,
+      trustProxy: options.trustProxy ?? process.env.TRUST_PROXY === 'true',
+    });
+  } catch (error) {
+    if (ownsPool && database) await database.end().catch(() => {});
+    throw error;
+  }
+  let io = null;
+  let runtime = null;
+  let transportShutdownPromise = null;
+  let poolClosePromise = null;
+  const closeOwnedPool = () => {
+    if (!poolClosePromise) {
+      poolClosePromise = ownsPool && database ? Promise.resolve(database.end()) : Promise.resolve();
     }
-  });
+    return poolClosePromise;
+  };
+  const shutdownTransport = () => {
+    if (!transportShutdownPromise) {
+      transportShutdownPromise = (async () => {
+        if (runtime) await shutdownMatchRuntime(runtime);
+        if (io) await io.close();
+      })();
+    }
+    return transportShutdownPromise;
+  };
 
-  io.on('connection', (socket) => {
-    socket.on('join_queue', async (payload = {}) => {
-      try {
-        removeFromQueues(socket.id);
-        const key = queueKey(payload.passphrase);
-        const queue = getQueue(key);
-        const player = {
-          socket,
-          user: socket.data.user,
-          loadout: sanitizeLoadout(payload),
-        };
-        const opponentIndex = queue.findIndex((entry) => entry.user.id !== player.user.id);
-        if (opponentIndex === -1) {
-          queue.push(player);
-          socket.emit('queue_waiting', { scope: key === 'public' ? 'public' : 'private' });
-          return;
-        }
-
-        const opponent = queue.splice(opponentIndex, 1)[0];
-        const match = await createMatch(opponent, player);
-        const room = `match:${match.id}`;
-        opponent.socket.join(room);
-        socket.join(room);
-        activeMatches.set(match.id, {
-          id: match.id,
-          room,
-          seed: match.seed,
-          players: [opponent, player],
-          resultReports: new Map(),
-          finished: false,
-        });
-
-        opponent.socket.emit('match_found', {
-          matchId: match.id,
-          room,
-          seed: match.seed,
-          serverTickRate: 20,
-          isPlayer1: true,
-          opponentData: {
-            username: player.user.username,
-            characterId: player.loadout.characterId,
-            bulletCodes: player.loadout.bulletCodes,
-            bulletCode: player.loadout.bulletCodes[0],
-          },
-        });
-        socket.emit('match_found', {
-          matchId: match.id,
-          room,
-          seed: match.seed,
-          serverTickRate: 20,
-          isPlayer1: false,
-          opponentData: {
-            username: opponent.user.username,
-            characterId: opponent.loadout.characterId,
-            bulletCodes: opponent.loadout.bulletCodes,
-            bulletCode: opponent.loadout.bulletCodes[0],
-          },
-        });
-      } catch (error) {
-        socket.emit('matchmaking_error', { error: error.message });
-      }
+  try {
+    if (options.runMigrations !== false) await migrate(database);
+    const corsOrigin = options.corsOrigin ?? configuredCorsOrigin();
+    await app.register(cors, { origin: corsOrigin, credentials: true });
+    await app.register(cookie);
+    const authLimiter = createFixedWindowLimiter({
+      max: options.authRateLimitMax ?? process.env.AUTH_RATE_LIMIT_MAX,
+      windowMs: options.authRateLimitWindowMs ?? process.env.AUTH_RATE_LIMIT_WINDOW_MS,
     });
+    registerRoutes(app, database, authLimiter);
 
-    socket.on('client_input', (payload = {}) => {
-      const match = activeMatches.get(payload.matchId);
-      if (!match || match.finished) return;
-      socket.to(match.room).emit('client_input', {
-        ...payload,
-        userId: socket.data.user.id,
-      });
+    io = new Server(app.server, {
+      cors: { origin: corsOrigin, credentials: true },
+      allowRequest: createSocketOriginGuard(corsOrigin),
+      maxHttpBufferSize: 64 * 1024,
     });
+    runtime = createMatchRuntime({
+      database,
+      disconnectGraceMs: normalizeInteger(
+        options.disconnectGraceMs ?? process.env.DISCONNECT_GRACE_MS,
+        5000,
+        { min: 0, max: 5 * 60 * 1000 },
+      ),
+      resultReportTimeoutMs: normalizeInteger(
+        options.resultReportTimeoutMs ?? process.env.RESULT_REPORT_TIMEOUT_MS,
+        15000,
+        { min: 0, max: 5 * 60 * 1000 },
+      ),
+      completedResultTtlMs: normalizeInteger(
+        options.completedResultTtlMs ?? process.env.COMPLETED_RESULT_TTL_MS,
+        5 * 60 * 1000,
+        { min: 0, max: 24 * 60 * 60 * 1000 },
+      ),
+      completedResultMaxEntries: normalizeInteger(
+        options.completedResultMaxEntries ?? process.env.COMPLETED_RESULT_MAX_ENTRIES,
+        10000,
+        { min: 2, max: 100000 },
+      ),
+      logger: app.log,
+    });
+    const authenticateSocket = options.authenticateSocket
+      ?? ((socket) => getUserBySessionToken(database, cookieTokenFromSocket(socket)));
+    await registerSocket(io, { runtime, authenticateSocket });
 
-    socket.on('game_event', (payload = {}) => {
-      if (payload.room) socket.to(payload.room).emit('game_event', payload);
+    app.addHook('preClose', async () => {
+      await shutdownTransport();
     });
-
-    socket.on('report_game_over', async (payload = {}) => {
-      await adjudicateGameOverReport(socket, payload);
+    app.addHook('onClose', async () => {
+      await closeOwnedPool();
     });
-
-    socket.on('disconnect', async () => {
-      removeFromQueues(socket.id);
-      for (const match of activeMatches.values()) {
-        if (match.finished) continue;
-        const leaving = match.players.find((entry) => entry.socket.id === socket.id);
-        const remaining = match.players.find((entry) => entry.socket.id !== socket.id);
-        if (leaving && remaining) {
-          await finishMatch(match.id, remaining.user.id, 'disconnect');
-        }
-      }
-    });
-  });
+    await app.ready();
+    return { app, httpServer: app.server, io, runtime, pool: database };
+  } catch (error) {
+    try {
+      await app.close();
+    } catch {
+      // Continue the explicit cleanup below when boot failed before hooks ran.
+    }
+    await shutdownTransport().catch(() => {});
+    await closeOwnedPool().catch(() => {});
+    throw error;
+  }
 }
 
-export async function buildServer() {
-  await migrate();
-  const app = Fastify({ logger: true });
-  await app.register(cors, {
-    origin: process.env.CORS_ORIGIN?.split(',') ?? true,
-    credentials: true,
-  });
-  await app.register(cookie);
-  registerRoutes(app);
-
-  const httpServer = app.server;
-  const io = new Server(httpServer, {
-    cors: {
-      origin: process.env.CORS_ORIGIN?.split(',') ?? true,
-      credentials: true,
-    },
-  });
-  await registerSocket(io);
-  await app.ready();
-
-  return { app, httpServer, io };
-}
-
-export async function startServer(port = Number(process.env.PORT || 3000), host = process.env.HOST || '0.0.0.0') {
-  const { app, httpServer } = await buildServer();
-  return new Promise((resolve, reject) => {
-    httpServer.once('error', reject);
-    httpServer.listen(port, host, () => {
-      httpServer.off('error', reject);
-      const address = httpServer.address();
-      const boundPort = typeof address === 'object' && address ? address.port : port;
-      app.log.info(`Backend server listening on ${host}:${boundPort}`);
-      resolve(httpServer);
-    });
-  });
+export async function startServer(
+  port = normalizeInteger(process.env.PORT, 3000, { min: 1, max: 65535 }),
+  host = process.env.HOST || '127.0.0.1',
+) {
+  const server = await buildServer();
+  try {
+    await server.app.listen({ port, host });
+  } catch (error) {
+    await server.app.close().catch(() => {});
+    throw error;
+  }
+  const address = server.httpServer.address();
+  const boundPort = typeof address === 'object' && address ? address.port : port;
+  server.app.log.info(`Backend server listening on ${host}:${boundPort}`);
+  server.httpServer.fastify = server.app;
+  return server.httpServer;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  startServer().catch((error) => {
+  startServer().then((httpServer) => {
+    const shutdown = async (signal) => {
+      httpServer.fastify.log.info({ signal }, 'Shutting down backend');
+      await httpServer.fastify.close();
+      process.exit(0);
+    };
+    process.once('SIGTERM', () => void shutdown('SIGTERM'));
+    process.once('SIGINT', () => void shutdown('SIGINT'));
+  }).catch((error) => {
     console.error(error);
     process.exit(1);
   });

@@ -1,8 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigation } from '../contexts/NavigationContext';
+import { useNavigation } from '../contexts/useNavigation';
 import { useAuth } from '../contexts/useAuth';
 
 type Phase = 'boot' | 'wait' | 'menu';
+
+const BOOT_LOGS = [
+  '[SYS] Initializing CODE: BALLISTICS kernel...',
+  '[SYS] Loading combat module v0.3.7_alpha',
+  '[NET] Connecting to global relay... OK',
+  '[SEC] Secure tunnel established.',
+  '[SYS] All systems nominal.',
+  '// プログラムで戦え。',
+];
 
 const MenuScreen = () => {
   const { navigate } = useNavigation();
@@ -18,31 +27,19 @@ const MenuScreen = () => {
   const [password, setPassword] = useState('');
   const [accountError, setAccountError] = useState<string | null>(null);
 
-  const rawLogs = [
-    "[SYS] Initializing CODE: BALLISTICS kernel...",
-    "[SYS] Loading combat module v0.3.7_alpha",
-    "[NET] Connecting to global relay... OK",
-    "[SEC] Secure tunnel established.",
-    "[SYS] All systems nominal.",
-    "// プログラムで戦え。"
-  ];
-
   // ブートログのタイピングとスキップ
   useEffect(() => {
-    if (phase !== 'boot') {
-      if (phase === 'menu') setBootLogs(rawLogs);
-      return;
-    }
+    if (phase !== 'boot') return;
 
     let totalChars = 0;
-    const fullText = rawLogs.join('\n');
+    const fullText = BOOT_LOGS.join('\n');
     let timerId: ReturnType<typeof setTimeout>;
     let isSkipped = false;
 
     const skipBoot = () => {
       isSkipped = true;
       clearTimeout(timerId);
-      setBootLogs(rawLogs);
+      setBootLogs(BOOT_LOGS);
       setPhase('wait');
     };
 
@@ -311,6 +308,10 @@ const MenuScreen = () => {
                   onChange={(event) => setUsername(event.target.value)}
                   placeholder="USERNAME"
                   autoComplete="username"
+                  minLength={3}
+                  maxLength={20}
+                  pattern="[A-Za-z0-9_]+"
+                  required
                   style={{ fontFamily: 'var(--font-mono)', padding: '10px 12px', background: 'rgba(0,0,0,0.45)', color: 'var(--color-white)', border: '1px solid var(--color-border)' }}
                 />
                 <input
@@ -319,8 +320,16 @@ const MenuScreen = () => {
                   placeholder="PASSWORD"
                   type="password"
                   autoComplete={accountMode === 'login' ? 'current-password' : 'new-password'}
+                  minLength={accountMode === 'register' ? 8 : 1}
+                  maxLength={128}
+                  required
                   style={{ fontFamily: 'var(--font-mono)', padding: '10px 12px', background: 'rgba(0,0,0,0.45)', color: 'var(--color-white)', border: '1px solid var(--color-border)' }}
                 />
+                {accountMode === 'register' && (
+                  <div style={{ color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}>
+                    USERNAME: 3–20 A-Z / 0-9 / _ PASSWORD: 8文字以上
+                  </div>
+                )}
                 {(accountError || auth.error) && (
                   <div style={{ color: 'var(--color-red)', fontFamily: 'var(--font-mono)' }}>{accountError || auth.error}</div>
                 )}

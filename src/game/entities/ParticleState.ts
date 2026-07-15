@@ -1,4 +1,5 @@
-import type { BaseEntity } from './BaseEntity';
+import type { BaseEntity } from './BaseEntity.ts';
+import { createRuntimeId } from '../../utils/runtimeId.ts';
 
 /** エフェクト用パーティクルの純粋なデータモデル */
 export interface ParticleState extends BaseEntity {
@@ -21,7 +22,7 @@ export function createParticleState(
   life: number,
 ): ParticleState {
   return {
-    id: crypto.randomUUID(),
+    id: createRuntimeId(),
     type: 'PARTICLE',
     active: true,
     x,

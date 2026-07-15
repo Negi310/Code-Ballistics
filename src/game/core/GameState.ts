@@ -1,9 +1,9 @@
-import type { ShipState } from '../entities/ShipState';
-import type { BulletState } from '../entities/BulletState';
-import type { ParticleState } from '../entities/ParticleState';
-import type { ResourceBoxState } from '../entities/ResourceBoxState';
-import type { ResourceState } from '../entities/ResourceState';
-import type { BaseEntity } from '../entities/BaseEntity';
+import type { ShipState } from '../entities/ShipState.ts';
+import type { BulletState } from '../entities/BulletState.ts';
+import type { ParticleState } from '../entities/ParticleState.ts';
+import type { ResourceBoxState } from '../entities/ResourceBoxState.ts';
+import type { ResourceState } from '../entities/ResourceState.ts';
+import type { BaseEntity } from '../entities/BaseEntity.ts';
 
 /**
  * GameState - ゲーム全体の純粋なデータコンテナ。
@@ -36,14 +36,14 @@ export class GameState {
   // スロット情報（プレイヤー側）
   public playerCodes: string[] = ['', '', ''];
   public playerCosts: number[] = [0, 0, 0];
-  public compiledPlayerFns: (((ctx: any) => void) | null)[] = [null, null, null];
+  public compiledPlayerFns: BulletState['compiledFn'][] = [null, null, null];
 
   // 敵スロット
   public enemyUnlockedSlots: number = 1;
   public opponentCode: string = '';
   public enemyCodes: string[] = ['', '', ''];
   public enemyCosts: number[] = [0, 0, 0];
-  public compiledEnemyFns: (((ctx: any) => void) | null)[] = [null, null, null];
+  public compiledEnemyFns: BulletState['compiledFn'][] = [null, null, null];
 
   // ネットワーク
   public room: string | undefined;

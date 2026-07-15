@@ -4,9 +4,11 @@ const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
+const configuredServerUrl = process.env.CODE_BALLISTICS_SERVER_URL?.trim().replace(/\/+$/, '') || null;
 let backend;
 let logFilePath;
-let backendUrl = 'http://127.0.0.1:3001';
+let backendUrl = configuredServerUrl || 'http://127.0.0.1:3001';
+let backendClosing = false;
 
 function log(message, error) {
   const line = `[${new Date().toISOString()}] ${message}${error ? `\n${error.stack || error}` : ''}\n`;
@@ -24,17 +26,26 @@ function log(message, error) {
 }
 
 async function startBackend() {
+  if (configuredServerUrl) {
+    const parsedUrl = new URL(configuredServerUrl);
+    if (!['http:', 'https:'].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) {
+      throw new Error('CODE_BALLISTICS_SERVER_URL must be an HTTP(S) URL without embedded credentials');
+    }
+    log(`Using configured backend ${backendUrl}`);
+    return;
+  }
+
   const preferredPort = Number(process.env.PORT || '3001');
   const serverPath = path.join(app.getAppPath(), 'server', 'index.js');
   log(`Starting backend from ${serverPath}`);
   const serverModule = await import(pathToFileURL(serverPath).href);
 
   try {
-    backend = await serverModule.startServer(preferredPort);
+    backend = await serverModule.startServer(preferredPort, '127.0.0.1');
   } catch (error) {
     if (error && error.code === 'EADDRINUSE') {
       log(`Preferred port ${preferredPort} is busy, retrying with a random port`);
-      backend = await serverModule.startServer(0);
+      backend = await serverModule.startServer(0, '127.0.0.1');
     } else {
       throw error;
     }
@@ -86,6 +97,12 @@ async function createWindow() {
     return;
   }
 
+  if (configuredServerUrl) {
+    log(`Loading remote application ${configuredServerUrl}`);
+    await window.loadURL(configuredServerUrl);
+    return;
+  }
+
   const indexPath = path.join(app.getAppPath(), 'dist', 'index.html');
   log(`Loading packaged file ${indexPath}`);
   await window.loadFile(indexPath);
@@ -114,11 +131,18 @@ app.on('window-all-closed', () => {
   }
 });
 
-app.on('before-quit', () => {
+app.on('before-quit', (event) => {
   log('Before quit');
-  if (backend) {
-    backend.close();
+  if (!backend || backendClosing) return;
+  backendClosing = true;
+  if (backend.fastify) {
+    event.preventDefault();
+    backend.fastify.close()
+      .catch((error) => log('Backend shutdown failed', error))
+      .finally(() => app.quit());
+    return;
   }
+  backend.close();
 });
 
 process.on('uncaughtException', (error) => {

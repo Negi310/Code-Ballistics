@@ -1,4 +1,4 @@
-﻿import type { BaseEntity } from '../entities/BaseEntity';
+import type { BaseEntity } from '../entities/BaseEntity.ts';
 
 export class SpatialHashGrid {
   private readonly cellSize: number;

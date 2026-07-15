@@ -20,6 +20,7 @@ export class SpriteManager {
    * @param alpha Fixed Timestep の余剰時間を正規化した値 (0〜1)。補間描画に使用。
    */
   public sync(state: GameState, _alpha: number): void {
+    void _alpha;
     // 機体の同期
     if (state.playerShip) this.syncShip(state.playerShip);
     if (state.enemyShip) this.syncShip(state.enemyShip);

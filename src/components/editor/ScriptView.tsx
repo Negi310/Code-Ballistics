@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { characters, SLOTS_REQUIREMENTS } from '../../data/characters';
 import { getBulletCode, loadPlayerState, savePlayerState } from '../../data/playerState';
 import CodeEditor from '../CodeEditor';
 import { ApiDocsModal } from './ApiDocsModal';
 import { BulletPreview } from './BulletPreview';
+import { CodeEngine } from '../../game/CodeEngine';
 
 interface ScriptViewProps {
   selectedId: string;
 }
 
 export const ScriptView = ({ selectedId }: ScriptViewProps) => {
-  const [refreshTick, setRefreshTick] = useState(0);
+  const [, setRefreshTick] = useState(0);
   const playerState = loadPlayerState();
   const char = characters.find((c) => c.id === selectedId) || characters[0];
   const savedCodes = playerState.savedCodes?.[selectedId] || [];
@@ -18,24 +19,15 @@ export const ScriptView = ({ selectedId }: ScriptViewProps) => {
   const [editingCode, setEditingCode] = useState('');
   const [editingName, setEditingName] = useState('New Algorithm');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [compileError, setCompileError] = useState<string | null>(null);
   const [isDocsOpen, setIsDocsOpen] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState(0);
 
-  useEffect(() => {
-    try {
-      // Validate syntax for immediate operator feedback.
-      new Function('context', editingCode);
-      setCompileError(null);
-    } catch (err: any) {
-      setCompileError(err.message);
-    }
+  const compileError = useMemo(() => {
+    const result = CodeEngine.parseAndCompile(editingCode);
+    return result.success ? null : result.error ?? 'Compilation failed';
   }, [editingCode]);
 
-  const currentPreviewCode = useMemo(
-    () => getBulletCode(loadPlayerState(), selectedId, selectedSlot),
-    [selectedId, selectedSlot, refreshTick]
-  );
+  const currentPreviewCode = getBulletCode(playerState, selectedId, selectedSlot);
 
   const handleDragStart = (e: React.DragEvent, data: unknown) => {
     e.dataTransfer.setData('application/json', JSON.stringify(data));

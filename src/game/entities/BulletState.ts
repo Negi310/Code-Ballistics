@@ -1,4 +1,6 @@
-import type { BaseEntity } from './BaseEntity';
+import type { BaseEntity } from './BaseEntity.ts';
+import { createBulletRandom } from '../core/shotRandom.ts';
+import { createRuntimeId } from '../../utils/runtimeId.ts';
 
 export interface BulletTrailPoint {
   x: number;
@@ -32,6 +34,12 @@ export interface BulletState extends BaseEntity {
   frameCount: number;
   /** 軌跡描画用の最近位置 */
   trailPoints: BulletTrailPoint[];
+  /** Authoritative shot seed plus a deterministic child path. */
+  randomSeed: string;
+  /** A private PRNG; never shared with another bullet. */
+  random: () => number;
+  /** Monotonic path component used to derive independent child PRNGs. */
+  childSequence: number;
 }
 
 /** ユーザースクリプトに渡すコンテキストオブジェクト */
@@ -84,9 +92,10 @@ export function createBulletState(
   canEmitChildren: boolean = true,
   lifeFrames: number | null = null,
   turretConfig: BulletTurretConfig | null = null,
+  randomSeed: string = createRuntimeId(),
 ): BulletState {
   return {
-    id: crypto.randomUUID(),
+    id: createRuntimeId(),
     type: 'BULLET',
     active: true,
     x,
@@ -105,6 +114,9 @@ export function createBulletState(
     compiledFn,
     frameCount: 0,
     trailPoints: [{ x, y }],
+    randomSeed,
+    random: createBulletRandom(randomSeed),
+    childSequence: 0,
   };
 }
 
@@ -120,6 +132,7 @@ export function resetBulletState(
   canEmitChildren: boolean = true,
   lifeFrames: number | null = null,
   turretConfig: BulletTurretConfig | null = null,
+  randomSeed: string = createRuntimeId(),
 ): void {
   bullet.active = true;
   bullet.x = x;
@@ -136,4 +149,7 @@ export function resetBulletState(
   bullet.compiledFn = compiledFn;
   bullet.frameCount = 0;
   bullet.trailPoints = [{ x, y }];
+  bullet.randomSeed = randomSeed;
+  bullet.random = createBulletRandom(randomSeed);
+  bullet.childSequence = 0;
 }

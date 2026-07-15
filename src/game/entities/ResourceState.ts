@@ -1,4 +1,5 @@
-import type { BaseEntity } from './BaseEntity';
+import type { BaseEntity } from './BaseEntity.ts';
+import { createRuntimeId } from '../../utils/runtimeId.ts';
 
 /** リソースボックス破壊後にドロップするリソースの純粋なデータモデル */
 export interface ResourceState extends BaseEntity {
@@ -16,7 +17,7 @@ export function createResourceState(
   isPlayerTarget: boolean,
 ): ResourceState {
   return {
-    id: crypto.randomUUID(),
+    id: createRuntimeId(),
     type: 'RESOURCE',
     active: true,
     x,

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import './App.css';
-import { NavigationProvider, useNavigation } from './contexts/NavigationContext';
+import { NavigationProvider } from './contexts/NavigationContext';
+import { useNavigation } from './contexts/useNavigation';
 import { AuthProvider } from './contexts/AuthContext';
 
 import MenuScreen from './screens/MenuScreen';
